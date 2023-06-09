@@ -28,27 +28,23 @@ SimSTL SimGetSTLData(const char* file_name)
   stl.triangles = new PxU32[3 * num_cells];
   stl.vertices = new PxVec3[num_points];
 
-  vtkIdType cell_id = 0;
-  vtkIdType point_id = 0;
   vtkIdType npts = 0;
   vtkIdType* pts = 0;
 
   // Iterate over cells and store the vertex indices
-  for (vtkIdType i = 0; i < num_cells; ++i)
+  for (vtkIdType cell_id = 0; cell_id < num_cells; ++cell_id)
   {
     cells->GetCell(cell_id, npts, pts);
-    stl.triangles[3 * i + 0] = pts[0];
-    stl.triangles[3 * i + 1] = pts[1];
-    stl.triangles[3 * i + 2] = pts[2];
-    cell_id += npts;
+    stl.triangles[3 * cell_id + 0] = pts[0];
+    stl.triangles[3 * cell_id + 1] = pts[1];
+    stl.triangles[3 * cell_id + 2] = pts[2];
   }
 
   // Iterate over points and store the vertex positions
-  for (vtkIdType i = 0; i < num_points; ++i)
+  for (vtkIdType point_id = 0; point_id < num_points; ++point_id)
   {
     double* point = points->GetPoint(point_id);
-    stl.vertices[i] = PxVec3(point[0], point[1], point[2]);
-    point_id += 1;
+    stl.vertices[point_id] = PxVec3(point[0], point[1], point[2]);
   }
 
   return stl;
