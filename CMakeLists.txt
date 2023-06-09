@@ -13,7 +13,7 @@ add_compile_definitions(NDEBUG)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED)
+#find_package(catkin REQUIRED)
 
 ## System dependencies are found with CMake's conventions
 find_package(Threads REQUIRED)
@@ -103,12 +103,12 @@ find_package(Threads REQUIRED)
 ## LIBRARIES: libraries you create in this project that dependent projects also need
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
-catkin_package(
+# catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES sim
 #  CATKIN_DEPENDS other_catkin_pkg
 #  DEPENDS system_lib
-)
+# )
 
 ###########
 ## Build ##
@@ -138,7 +138,7 @@ add_library(px
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
-add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
+add_executable(${PROJECT_NAME} src/sim.cpp)
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
@@ -151,8 +151,8 @@ add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Specify libraries to link a library or executable target against
-target_link_libraries(${PROJECT_NAME}_node px
-  ${catkin_LIBRARIES} 
+target_link_libraries(${PROJECT_NAME} px
+  #${catkin_LIBRARIES} 
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXPvdSDK_static_64.a

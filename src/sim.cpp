@@ -2,7 +2,7 @@
 
 #include <PxPhysicsAPI.h>
 
-#include "SnippetPBDCloth.hpp"
+#include "SnippetPBDRigid.hpp"
 
 int main(int argc, char** argv)
 {

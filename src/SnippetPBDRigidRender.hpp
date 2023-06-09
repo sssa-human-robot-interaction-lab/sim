@@ -50,7 +50,7 @@ extern void stepPhysics(bool interactive);
 extern void cleanupPhysics(bool interactive);
 extern void keyPress(unsigned char key, const PxTransform& camera);
 extern PxPBDParticleSystem* getParticleSystem();
-extern PxParticleClothBuffer* getUserClothBuffer();
+extern PxParticleRigidBuffer* getUserRigidBuffer();
 
 namespace
 {
@@ -63,7 +63,7 @@ void onBeforeRenderParticles()
 	PxPBDParticleSystem* particleSystem = getParticleSystem();
 	if (particleSystem) 
 	{
-		PxParticleClothBuffer* userBuffer = getUserClothBuffer();
+		PxParticleRigidBuffer* userBuffer = getUserRigidBuffer();
 		PxVec4* positions = userBuffer->getPositionInvMasses();
 		
 		const PxU32 numParticles = userBuffer->getNbActiveParticles();
@@ -100,7 +100,7 @@ void allocParticleBuffers()
 	PxGetPhysics().getScenes(&scene, 1);
 	PxCudaContextManager* cudaContexManager = scene->getCudaContextManager();
 
-	PxParticleClothBuffer* userBuffer = getUserClothBuffer();
+	PxParticleRigidBuffer* userBuffer = getUserRigidBuffer();
 	PxU32 maxParticles = userBuffer->getMaxParticles();
 
 	sPosBuffer.initialize(cudaContexManager);

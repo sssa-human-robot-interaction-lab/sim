@@ -26,19 +26,15 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.  
 
-// ****************************************************************************
-// This snippet illustrates cloth simulation using position-based dynamics
-// particle simulation. It creates a piece of cloth that drops onto a rotating
-// sphere. 
-// ****************************************************************************
-
 #include <ctype.h>
 #include "PxPhysicsAPI.h"
 #include "extensions/PxParticleExt.h"
 
 #define RENDER_SNIPPET
 
-#include "SnippetPBDClothRender.hpp"
+#define INF INFINITY
+
+#include "SnippetPBDRigidRender.hpp"
 
 using namespace physx;
 using namespace ExtGpu;
@@ -52,20 +48,8 @@ static PxScene*						gScene				= NULL;
 static PxMaterial*					gMaterial			= NULL;
 static PxPvd*						gPvd				= NULL;
 static PxPBDParticleSystem*			gParticleSystem		= NULL;
-static PxParticleClothBuffer*		gClothBuffer		= NULL;
+static PxParticleRigidBuffer*		gRigidBuffer		= NULL;
 static bool							gIsRunning			= true;
-
-PxRigidDynamic* sphere;
-
-static void initObstacles()
-{
-	PxShape* shape = gPhysics->createShape(PxSphereGeometry(3.0f), *gMaterial);
-	sphere = gPhysics->createRigidDynamic(PxTransform(PxVec3(0.f, 5.0f, 0.f)));
-	sphere->attachShape(*shape);
-	sphere->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
-	gScene->addActor(*sphere);
-	shape->release();
-}
 
 // -----------------------------------------------------------------------------------------------------------------
 static void initScene()
@@ -88,7 +72,7 @@ static void initScene()
 	}
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
-	sceneDesc.gravity = PxVec3(0.0f, -9.81f, 0.0f);
+	sceneDesc.gravity = PxVec3(0.0f, 0.0f, 0.0f);
 	gDispatcher = PxDefaultCpuDispatcherCreate(2);
 	sceneDesc.cpuDispatcher = gDispatcher;
 	sceneDesc.filterShader = PxDefaultSimulationFilterShader;
@@ -102,26 +86,11 @@ static void initScene()
 }
 
 // -----------------------------------------------------------------------------------------------------------------
-static PX_FORCE_INLINE PxU32 id(PxU32 x, PxU32 y, PxU32 numY)
-{
-	return x * numY + y;
-}
-
-static void initCloth(const PxU32 numX, const PxU32 numZ, const PxVec3& position = PxVec3(0, 0, 0), const PxReal particleSpacing = 0.2f, const PxReal totalClothMass = 10.f)
+static void initParticleRigid()
 {
 	PxCudaContextManager* cudaContextManager = gScene->getCudaContextManager();
 	if (cudaContextManager == NULL)
 		return;
-
-	const PxU32 numParticles = numX * numZ;
-	const PxU32 numSprings = (numX - 1) * (numZ - 1) * 4 + (numX - 1) + (numZ - 1);
-	const PxU32 numTriangles = (numX - 1) * (numZ - 1) * 2;
-
-	const PxReal restOffset = particleSpacing;
-	
-	const PxReal stretchStiffness = 10000.f;
-	const PxReal shearStiffness = 100.f;
-	const PxReal springDamping = 0.001f;
 
 	// Material setup
 	PxPBDMaterial* defaultMat = gPhysics->createPBDMaterial(0.8f, 0.05f, 1e+6f, 0.001f, 0.5f, 0.005f, 0.05f, 0.f, 0.f);
@@ -130,84 +99,26 @@ static void initCloth(const PxU32 numX, const PxU32 numZ, const PxVec3& position
 	gParticleSystem = particleSystem;
 
 	// General particle system setting
-	
-	const PxReal particleMass = totalClothMass / numParticles;
-	particleSystem->setRestOffset(restOffset);
-	particleSystem->setContactOffset(restOffset + 0.02f);
-	particleSystem->setParticleContactOffset(restOffset + 0.02f);
-	particleSystem->setSolidRestOffset(restOffset);
-	particleSystem->setFluidRestOffset(0.0f);
+	particleSystem->setContactOffset(0.02f);
+	particleSystem->setParticleContactOffset(0.02f);
 
 	gScene->addActor(*particleSystem);
 
 	// Create particles and add them to the particle system
 	const PxU32 particlePhase = particleSystem->createPhase(defaultMat, PxParticlePhaseFlags(PxParticlePhaseFlag::eParticlePhaseSelfCollideFilter | PxParticlePhaseFlag::eParticlePhaseSelfCollide));
 
-	PxParticleClothBufferHelper* clothBuffers = PxCreateParticleClothBufferHelper(1, numTriangles, numSprings, numParticles, cudaContextManager);
+  PxU32 numParticles = 4;
+  PxParticleRigidBufferHelper* rigidBuffers = PxCreateParticleRigidBufferHelper(2, numParticles, cudaContextManager);
 
 	PxU32* phase = cudaContextManager->allocPinnedHostBuffer<PxU32>(numParticles);
 	PxVec4* positionInvMass = cudaContextManager->allocPinnedHostBuffer<PxVec4>(numParticles);
 	PxVec4* velocity = cudaContextManager->allocPinnedHostBuffer<PxVec4>(numParticles);
-	
-	PxReal x = position.x;
-	PxReal y = position.y;
-	PxReal z = position.z;
 
-	// Define springs and triangles
-	PxArray<PxParticleSpring> springs;
-	springs.reserve(numSprings);
-	PxArray<PxU32> triangles;
-	triangles.reserve(numTriangles * 3);
+  PxVec4* positions = cudaContextManager->allocPinnedHostBuffer<PxVec4>(numParticles);
+  positions[0] = PxVec4(0, 0, 0, 1);
+  positions[1] = PxVec4(0, 0, 0, 1);
 
-	for (PxU32 i = 0; i < numX; ++i)
-	{
-		for (PxU32 j = 0; j < numZ; ++j)
-		{
-			const PxU32 index = i * numZ + j;
-
-			PxVec4 pos(x, y, z, 1.0f / particleMass);
-			phase[index] = particlePhase;
-			positionInvMass[index] = pos;
-			velocity[index] = PxVec4(0.0f);
-				
-			if (i > 0)
-			{
-				PxParticleSpring spring = { id(i - 1, j, numZ), id(i, j, numZ), particleSpacing, stretchStiffness, springDamping, 0 };
-				springs.pushBack(spring);
-			}
-			if (j > 0)
-			{
-				PxParticleSpring spring = { id(i, j - 1, numZ), id(i, j, numZ), particleSpacing, stretchStiffness, springDamping, 0 };
-				springs.pushBack(spring);
-			}
-			
-			if (i > 0 && j > 0) 
-			{
-				PxParticleSpring spring0 = { id(i - 1, j - 1, numZ), id(i, j, numZ), PxSqrt(2.0f) * particleSpacing, shearStiffness, springDamping, 0 };
-				springs.pushBack(spring0);
-				PxParticleSpring spring1 = { id(i - 1, j, numZ), id(i, j - 1, numZ), PxSqrt(2.0f) * particleSpacing, shearStiffness, springDamping, 0 };
-				springs.pushBack(spring1);
-
-				//Triangles are used to compute approximated aerodynamic forces for cloth falling down
-				triangles.pushBack(id(i - 1, j - 1, numZ));
-				triangles.pushBack(id(i - 1, j, numZ));
-				triangles.pushBack(id(i, j - 1, numZ));
-
-				triangles.pushBack(id(i - 1, j, numZ));
-				triangles.pushBack(id(i, j - 1, numZ));
-				triangles.pushBack(id(i, j, numZ));
-			}
-
-			z += particleSpacing;
-		}
-		z = position.z;
-		x += particleSpacing;
-	}
-
-	PX_ASSERT(numSprings == springs.size());
-	PX_ASSERT(numTriangles == triangles.size()/3);
-	
-	clothBuffers->addCloth(0.0f, 0.0f, 0.0f, triangles.begin(), numTriangles, springs.begin(), numSprings, positionInvMass, numParticles);
+  rigidBuffers->addRigid(PxVec3(PxZero), PxQuat(PxIdentity), INF, positions, positions, 2);
 
 	ExtGpu::PxParticleBufferDesc bufferDesc;
 	bufferDesc.maxParticles = numParticles;
@@ -216,17 +127,12 @@ static void initCloth(const PxU32 numX, const PxU32 numZ, const PxVec3& position
 	bufferDesc.velocities = velocity;
 	bufferDesc.phases = phase;
 
-	const PxParticleClothDesc& clothDesc = clothBuffers->getParticleClothDesc();
-	PxParticleClothPreProcessor* clothPreProcessor = PxCreateParticleClothPreProcessor(cudaContextManager);
+  const PxParticleRigidDesc& rigidDesc = rigidBuffers->getParticleRigidDesc();
 
-	PxPartitionedParticleCloth output;
-	clothPreProcessor->partitionSprings(clothDesc, output);
-	clothPreProcessor->release();
+	gRigidBuffer = physx::ExtGpu::PxCreateAndPopulateParticleRigidBuffer(bufferDesc, rigidDesc, cudaContextManager);
+	gParticleSystem->addParticleBuffer(gRigidBuffer);
 
-	gClothBuffer = physx::ExtGpu::PxCreateAndPopulateParticleClothBuffer(bufferDesc, clothDesc, output, cudaContextManager);
-	gParticleSystem->addParticleBuffer(gClothBuffer);
-
-	clothBuffers->release();
+	rigidBuffers->release();
 
 	cudaContextManager->freePinnedHostBuffer(positionInvMass);
 	cudaContextManager->freePinnedHostBuffer(velocity);
@@ -238,9 +144,9 @@ PxPBDParticleSystem* getParticleSystem()
 	return gParticleSystem;
 }
 
-PxParticleClothBuffer* getUserClothBuffer()
+PxParticleRigidBuffer* getUserRigidBuffer()
 {
-	return gClothBuffer;
+	return gRigidBuffer;
 }
 
 // -----------------------------------------------------------------------------------------------------------------
@@ -265,19 +171,10 @@ void initPhysics(bool /*interactive*/)
 	}
 	gMaterial = gPhysics->createMaterial(0.5f, 0.5f, 0.6f);
 
-	// Setup Cloth
-	const PxReal totalClothMass = 10.0f;
-
-	PxU32 numPointsX = 250;
-	PxU32 numPointsZ = 250;
-	PxReal particleSpacing = 0.05f;
-	initCloth(numPointsX, numPointsZ, PxVec3(-0.5f*numPointsX*particleSpacing, 8.f, -0.5f*numPointsZ*particleSpacing), particleSpacing, totalClothMass);
-
-	initObstacles();
+  initParticleRigid();
 
 	gScene->addActor(*PxCreatePlane(*gPhysics, PxPlane(0.f, 1.f, 0.f, 0.0f), *gMaterial));
 	
-
 	// Setup rigid bodies
 	const PxReal boxSize = 1.0f;
 	const PxReal boxMass = 1.0f;
@@ -300,14 +197,6 @@ void stepPhysics(bool /*interactive*/)
 	{
 		const PxReal dt = 1.0f / 60.0f;
 
-		bool rotatingSphere = true;
-		if (rotatingSphere)
-		{
-			const PxReal speed = 2.0f;
-			PxTransform pose = sphere->getGlobalPose();			
-			sphere->setKinematicTarget(PxTransform(pose.p, PxQuat(PxCos(simTime*speed), PxVec3(0,1,0))));
-		}
-
 		gScene->simulate(dt);
 		gScene->fetchResults(true);
 		gScene->fetchResultsParticleSystem();
@@ -328,7 +217,7 @@ void cleanupPhysics(bool /*interactive*/)
 	}
 	PX_RELEASE(gFoundation);
 	
-	printf("SnippetPBDCloth done.\n");
+	printf("SnippetPBDRigid done.\n");
 }
 
 void keyPress(unsigned char key, const PxTransform& camera)
