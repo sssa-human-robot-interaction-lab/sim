@@ -1,12 +1,8 @@
-#include <iostream>
-
-#include <PxPhysicsAPI.h>
-
-#include "SnippetPBDRigid.hpp"
+#include "SimAPI.h"
 
 int main(int argc, char** argv)
 {
-    snippetMain(argc, argv);
+    SimGetParticlesRigid(0.1f, "/home/penzo/Desktop/forearm.stl");
     
     return 0;
 }
