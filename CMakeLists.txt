@@ -125,9 +125,9 @@ include_directories(
 
 ## Declare a C++ library
 add_library(px
-  source/SnippetCamera.cpp
-  source/SnippetRender.cpp
-  source/SnippetFontRenderer.cpp
+  source/px/SnippetCamera.cpp
+  source/px/SnippetRender.cpp
+  source/px/SnippetFontRenderer.cpp
 )
 
 ## Add cmake target dependencies of the library

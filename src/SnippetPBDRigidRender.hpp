@@ -37,8 +37,8 @@
 #include "cudamanager/PxCudaContext.h"
 #include "cudamanager/PxCudaContextManager.h"
 
-#include "../source/SnippetRender.h"
-#include "../source/SnippetCamera.h"
+#include "../source/px/SnippetRender.h"
+#include "../source/px/SnippetCamera.h"
 
 #define CUDA_SUCCESS 0
 #define SHOW_SOLID_SDF_SLICE 0
