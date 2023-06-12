@@ -130,12 +130,17 @@ add_library(px
   source/px/SnippetCamera.cpp
   source/px/SnippetRender.cpp
   source/px/SnippetFontRenderer.cpp
+  source/px/SnippetPhysics.hpp
+  source/px/SnippetPhysicsRender.hpp
 )
 
 add_library(${PROJECT_NAME}
   source/SimData.hpp
   source/SimGeometry.hpp
-  source/SimParser.hpp)
+  source/SimParser.hpp
+  source/SimPhysics.hpp)
+
+target_link_libraries(${PROJECT_NAME} px)
 
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries

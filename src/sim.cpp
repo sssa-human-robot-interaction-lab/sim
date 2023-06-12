@@ -1,19 +1,17 @@
 #include "SimAPI.h"
 
+using namespace sim;
+
 int main(int argc, char** argv)
 {
+    initPhysics();
 
-    physx::PxDefaultAllocator allocator{};
-    physx::PxDefaultErrorCallback errorCallback{};
+    PxArray<PxVec3> particles = SimGetParticlesRigid(0.05f, "/home/penzo/Desktop/forearm.stl");
 
-    const auto foundation = PxCreateFoundation(PX_PHYSICS_VERSION, allocator, errorCallback);
-    const auto physics = PxCreatePhysics(PX_PHYSICS_VERSION, *foundation, physx::PxTolerancesScale(), true, nullptr);
-
-    PxArray<PxVec3> particles = SimGetParticlesRigid(0.01f, "/home/penzo/Desktop/forearm.stl");
-
-    std::cout << "Number of particles: " << particles.size() << std::endl;
-
-    std::cout << "It works!" << std::endl;
+    SimInitRigids(particles);
     
+    extern void renderLoop();
+	  renderLoop();
+
     return 0;
 }
