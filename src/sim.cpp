@@ -1,17 +1,37 @@
-#include "SimAPI.h"
+#define RENDER_SNIPPET
 
-using namespace sim;
+#include "../source/SimAPI.h"
 
-int main(int argc, char** argv)
+int main(int argc, const char ** argv)
 {
-    initPhysics();
+  initPhysics(true);
 
-    PxArray<PxVec3> particles = SimGetParticlesRigid(0.05f, "/home/penzo/Desktop/forearm.stl");
+  gArticulation = gPhysics->createArticulationReducedCoordinate();
+  gArticulation->setArticulationFlags(PxArticulationFlag::eFIX_BASE);
 
-    SimInitRigids(particles);
-    
-    extern void renderLoop();
-	  renderLoop();
+  urdf::Model model;
+  model.initFile("../resources/urdf/robot.urdf");
 
-    return 0;
+  std::vector<urdf::LinkSharedPtr> links;
+  model.getLinks(links);
+
+  std::map<std::string, PxArticulationLink*> it;
+  it[model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
+
+  for (unsigned int i = 0; i < links.size(); i++)
+  {
+    sim::SimInsertLink(links[i], it);  
+  }
+
+  gLink = it["tool0"];
+
+  gPose = new PxTransform(PxIdentity);
+  gPose->p.x = 0.5f;
+  gPose->p.y = 0.0f;
+  gPose->p.z = 0.0f;
+
+  gScene->addArticulation(*gArticulation);
+
+  snippetMain(argc, argv);
+
 }

@@ -11,10 +11,30 @@ namespace sim
 struct SimSTL
 {
   PxBounds3 bounds;
-  PxU32* triangles;
+  unsigned int** triangles;
   PxU32 num_triangles;
-  PxVec3* vertices;
+  float** vertices;
   PxU32 num_vertices;
+};
+
+
+template <typename T>
+T** Sim2DArray(unsigned nrows, unsigned ncols, const T& val = T())
+{
+   if (nrows == 0)
+        throw std::invalid_argument("number of rows is 0");
+   if (ncols == 0)
+        throw std::invalid_argument("number of columns is 0");
+   T** ptr = nullptr;
+   T* pool = nullptr;
+
+       ptr = new T*[nrows];
+       pool = new T[nrows*ncols]{val}; 
+
+       for (unsigned i = 0; i < nrows; ++i, pool += ncols )
+           ptr[i] = pool;
+
+    return ptr;
 };
 
 } // namespace sim

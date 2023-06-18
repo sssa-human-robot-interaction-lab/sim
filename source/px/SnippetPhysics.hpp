@@ -1,115 +1,153 @@
-#ifndef SNIPPET_PHYSICS_HPP
-#define SNIPPET_PHYSICS_HPP
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions
+// are met:
+//  * Redistributions of source code must retain the above copyright
+//    notice, this list of conditions and the following disclaimer.
+//  * Redistributions in binary form must reproduce the above copyright
+//    notice, this list of conditions and the following disclaimer in the
+//    documentation and/or other materials provided with the distribution.
+//  * Neither the name of NVIDIA CORPORATION nor the names of its
+//    contributors may be used to endorse or promote products derived
+//    from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ''AS IS'' AND ANY
+// EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+// PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+// CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+// PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+// PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+// OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Copyright (c) 2008-2023 NVIDIA Corporation. All rights reserved.
+// Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
+// Copyright (c) 2001-2004 NovodeX AG. All rights reserved.  
+
+// ****************************************************************************
+// This snippet demonstrates how to setup triangle meshes with SDFs.
+// ****************************************************************************
 
 #include <ctype.h>
+#include <PxPhysicsAPI.h>
 
-#include "PxPhysicsAPI.h"
-#include "extensions/PxParticleExt.h"
 
 using namespace physx;
-using namespace ExtGpu;
 
-static PxDefaultAllocator			gAllocator;
-static PxDefaultErrorCallback		gErrorCallback;
-static PxFoundation*				gFoundation			= NULL;
-static PxPhysics*					gPhysics			= NULL;
-static PxDefaultCpuDispatcher*		gDispatcher			= NULL;
-static PxScene*						gScene				= NULL;
-static PxMaterial*					gMaterial			= NULL;
-static PxPvd*						gPvd				= NULL;
-static PxPBDParticleSystem*			gParticleSystem		= NULL;
-static PxParticleRigidBuffer*		gRigidBuffer		= NULL;
-static bool							gIsRunning			= true;
+static PxDefaultAllocator		gAllocator;
+static PxDefaultErrorCallback	gErrorCallback;
+static PxFoundation*			gFoundation		= NULL;
+static PxPhysics*				gPhysics		= NULL;
+static PxCooking*				gCooking		= NULL;
+static PxCudaContextManager*	gCudaContextManager = NULL;
+static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
+static PxScene*					gScene			= NULL;
+static PxMaterial*				gMaterial		= NULL;
+static PxPvd*					gPvd			= NULL;
+static PxArticulationReducedCoordinate*			gArticulation	= NULL;
+static PxArticulationJointReducedCoordinate* gJoint = NULL;
+static PxArticulationLink* gLink = NULL;
+static PxTransform* gPose = NULL;
 
-static void initPhysics()
+void initPhysics(bool /*interactive*/)
 {
-  gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
-
-  gPvd = PxCreatePvd(*gFoundation);
-  PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);
-  gPvd->connect(*transport, PxPvdInstrumentationFlag::eALL);
-
-  gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, PxTolerancesScale(), true, gPvd);
-
-	PxCudaContextManager* cudaContextManager = NULL;
-	if (PxGetSuggestedCudaDeviceOrdinal(gFoundation->getErrorCallback()) >= 0)
+	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
+	gPvd = PxCreatePvd(*gFoundation);
+	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);
+	gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL);
+	
+	// initialize cuda
+	PxCudaContextManagerDesc cudaContextManagerDesc;
+	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
+	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
 	{
-		// initialize CUDA
-		PxCudaContextManagerDesc cudaContextManagerDesc;
-		cudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
-		if (cudaContextManager && !cudaContextManager->contextIsValid())
-		{
-			cudaContextManager->release();
-			cudaContextManager = NULL;
-		}
+		gCudaContextManager->release();
+		gCudaContextManager = NULL;
+		printf("Failed to initialize cuda context.\n");
 	}
-	if (cudaContextManager == NULL)
-	{
-		PxGetFoundation().error(PxErrorCode::eINVALID_OPERATION, __FILE__, __LINE__, "Failed to initialize CUDA!\n");
-	}
+
+	PxTolerancesScale scale;
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
+	PxInitExtensions(*gPhysics, gPvd);
+
+	PxCookingParams params(scale);
+	params.meshWeldTolerance = 0.001f;
+	params.meshPreprocessParams = PxMeshPreprocessingFlags(PxMeshPreprocessingFlag::eWELD_VERTICES);
+	params.buildTriangleAdjacencies = false;
+	params.buildGPUData = true;
+
+  gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
-	sceneDesc.gravity = PxVec3(0.0f, -9.81f, 0.0f);
-	gDispatcher = PxDefaultCpuDispatcherCreate(2);
-	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.filterShader = PxDefaultSimulationFilterShader;
-	sceneDesc.cudaContextManager = cudaContextManager;
-	sceneDesc.staticStructure = PxPruningStructureType::eDYNAMIC_AABB_TREE;
-	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+	// sceneDesc.gravity = PxVec3(0.0f, -9.81f, 0.0f);
+
+	if (!sceneDesc.cudaContextManager)
+		sceneDesc.cudaContextManager = gCudaContextManager;
+	
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
+	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+
+	PxU32 numCores = PxThread::getNbPhysicalCores();
+	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
+	sceneDesc.cpuDispatcher	= gDispatcher;
+	sceneDesc.filterShader	= PxDefaultSimulationFilterShader;
+
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
+	sceneDesc.gpuMaxNumPartitions = 8;
+
 	sceneDesc.solverType = PxSolverType::eTGS;
+
 	gScene = gPhysics->createScene(sceneDesc);
+	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
+	if(pvdClient)
+	{
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONSTRAINTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONTACTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
+	}
+
+	gMaterial = gPhysics->createMaterial(0.5f, 0.5f, 0.f);
 }
 
-PxPBDParticleSystem* getParticleSystem()
+void stepPhysics(bool /*interactive*/)
 {
-	return gParticleSystem;
-}
+	const PxReal dt = 1.0f / 60.f;
 
-PxParticleRigidBuffer* getUserRigidBuffer()
-{
-	return gRigidBuffer;
-}
+  gLink->addForce(gPose->p - gLink->getGlobalPose().p);
 
+	gScene->simulate(dt);
+	gScene->fetchResults(true);
+}
+	
 void cleanupPhysics(bool /*interactive*/)
 {
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
-	if(gPvd)
-	{
-		PxPvdTransport* transport = gPvd->getTransport();
-		gPvd->release();	gPvd = NULL;
-		PX_RELEASE(transport);
-	}
+	PxPvdTransport* transport = gPvd->getTransport();
+	gPvd->release();
+	transport->release();
+	PxCloseExtensions();  
+	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
-	
-	printf("Done.\n");
+
+	printf("Snippet done.\n");
 }
 
-void keyPress(unsigned char key, const PxTransform& camera)
+int snippetMain(int, const char*const*)
 {
-	(void)camera;
+#ifdef RENDER_SNIPPET
+	extern void renderLoop();
+	renderLoop();
+#else
+	static const PxU32 frameCount = 100;
+	// initPhysics(false);
+	for(PxU32 i=0; i<frameCount; i++)
+		stepPhysics(false);
+	cleanupPhysics(false);
+#endif
 
-	switch(toupper(key))
-	{
-	case 'P':	gIsRunning = !gIsRunning;	break;
-	}
+	return 0;
 }
-
-PxReal simTime = 0;
-void stepPhysics(bool /*interactive*/)
-{
-	if (gIsRunning)
-	{
-		const PxReal dt = 1.0f / 60.0f;
-
-		gScene->simulate(dt);
-		gScene->fetchResults(true);
-		gScene->fetchResultsParticleSystem();
-		simTime += dt;
-	}
-}
-
-#endif // SNIPPET_PHYSICS_HPP

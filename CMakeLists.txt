@@ -13,7 +13,7 @@ add_compile_definitions(NDEBUG)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-#find_package(catkin REQUIRED)
+find_package(catkin REQUIRED kdl_parser resource_retriever)
 
 ## System dependencies are found with CMake's conventions
 find_package(Threads REQUIRED)
@@ -120,7 +120,7 @@ find_package(VTK REQUIRED)
 include_directories(
   source
 # include
-# ${catkin_INCLUDE_DIRS}
+  ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
   ${VTK_INCLUDE_DIRS}
 )
@@ -128,19 +128,34 @@ include_directories(
 ## Declare a C++ library
 add_library(px
   source/px/SnippetCamera.cpp
-  source/px/SnippetRender.cpp
   source/px/SnippetFontRenderer.cpp
   source/px/SnippetPhysics.hpp
   source/px/SnippetPhysicsRender.hpp
+  source/px/SnippetRender.cpp
 )
 
 add_library(${PROJECT_NAME}
   source/SimData.hpp
-  source/SimGeometry.hpp
-  source/SimParser.hpp
-  source/SimPhysics.hpp)
+  source/SimParseURDF.hpp
+  source/SimParseVTK.hpp
+)
 
 target_link_libraries(${PROJECT_NAME} px)
+
+set(${PROJECT_NAME}_LIBRARIES px sim
+  ${catkin_LIBRARIES} 
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXExtensions_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysX_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXPvdSDK_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXVehicle_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCharacterKinematic_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCooking_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCommon_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXFoundation_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXGpu_64.so
+  ${VTK_LIBRARIES}
+  Threads::Threads dl cuda glut GL GLU GLEW
+)
 
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries
@@ -163,20 +178,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Specify libraries to link a library or executable target against
-target_link_libraries(${PROJECT_NAME}_node px sim
-  #${catkin_LIBRARIES} 
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXExtensions_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysX_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXPvdSDK_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXVehicle_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCharacterKinematic_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCooking_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCommon_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXFoundation_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXGpu_64.so
-  ${VTK_LIBRARIES}
-  Threads::Threads dl cuda glut GL GLU GLEW
-)
+target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES})
 
 #############
 ## Install ##

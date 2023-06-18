@@ -24,98 +24,37 @@
 //
 // Copyright (c) 2008-2023 NVIDIA Corporation. All rights reserved.
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
-// Copyright (c) 2001-2004 NovodeX AG. All rights reserved.  
+// Copyright (c) 2001-2004 NovodeX AG. All rights reserved. 
+
+#include "SnippetPhysics.hpp"
+
+#ifdef RENDER_SNIPPET
 
 #include <vector>
 
 #include "PxPhysicsAPI.h"
-#include "cudamanager/PxCudaContext.h"
-#include "cudamanager/PxCudaContextManager.h"
 
-#include "px/SnippetRender.h"
-#include "px/SnippetCamera.h"
+#include "../source/px/SnippetRender.h"
+#include "../source/px/SnippetCamera.h"
 
-#include "px/SnippetPhysics.hpp"
-
-#define CUDA_SUCCESS 0
-#define SHOW_SOLID_SDF_SLICE 0
-#define IDX(i, j, k, offset) ((i) + dimX * ((j) + dimY * ((k) + dimZ * (offset))))
 using namespace physx;
 
 extern void initPhysics(bool interactive);
 extern void stepPhysics(bool interactive);	
 extern void cleanupPhysics(bool interactive);
-extern void keyPress(unsigned char key, const PxTransform& camera);
-extern PxPBDParticleSystem* getParticleSystem();
-extern PxParticleRigidBuffer* getUserRigidBuffer();
 
 namespace
 {
 Snippets::Camera* sCamera;
 
-Snippets::SharedGLBuffer sPosBuffer;
-
-void onBeforeRenderParticles()
-{
-	PxPBDParticleSystem* particleSystem = getParticleSystem();
-	if (particleSystem) 
-	{
-		PxParticleRigidBuffer* userBuffer = getUserRigidBuffer();
-		PxVec4* positions = userBuffer->getPositionInvMasses();
-		
-		const PxU32 numParticles = userBuffer->getNbActiveParticles();
-
-		PxScene* scene;
-		PxGetPhysics().getScenes(&scene, 1);
-		PxCudaContextManager* cudaContexManager = scene->getCudaContextManager();
-
-		cudaContexManager->acquireContext();
-
-		PxCudaContext* cudaContext = cudaContexManager->getCudaContext();
-		cudaContext->memcpyDtoH(sPosBuffer.map(), CUdeviceptr(positions), sizeof(PxVec4) * numParticles);
-
-		cudaContexManager->releaseContext();
-#if SHOW_SOLID_SDF_SLICE
-		particleSystem->copySparseGridData(sSparseGridSolidSDFBufferD, PxSparseGridDataFlag::eGRIDCELL_SOLID_GRADIENT_AND_SDF);
-#endif
-	}
-	
-}
-
-void renderParticles()
-{
-	sPosBuffer.unmap();
-	
-	PxVec3 color(1.f, 1.f, 0);
-	Snippets::DrawPoints(sPosBuffer.vbo, sPosBuffer.size / sizeof(PxVec4), color, 2.f);
-	Snippets::DrawFrame(PxVec3(0, 0, 0));
-}
-
-void allocParticleBuffers()
-{
-	PxScene* scene;
-	PxGetPhysics().getScenes(&scene, 1);
-	PxCudaContextManager* cudaContexManager = scene->getCudaContextManager();
-
-	PxParticleRigidBuffer* userBuffer = getUserRigidBuffer();
-	PxU32 maxParticles = userBuffer->getMaxParticles();
-
-	sPosBuffer.initialize(cudaContexManager);
-	sPosBuffer.allocate(maxParticles * sizeof(PxVec4));
-}
-
-void clearupParticleBuffers()
-{
-	sPosBuffer.release();
-}
-
 void renderCallback()
 {
-	onBeforeRenderParticles();
-
 	stepPhysics(true);
 
 	Snippets::startRender(sCamera);
+
+	const PxVec3 dynColor(1.0f, 0.5f, 0.25f);
+	const PxVec3 rcaColor(0.6f*0.75f, 0.8f*0.75f, 1.0f*0.75f);
 
 	PxScene* scene;
 	PxGetPhysics().getScenes(&scene,1);
@@ -124,50 +63,47 @@ void renderCallback()
 	{
 		std::vector<PxRigidActor*> actors(nbActors);
 		scene->getActors(PxActorTypeFlag::eRIGID_DYNAMIC | PxActorTypeFlag::eRIGID_STATIC, reinterpret_cast<PxActor**>(&actors[0]), nbActors);
-		Snippets::renderActors(&actors[0], static_cast<PxU32>(actors.size()), true);
+		Snippets::renderActors(&actors[0], static_cast<PxU32>(actors.size()), true, dynColor);
 	}
-	
-	renderParticles();
 
-	Snippets::showFPS();
+	PxU32 nbArticulations = scene->getNbArticulations();
+	for(PxU32 i=0;i<nbArticulations;i++)
+	{
+		PxArticulationReducedCoordinate* articulation;
+		scene->getArticulations(&articulation, 1, i);
 
+		const PxU32 nbLinks = articulation->getNbLinks();
+		std::vector<PxArticulationLink*> links(nbLinks);
+		articulation->getLinks(&links[0], nbLinks);
+
+		Snippets::renderActors(reinterpret_cast<PxRigidActor**>(&links[0]), static_cast<PxU32>(links.size()), true, rcaColor);
+	}
+
+  Snippets::showFPS();
 	Snippets::finishRender();
-}
-
-void cleanup()
-{
-	delete sCamera;
-	clearupParticleBuffers();
-	cleanupPhysics(true);
 }
 
 void exitCallback(void)
 {
-#if PX_WINDOWS
-	cleanup();
-#endif
+	delete sCamera;
+	cleanupPhysics(true);
 }
 }
+
+//const PxVec3 gCamEyeLift(8.605188f, 4.050591f, 0.145860f);
+//const PxVec3 gCamDirLift(-0.999581f, -0.026449f, 0.011790f);
+const PxVec3 gCamEyeLift(-5.858525f, 6.079476f, 1.546743f);
+const PxVec3 gCamDirLift(0.927923f, -0.356565f, -0.108720f);
 
 void renderLoop()
 {
-	sCamera = new Snippets::Camera(PxVec3(15.0f, 10.0f, 15.0f), PxVec3(-0.6f,-0.2f,-0.6f));
+	sCamera = new Snippets::Camera(gCamEyeLift, gCamDirLift);
 
-	Snippets::setupDefault("PhysX Snippet PBDRigid", sCamera, keyPress, renderCallback, exitCallback);
+	Snippets::setupDefault("PhysX Snippet RC Articulation", sCamera, NULL, renderCallback, exitCallback);
 
-	// initPhysics();
-	Snippets::initFPS();
-
-	allocParticleBuffers();
-
+  Snippets::initFPS();
+	// initPhysics(true);
 	glutMainLoop();
+}
 
-#if PX_LINUX_FAMILY
-	cleanup();
 #endif
-}
-
-void SimRenderLoop()
-{
-
-}
