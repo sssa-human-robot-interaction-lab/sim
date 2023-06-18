@@ -134,11 +134,15 @@ add_library(px
   source/px/SnippetRender.cpp
 )
 
+target_compile_options(px PRIVATE -Wno-unknown-warning-option)
+
 add_library(${PROJECT_NAME}
   source/SimData.hpp
   source/SimParseURDF.hpp
   source/SimParseVTK.hpp
 )
+
+target_compile_options(${PROJECT_NAME} PRIVATE -Wno-unknown-warning-option)
 
 target_link_libraries(${PROJECT_NAME} px)
 
@@ -179,6 +183,8 @@ set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES})
+
+target_compile_options(${PROJECT_NAME}_node PRIVATE -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
 
 #############
 ## Install ##
