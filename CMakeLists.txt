@@ -13,7 +13,7 @@ add_compile_definitions(NDEBUG)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED kdl_parser roscpp geometry_msgs sensor_msgs)
+find_package(catkin REQUIRED kdl_parser roscpp geometry_msgs sensor_msgs tf interactive_markers)
 
 ## System dependencies are found with CMake's conventions
 find_package(Threads REQUIRED)
@@ -186,6 +186,10 @@ set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES})
 
 target_compile_options(${PROJECT_NAME}_node PRIVATE -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
+
+add_executable(${PROJECT_NAME}_control_node src/sim_control.cpp)
+
+target_link_libraries(${PROJECT_NAME}_control_node ${catkin_LIBRARIES})
 
 #############
 ## Install ##

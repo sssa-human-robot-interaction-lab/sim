@@ -31,8 +31,10 @@
 // ****************************************************************************
 
 #include <ctype.h>
-#include <stdio.h>
+#include <unistd.h>
+#include <time.h>
 #include <map>
+
 #include <PxPhysicsAPI.h>
 
 using namespace physx;
@@ -54,6 +56,8 @@ static PxTransform* gPose = NULL;
 
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
+
+static bool gRunning = true;
 
 void initPhysics(bool /*interactive*/)
 {
@@ -77,9 +81,6 @@ void initPhysics(bool /*interactive*/)
 	PxInitExtensions(*gPhysics, gPvd);
 
 	PxCookingParams params(scale);
-	params.meshWeldTolerance = 0.001f;
-	params.meshPreprocessParams = PxMeshPreprocessingFlags(PxMeshPreprocessingFlag::eWELD_VERTICES);
-	params.buildTriangleAdjacencies = false;
 	params.buildGPUData = true;
 
   gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
@@ -120,13 +121,13 @@ void initPhysics(bool /*interactive*/)
 
 void stepPhysics(bool /*interactive*/)
 {
-	const PxReal dt = 1.0f / 60.f;
+	const PxReal dt = 1.0f / 100.f;
 
-  gLink->addForce(gPose->p - gLink->getGlobalPose().p);
+  gLink->addForce(dt*(gPose->p - gLink->getGlobalPose().p), PxForceMode::eVELOCITY_CHANGE);
   PxQuat tau = gLink->getGlobalPose().q * gPose->getInverse().q;
   if(tau.w >= 0)
-      tau *= -1;
-  gLink->addTorque(PxVec3(tau.x, tau.y, tau.z));
+    tau *= -1;
+  gLink->addTorque(dt*PxVec3(tau.x, tau.y, tau.z), PxForceMode::eVELOCITY_CHANGE);
 
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
@@ -135,6 +136,8 @@ void stepPhysics(bool /*interactive*/)
 
 	gScene->simulate(dt);
 	gScene->fetchResults(true);
+
+  usleep(1000);
 }
 	
 void cleanupPhysics(bool /*interactive*/)
@@ -150,7 +153,7 @@ void cleanupPhysics(bool /*interactive*/)
 	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
 
-	printf("Bye!\n");
+	printf("\nBye!\n");
 }
 
 int snippetMain(int, const char*const*)
@@ -159,10 +162,10 @@ int snippetMain(int, const char*const*)
 	extern void renderLoop();
 	renderLoop();
 #else
-	static const PxU32 frameCount = 100;
-	// initPhysics(false);
-	for(PxU32 i=0; i<frameCount; i++)
+  while(gRunning)
+  {
 		stepPhysics(false);
+  }
 	cleanupPhysics(false);
 #endif
 

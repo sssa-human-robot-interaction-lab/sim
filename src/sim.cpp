@@ -1,4 +1,6 @@
- #define RENDER_SNIPPET
+// #define RENDER_SNIPPET
+
+#include <thread>
 
 #include "../source/SimAPI.h"
 
@@ -11,7 +13,7 @@ int main(int argc, char ** argv)
   initPhysics(true);
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
-  gArticulation->setArticulationFlags(PxArticulationFlag::eFIX_BASE);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
 
   urdf::Model model;
   model.initFile("../resources/urdf/robot.urdf");
@@ -42,6 +44,12 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(1);
   spinner.start();
 
+  std::thread th(sim::SimROSOk);
+
   snippetMain(argc, argv);
+
+  th.join();
+
+  return 0;
 
 }

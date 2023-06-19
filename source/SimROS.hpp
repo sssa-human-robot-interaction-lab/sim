@@ -8,6 +8,13 @@
 
 namespace sim
 {
+  void SimROSOk()
+  {
+    ros::Rate r(100);
+    while(ros::ok())
+      r.sleep();
+    gRunning = false;
+  }
 
   void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
   {

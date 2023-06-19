@@ -28,6 +28,7 @@ namespace sim
     link_map[link->name]->setName(link->name.c_str());
     link_map[link->name]->setLinearDamping(1.0f);
     link_map[link->name]->setAngularDamping(1.0f);
+    link_map[link->name]->setMaxDepenetrationVelocity(0.1f);
 
     if(link->collision != nullptr)
     {
@@ -70,7 +71,7 @@ namespace sim
         meshDesc.triangles.data = &stl.triangles[0][0];
 
         PxSDFDesc sdfDesc;
-        sdfDesc.spacing = 0.05f;
+        sdfDesc.spacing = 0.002f;
         sdfDesc.subgridSize = 6U;
         sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
         sdfDesc.numThreadsForSdfConstruction = 16;
@@ -81,8 +82,8 @@ namespace sim
           gPhysics->getPhysicsInsertionCallback());
 
         PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        shape->setContactOffset(0.05f);
-        shape->setRestOffset(0.02f);
+        shape->setContactOffset(0.005f);
+        shape->setRestOffset(0.002f);
 
         PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], link->inertial->mass);
 
@@ -107,7 +108,7 @@ namespace sim
     if(link->parent_joint->type == urdf::Joint::REVOLUTE)
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE);
-      gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eFREE);
+      gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
       gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
