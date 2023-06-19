@@ -15,15 +15,19 @@
 namespace sim 
 
 {
-  static void SimInsertLink(urdf::LinkSharedPtr link, std::map<std::string, PxArticulationLink*>& it)
+  static void SimInsertLink(urdf::LinkSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
-    if(it.find(link->name) != it.end())
+    if(link_map.find(link->name) != link_map.end())
         return;
 
-    if(it.find(link->getParent()->name) == it.end())
-      SimInsertLink(link->getParent(), it);
+    if(link_map.find(link->getParent()->name) == link_map.end())
+      SimInsertLink(link->getParent(), link_map);
       
-    it[link->name] = gArticulation->createLink(it[link->getParent()->name], PxTransform(PxIdentity));
+    link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
+
+    link_map[link->name]->setName(link->name.c_str());
+    link_map[link->name]->setLinearDamping(1.0f);
+    link_map[link->name]->setAngularDamping(1.0f);
 
     if(link->collision != nullptr)
     {
@@ -76,14 +80,17 @@ namespace sim
         PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), meshDesc,
           gPhysics->getPhysicsInsertionCallback());
 
-        PxShape* shape = PxRigidActorExt::createExclusiveShape(*it[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        
-        PxRigidBodyExt::updateMassAndInertia(*it[link->name], link->inertial->mass);
+        PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape->setContactOffset(0.05f);
+        shape->setRestOffset(0.02f);
+
+        PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], link->inertial->mass);
+
 
       }
     }
     
-    gJoint = static_cast<PxArticulationJointReducedCoordinate*>(it[link->name]->getInboundJoint());
+    gJoint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
     gJoint->setParentPose(PxTransform(
       PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
@@ -101,7 +108,11 @@ namespace sim
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eFREE);
-      gJoint->setFrictionCoefficient(0.1f);
+      gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
+      gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
+
+      gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
+      gAngles->emplace(link->parent_joint->name,0.0f);
     }
     else{
       gJoint->setJointType(PxArticulationJointType::eFIX);

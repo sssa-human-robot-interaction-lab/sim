@@ -31,8 +31,9 @@
 // ****************************************************************************
 
 #include <ctype.h>
+#include <stdio.h>
+#include <map>
 #include <PxPhysicsAPI.h>
-
 
 using namespace physx;
 
@@ -50,6 +51,9 @@ static PxArticulationReducedCoordinate*			gArticulation	= NULL;
 static PxArticulationJointReducedCoordinate* gJoint = NULL;
 static PxArticulationLink* gLink = NULL;
 static PxTransform* gPose = NULL;
+
+static std::map<std::string, float>* gAngles = NULL;
+static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 
 void initPhysics(bool /*interactive*/)
 {
@@ -109,6 +113,9 @@ void initPhysics(bool /*interactive*/)
 	}
 
 	gMaterial = gPhysics->createMaterial(0.5f, 0.5f, 0.f);
+
+  gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
+  gAngles = new std::map<std::string, float>();
 }
 
 void stepPhysics(bool /*interactive*/)
@@ -116,6 +123,15 @@ void stepPhysics(bool /*interactive*/)
 	const PxReal dt = 1.0f / 60.f;
 
   gLink->addForce(gPose->p - gLink->getGlobalPose().p);
+  PxQuat tau = gLink->getGlobalPose().q * gPose->getInverse().q;
+  if(tau.w >= 0)
+      tau *= -1;
+  gLink->addTorque(PxVec3(tau.x, tau.y, tau.z));
+
+  for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
+  {
+    gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+  }
 
 	gScene->simulate(dt);
 	gScene->fetchResults(true);
@@ -134,7 +150,7 @@ void cleanupPhysics(bool /*interactive*/)
 	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
 
-	printf("Snippet done.\n");
+	printf("Bye!\n");
 }
 
 int snippetMain(int, const char*const*)

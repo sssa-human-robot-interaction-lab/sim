@@ -1,7 +1,7 @@
 #ifndef SIM_PARSER_H
 #define SIM_PARSER_H
 
-#include "vtkSTLReader.h"
+#include <vtkSTLReader.h>
 
 #include "SimData.hpp"
 
