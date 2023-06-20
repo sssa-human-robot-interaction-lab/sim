@@ -13,7 +13,15 @@ add_compile_definitions(NDEBUG)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED kdl_parser roscpp geometry_msgs sensor_msgs tf interactive_markers)
+find_package(catkin REQUIRED 
+  kdl_parser 
+  roscpp 
+  geometry_msgs 
+  sensor_msgs 
+  tf 
+  interactive_markers
+  srdfdom
+)
 
 ## System dependencies are found with CMake's conventions
 find_package(Threads REQUIRED)
@@ -137,9 +145,7 @@ add_library(px
 target_compile_options(px PRIVATE -Wno-unknown-warning-option)
 
 add_library(${PROJECT_NAME}
-  source/SimData.hpp
   source/SimParseURDF.hpp
-  source/SimParseVTK.hpp
   source/SimROS.hpp
 )
 

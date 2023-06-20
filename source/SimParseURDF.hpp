@@ -11,12 +11,16 @@
 #include <PxPhysicsAPI.h>
 
 #include "SimParseVTK.hpp"
+#include "SimParseSRDF.hpp"
 
 namespace sim 
 
 {
+  
+
   static void SimInsertLink(urdf::LinkSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
+
     if(link_map.find(link->name) != link_map.end())
         return;
 
@@ -71,7 +75,7 @@ namespace sim
         meshDesc.triangles.data = &stl.triangles[0][0];
 
         PxSDFDesc sdfDesc;
-        sdfDesc.spacing = 0.002f;
+        sdfDesc.spacing = 0.004f;
         sdfDesc.subgridSize = 6U;
         sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
         sdfDesc.numThreadsForSdfConstruction = 16;
@@ -82,11 +86,12 @@ namespace sim
           gPhysics->getPhysicsInsertionCallback());
 
         PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        shape->setContactOffset(0.005f);
-        shape->setRestOffset(0.002f);
-
+        shape->setContactOffset(0.004f);
+        shape->setRestOffset(0.002f);  
+      
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+        
         PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], link->inertial->mass);
-
 
       }
     }

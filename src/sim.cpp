@@ -17,6 +17,8 @@ int main(int argc, char ** argv)
 
   urdf::Model model;
   model.initFile("../resources/urdf/robot.urdf");
+  
+  sim::SimParseSRDF(model, "../resources/urdf/robot.srdf");
 
   std::vector<urdf::LinkSharedPtr> links;
   model.getLinks(links);

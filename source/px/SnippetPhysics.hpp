@@ -59,6 +59,28 @@ static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL
 
 static bool gRunning = true;
 
+static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFilterData filterData0,
+									PxFilterObjectAttributes attributes1, PxFilterData filterData1,
+									PxPairFlags& pairFlags, const void* constantBlock, PxU32 constantBlockSize)
+{
+	PX_UNUSED(attributes0);
+	PX_UNUSED(attributes1);
+	PX_UNUSED(constantBlock);
+	PX_UNUSED(constantBlockSize);
+	if (filterData0.word2 == filterData1.word2)
+		return PxFilterFlag::eKILL;
+	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
+	return PxFilterFlag::eDEFAULT;
+}
+
+void setupFiltering(PxShape* shape, PxU32 filterGroup, PxU32 filterMask)
+{
+    PxFilterData filterData;
+    filterData.word0 = filterGroup; // word0 = own ID
+    filterData.word1 = filterMask;  // word1 = ID mask to filter pairs that trigger a contact callback
+    shape->setSimulationFilterData(filterData);
+}
+
 void initPhysics(bool /*interactive*/)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
@@ -97,7 +119,7 @@ void initPhysics(bool /*interactive*/)
 	PxU32 numCores = PxThread::getNbPhysicalCores();
 	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
 	sceneDesc.cpuDispatcher	= gDispatcher;
-	sceneDesc.filterShader	= PxDefaultSimulationFilterShader;
+	sceneDesc.filterShader	= word2KillFilter;
 
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
