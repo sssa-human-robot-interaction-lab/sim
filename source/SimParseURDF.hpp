@@ -3,7 +3,6 @@
 
 #include <kdl/tree.hpp>
 #include <kdl_parser/kdl_parser.hpp>
-#include <kdl/jntarray.hpp>
 #include <urdf/model.h>
 #include <urdf_model/joint.h>
 #include <ros/package.h>
@@ -16,9 +15,29 @@
 namespace sim 
 
 {
-  
 
-  static void SimInsertLink(urdf::LinkSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
+  std::vector<urdf::LinkConstSharedPtr> SimGetChainLinks(urdf::Model urdf, std::string root, std::string tip)
+  {
+    
+
+    KDL::Tree tree;
+    kdl_parser::treeFromUrdfModel(urdf, tree);
+
+    KDL::Chain chain;
+    tree.getChain(root, tip, chain);
+
+    std::vector<urdf::LinkConstSharedPtr> links;
+
+    for (unsigned int i = 0; i < chain.segments.size(); i++)
+    {
+      links.push_back(urdf.getLink(chain.segments[i].getName()));
+    }
+
+    return links;
+
+  }  
+
+  void SimInsertLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
 
     if(link_map.find(link->name) != link_map.end())

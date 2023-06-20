@@ -20,8 +20,7 @@ int main(int argc, char ** argv)
   
   sim::SimParseSRDF(model, "../resources/urdf/robot.srdf");
 
-  std::vector<urdf::LinkSharedPtr> links;
-  model.getLinks(links);
+  std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(model, "base_link", "tool0");
 
   std::map<std::string, PxArticulationLink*> link_map;
   link_map[model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
@@ -36,6 +35,43 @@ int main(int argc, char ** argv)
   gLink = link_map["tool0"];
 
   gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
+  
+  std::vector<urdf::LinkSharedPtr> full_links;
+  model.getLinks(full_links);
+
+  for (unsigned int i = 0; i < full_links.size(); i++)
+  {
+    if(link_map.find(full_links[i]->name) != link_map.end())
+    {
+      continue;
+    }
+
+    if(full_links[i]->collision != nullptr)
+    {
+      urdf::GeometrySharedPtr geom = full_links[i]->collision->geometry;
+      if (geom->type == urdf::Geometry::BOX)
+      {
+        urdf::BoxSharedPtr box = std::dynamic_pointer_cast<urdf::Box>(geom);
+        PxShape* shape = gPhysics->createShape(PxBoxGeometry(box->dim.x/2.0f, box->dim.y/2.0f, box->dim.z/2.0f), *gMaterial);
+        shape->setSimulationFilterData(PxFilterData(0,0,31,0));
+        shape->setContactOffset(0.004f);
+        shape->setRestOffset(0.002f);
+        PxRigidStatic* body = gPhysics->createRigidStatic(PxTransform(
+          PxVec3(full_links[i]->parent_joint->parent_to_joint_origin_transform.position.x, 
+          full_links[i]->parent_joint->parent_to_joint_origin_transform.position.y, 
+          full_links[i]->parent_joint->parent_to_joint_origin_transform.position.z),
+          PxQuat(full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.x,
+          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.y,
+          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.z,
+          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.w)
+          ));
+        body->attachShape(*shape);
+        body->setName(full_links[i]->name.c_str());
+        gScene->addActor(*body);
+
+      }
+    }    
+  }
 
   ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/pose", 1, sim::SimROSPoseCallback);
 
