@@ -53,8 +53,10 @@ static PxArticulationReducedCoordinate*			gArticulation	= NULL;
 static PxArticulationJointReducedCoordinate* gJoint = NULL;
 static PxArticulationLink* gLink = NULL;
 static PxTransform* gPose = NULL;
+static PxSpatialVelocity* gTwist = NULL;
 
 static std::map<std::string, float>* gAngles = NULL;
+static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 
 static bool gRunning = true;
@@ -139,6 +141,7 @@ void initPhysics(bool /*interactive*/)
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gAngles = new std::map<std::string, float>();
+  gSpeed = new std::map<std::string, float>();
 }
 
 void stepPhysics(bool /*interactive*/)
@@ -154,8 +157,12 @@ void stepPhysics(bool /*interactive*/)
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+    gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
   }
 
+  gTwist->angular = gLink->getLinearVelocity();
+  gTwist->linear = gLink->getAngularVelocity();
+  
 	gScene->simulate(dt);
 	gScene->fetchResults(true);
 

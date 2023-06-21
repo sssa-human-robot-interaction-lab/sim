@@ -35,6 +35,8 @@ int main(int argc, char ** argv)
   gLink = link_map["tool0"];
 
   gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
+
+  gTwist = new PxSpatialVelocity();
   
   std::vector<urdf::LinkSharedPtr> full_links;
   model.getLinks(full_links);
@@ -73,11 +75,13 @@ int main(int argc, char ** argv)
     }    
   }
 
-  ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/pose", 1, sim::SimROSPoseCallback);
+  ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/target_pose", 1, sim::SimROSPoseCallback);
 
-  ros::Publisher pub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
+  ros::Publisher jpub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
 
-  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, pub));
+  ros::Publisher epub = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("/sim/pose", 1);
+
+  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub));
   
   ros::AsyncSpinner spinner(1);
   spinner.start();

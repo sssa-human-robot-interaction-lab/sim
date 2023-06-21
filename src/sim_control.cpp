@@ -158,7 +158,7 @@ int main(int argc, char** argv)
   ros::init(argc, argv, "sim_control_node");
   ros::NodeHandle n;
 
-  pub.reset(new ros::Publisher(n.advertise<geometry_msgs::Pose>("/sim/pose", 1)));
+  pub.reset(new ros::Publisher(n.advertise<geometry_msgs::Pose>("/sim/target_pose", 1)));
 
   server.reset( new interactive_markers::InteractiveMarkerServer("sim_control","",false) );
 
