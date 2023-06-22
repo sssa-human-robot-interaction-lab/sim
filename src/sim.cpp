@@ -32,6 +32,8 @@ int main(int argc, char ** argv)
 
   gScene->addArticulation(*gArticulation);
 
+  gCache = gArticulation->createCache();
+
   gLink = link_map["tool0"];
 
   gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);

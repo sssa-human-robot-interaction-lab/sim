@@ -24,7 +24,7 @@
 //
 // Copyright (c) 2008-2023 NVIDIA Corporation. All rights reserved.
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
-// Copyright (c) 2001-2004 NovodeX AG. All rights reserved.  
+// Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
 // ****************************************************************************
 // This snippet demonstrates how to setup triangle meshes with SDFs.
@@ -34,6 +34,8 @@
 #include <unistd.h>
 #include <time.h>
 #include <map>
+
+#include <Eigen/Dense>
 
 #include <PxPhysicsAPI.h>
 
@@ -54,9 +56,11 @@ static PxArticulationJointReducedCoordinate* gJoint = NULL;
 static PxArticulationLink* gLink = NULL;
 static PxTransform* gPose = NULL;
 static PxSpatialVelocity* gTwist = NULL;
+static PxArticulationCache* gCache = NULL;
 
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
+static std::map<std::string, float>* gDamp = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 
 static bool gRunning = true;
@@ -89,7 +93,7 @@ void initPhysics(bool /*interactive*/)
 	gPvd = PxCreatePvd(*gFoundation);
 	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);
 	gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL);
-	
+
 	// initialize cuda
 	PxCudaContextManagerDesc cudaContextManagerDesc;
 	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
@@ -114,7 +118,7 @@ void initPhysics(bool /*interactive*/)
 
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
-	
+
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
 
@@ -142,33 +146,62 @@ void initPhysics(bool /*interactive*/)
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
+  gDamp = new std::map<std::string, float>();
 }
 
 void stepPhysics(bool /*interactive*/)
 {
 	const PxReal dt = 1.0f / 100.f;
 
-  gLink->addForce(dt*(gPose->p - gLink->getGlobalPose().p), PxForceMode::eVELOCITY_CHANGE);
+  int rows = gAngles->size();
+  int cols = gArticulation->getDofs();
+
+  PxU32 nRow(rows);
+  PxU32 nCol(cols);
+
+  gArticulation->computeDenseJacobian(*gCache, nRow, nCol);
+
+  Eigen::MatrixXf J(nRow, nCol);
+  for (PxU32 i = 0; i < nRow; ++i)
+  {
+    for (PxU32 j = 0; j < nCol; ++j)
+    {
+      J(i,j) = gCache->denseJacobian[i*nCol + j];
+    }
+  }
+
+  Eigen::MatrixXf jac = J.block(nRow-rows, 0, rows, cols);
+
+  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeThinU | Eigen::ComputeThinV);
+
+  PxVec3 f = gPose->p - gLink->getGlobalPose().p;
   PxQuat tau = gLink->getGlobalPose().q * gPose->getInverse().q;
   if(tau.w >= 0)
     tau *= -1;
-  gLink->addTorque(dt*PxVec3(tau.x, tau.y, tau.z), PxForceMode::eVELOCITY_CHANGE);
 
+  gLink->addForce(10.f*f, PxForceMode::eFORCE);
+  gLink->addTorque(10.f*PxVec3(tau.x,tau.y,tau.z), PxForceMode::eFORCE);
+
+  int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, 0.1f*exp(-svd.singularValues()(i)*svd.singularValues()(i)), PX_MAX_F32);
+    i++;
   }
+
+  PxRigidBodyExt::updateMassAndInertia(*gLink, 1.f);
 
   gTwist->angular = gLink->getLinearVelocity();
   gTwist->linear = gLink->getAngularVelocity();
-  
+
 	gScene->simulate(dt);
 	gScene->fetchResults(true);
 
   usleep(1000);
 }
-	
+
 void cleanupPhysics(bool /*interactive*/)
 {
   PX_RELEASE(gCooking);
@@ -178,7 +211,7 @@ void cleanupPhysics(bool /*interactive*/)
 	PxPvdTransport* transport = gPvd->getTransport();
 	gPvd->release();
 	transport->release();
-	PxCloseExtensions();  
+	PxCloseExtensions();
 	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
 
