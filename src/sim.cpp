@@ -14,6 +14,7 @@ int main(int argc, char ** argv)
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
 
   urdf::Model model;
   model.initFile("../resources/urdf/robot.urdf");
@@ -36,6 +37,9 @@ int main(int argc, char ** argv)
 
   gLink = link_map["tool0"];
 
+  gCoefficients = new SimCoefficients();
+
+  gTargetPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
   gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
 
   gTwist = new PxSpatialVelocity();
@@ -77,13 +81,23 @@ int main(int argc, char ** argv)
     }    
   }
 
+  dynamic_reconfigure::Server<sim::SimControlConfig> server;
+  dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;
+
+  f = boost::bind(&sim::SimControlCallback, _1, _2);
+  server.setCallback(f);
+
   ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/target_pose", 1, sim::SimROSPoseCallback);
 
   ros::Publisher jpub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
 
+  ros::Publisher wpub = nh.advertise<geometry_msgs::WrenchStamped>("/sim/wrench", 1);
+
   ros::Publisher epub = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("/sim/pose", 1);
 
-  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub));
+  ros::Publisher spub = nh.advertise<std_msgs::Float64MultiArray>("/sim/joint_limits", 1);
+
+  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub, wpub, spub));
   
   ros::AsyncSpinner spinner(1);
   spinner.start();

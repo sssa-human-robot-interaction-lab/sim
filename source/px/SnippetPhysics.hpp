@@ -34,8 +34,10 @@
 #include <unistd.h>
 #include <time.h>
 #include <map>
+#include <vector>
+#include <iostream>
 
-#include <Eigen/Dense>
+#include <Eigen/Eigenvalues>
 
 #include <PxPhysicsAPI.h>
 
@@ -54,9 +56,11 @@ static PxPvd*					gPvd			= NULL;
 static PxArticulationReducedCoordinate*			gArticulation	= NULL;
 static PxArticulationJointReducedCoordinate* gJoint = NULL;
 static PxArticulationLink* gLink = NULL;
+static PxTransform* gTargetPose = NULL;
 static PxTransform* gPose = NULL;
 static PxSpatialVelocity* gTwist = NULL;
 static PxArticulationCache* gCache = NULL;
+static PxSpatialForce* gWrench = NULL;
 
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
@@ -64,6 +68,20 @@ static std::map<std::string, float>* gDamp = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 
 static bool gRunning = true;
+static bool gUpdateInertia = false;
+
+struct SimCoefficients
+{
+	PxReal kpf = 2.f;
+	PxReal kdf = 0.f;
+	PxReal kpt = 1.f;
+	PxReal edamp = 0.01f;
+	PxReal edampexp = 1.f;
+	PxReal dt = 0.01f;
+	PxReal emass = 1.f;
+};
+
+static SimCoefficients* gCoefficients = NULL;
 
 static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFilterData filterData0,
 									PxFilterObjectAttributes attributes1, PxFilterData filterData1,
@@ -147,12 +165,11 @@ void initPhysics(bool /*interactive*/)
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
   gDamp = new std::map<std::string, float>();
+  gWrench = new PxSpatialForce();
 }
 
 void stepPhysics(bool /*interactive*/)
 {
-	const PxReal dt = 1.0f / 100.f;
-
   int rows = gAngles->size();
   int cols = gArticulation->getDofs();
 
@@ -172,32 +189,41 @@ void stepPhysics(bool /*interactive*/)
 
   Eigen::MatrixXf jac = J.block(nRow-rows, 0, rows, cols);
 
-  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeThinU | Eigen::ComputeThinV);
-
-  PxVec3 f = gPose->p - gLink->getGlobalPose().p;
-  PxQuat tau = gLink->getGlobalPose().q * gPose->getInverse().q;
+  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac);
+  
+  PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
+  PxQuat tau = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
   if(tau.w >= 0)
     tau *= -1;
 
-  gLink->addForce(10.f*f, PxForceMode::eFORCE);
-  gLink->addTorque(10.f*PxVec3(tau.x,tau.y,tau.z), PxForceMode::eFORCE);
+  gLink->addForce(f, PxForceMode::eFORCE);
+  gLink->addTorque(gCoefficients->kpt*PxVec3(tau.x,tau.y,tau.z), PxForceMode::eFORCE);
+
+  gWrench->force = f;
+  gWrench->torque = gCoefficients->kpt*PxVec3(tau.x,tau.y,tau.z);
 
   int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, 0.1f*exp(-svd.singularValues()(i)*svd.singularValues()(i)), PX_MAX_F32);
-    i++;
+	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, gCoefficients->edamp*exp(-gCoefficients->edampexp*svd.singularValues()(i)*svd.singularValues()(i)), PX_MAX_F32);
+	i++;
   }
 
-  PxRigidBodyExt::updateMassAndInertia(*gLink, 1.f);
+  *gPose = gLink->getGlobalPose();
+  gTwist->angular = gLink->getAngularVelocity();
+  gTwist->linear = gLink->getLinearVelocity();
 
-  gTwist->angular = gLink->getLinearVelocity();
-  gTwist->linear = gLink->getAngularVelocity();
+  if(gUpdateInertia)
+  {
+    PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->emass);
+	gUpdateInertia = false;
+  }
 
-	gScene->simulate(dt);
-	gScene->fetchResults(true);
+  gScene->simulate(gCoefficients->dt);
+  gScene->fetchResults(true);
 
   usleep(1000);
 }

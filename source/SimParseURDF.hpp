@@ -105,7 +105,7 @@ namespace sim
           gPhysics->getPhysicsInsertionCallback());
 
         PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        shape->setContactOffset(0.004f);
+                shape->setContactOffset(0.004f);
         shape->setRestOffset(0.002f);  
       
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
@@ -139,6 +139,7 @@ namespace sim
       gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
       gAngles->emplace(link->parent_joint->name,0.0f);
       gSpeed->emplace(link->parent_joint->name,0.0f);
+      gDamp->emplace(link->parent_joint->name,0.0f);
     }
     else{
       gJoint->setJointType(PxArticulationJointType::eFIX);

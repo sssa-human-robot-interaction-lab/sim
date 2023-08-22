@@ -2,9 +2,15 @@
 #define SIM_ROS_HPP
 
 #include <ros/ros.h>
+#include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/Pose.h>
+#include <geometry_msgs/WrenchStamped.h>
 #include <sensor_msgs/JointState.h>
 #include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
+#include <dynamic_reconfigure/server.h>
+#include <sim/SimControlConfig.h>
+
+#include "SimMath.hpp"
 
 namespace sim
 {
@@ -16,18 +22,34 @@ namespace sim
     gRunning = false;
   }
 
-  void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
-  {
-    gPose->p.x = msg->position.x;
-    gPose->p.y = msg->position.y;
-    gPose->p.z = msg->position.z;
-    gPose->q.x = msg->orientation.x;
-    gPose->q.y = msg->orientation.y;
-    gPose->q.z = msg->orientation.z;
-    gPose->q.w = msg->orientation.w;
+  void SimControlCallback(sim::SimControlConfig &config, uint32_t level) {
+    gCoefficients->kpf = config.kpf;
+    gCoefficients->kdf = config.kdf;
+    gCoefficients->kpt = config.kpt;
+    gCoefficients->edamp = config.edamp;
+    gCoefficients->edampexp = config.edampexp;
+    gCoefficients->emass = config.emass;
+    gCoefficients->dt = config.dt;
+
+    gUpdateInertia = true;
   }
 
-  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub)
+  void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
+  {
+    gTargetPose->p.x = msg->position.x;
+    gTargetPose->p.y = msg->position.y;
+    gTargetPose->p.z = msg->position.z;
+    gTargetPose->q.x = msg->orientation.x;
+    gTargetPose->q.y = msg->orientation.y;
+    gTargetPose->q.z = msg->orientation.z;
+    gTargetPose->q.w = msg->orientation.w;
+    // if(SimQuaternionDistance(gPose->q,gTargetPose->q) > SimQuaternionDistance(gPose->q,-gTargetPose->q))
+    // {
+    //   gTargetPose->q *= -1.f;
+    // }
+  }
+
+  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& wpub, ros::Publisher& spub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
@@ -56,6 +78,26 @@ namespace sim
     point.twist.angular.z = gTwist->angular.z;
 
     epub.publish(point);
+
+    geometry_msgs::WrenchStamped wrench;
+    wrench.header.stamp = ros::Time::now();
+    wrench.header.frame_id = "tool0";
+    wrench.wrench.force.x = gWrench->force.x;
+    wrench.wrench.force.y = gWrench->force.y;
+    wrench.wrench.force.z = gWrench->force.z;
+    wrench.wrench.torque.x = gWrench->torque.x;
+    wrench.wrench.torque.y = gWrench->torque.y;
+    wrench.wrench.torque.z = gWrench->torque.z;
+
+    wpub.publish(wrench);
+
+    std_msgs::Float64MultiArray limits;
+    for (std::map<std::string, float>::iterator it = gDamp->begin(); it != gDamp->end(); ++it)
+    {
+      limits.data.push_back(it->second);
+    }
+
+    spub.publish(limits);
     
   }
 

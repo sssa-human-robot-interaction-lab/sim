@@ -13,14 +13,15 @@ add_compile_definitions(NDEBUG)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED 
-  kdl_parser 
-  roscpp 
-  geometry_msgs 
-  sensor_msgs 
-  tf 
+find_package(catkin REQUIRED
+  kdl_parser
+  roscpp
+  geometry_msgs
+  sensor_msgs
+  tf
   interactive_markers
   srdfdom
+  dynamic_reconfigure
 )
 
 ## System dependencies are found with CMake's conventions
@@ -98,10 +99,9 @@ find_package(VTK REQUIRED)
 ##     and list every .cfg file to be processed
 
 ## Generate dynamic reconfigure parameters in the 'cfg' folder
-# generate_dynamic_reconfigure_options(
-#   cfg/DynReconf1.cfg
-#   cfg/DynReconf2.cfg
-# )
+generate_dynamic_reconfigure_options(
+  cfg/SimControl.cfg
+)
 
 ###################################
 ## catkin specific configuration ##
@@ -131,7 +131,7 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
   ${VTK_INCLUDE_DIRS}
-)
+  )
 
 ## Declare a C++ library
 add_library(px
@@ -154,7 +154,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE -Wno-unknown-warning-option)
 target_link_libraries(${PROJECT_NAME} px)
 
 set(${PROJECT_NAME}_LIBRARIES px sim
-  ${catkin_LIBRARIES} 
+  ${catkin_LIBRARIES}
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXPvdSDK_static_64.a
