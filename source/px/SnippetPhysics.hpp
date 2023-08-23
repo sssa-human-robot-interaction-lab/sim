@@ -129,7 +129,7 @@ void initPhysics(bool /*interactive*/)
 	PxCookingParams params(scale);
 	params.buildGPUData = true;
 
-  gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
+    gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
 	// sceneDesc.gravity = PxVec3(0.0f, -9.81f, 0.0f);
@@ -170,26 +170,41 @@ void initPhysics(bool /*interactive*/)
 
 void stepPhysics(bool /*interactive*/)
 {
-  int rows = gAngles->size();
-  int cols = gArticulation->getDofs();
 
-  PxU32 nRow(rows);
-  PxU32 nCol(cols);
+  PxU32 nRows;
+  PxU32 nCols;
 
-  gArticulation->computeDenseJacobian(*gCache, nRow, nCol);
+  gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
 
-  Eigen::MatrixXf J(nRow, nCol);
-  for (PxU32 i = 0; i < nRow; ++i)
+  Eigen::MatrixXf J(nRows, nCols);
+  for (PxU32 i = 0; i < nRows; ++i)
   {
-    for (PxU32 j = 0; j < nCol; ++j)
+    for (PxU32 j = 0; j < nCols; ++j)
     {
-      J(i,j) = gCache->denseJacobian[i*nCol + j];
+      J(i,j) = gCache->denseJacobian[i*nCols + j];
     }
   }
 
-  Eigen::MatrixXf jac = J.block(nRow-rows, 0, rows, cols);
+  Eigen::MatrixXf jac = J.block(nRows-6, 0, 6, nCols);
 
-  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac);
+  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeFullV);
+
+  Eigen::MatrixXf V = svd.matrixV();
+  Eigen::VectorXf s0 = svd.singularValues();
+  for(int i = 0; i < 6; i++)
+  {
+	if(s0(i) < 0.01f)
+	  s0(i) = 0.01f;
+	
+	s0(i) = 1.f/s0(i);
+  }
+  Eigen::MatrixXf S = s0.asDiagonal();
+  Eigen::MatrixXf W = V*S;
+  Eigen::VectorXf s = W.col(W.cols()-1);
+  s.normalize();
+  s = (1.f/svd.singularValues().minCoeff())*s;
+
+//   std::cout << s << "\n---\n" << std::endl;
   
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
   PxQuat tau = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
@@ -208,7 +223,7 @@ void stepPhysics(bool /*interactive*/)
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
 	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, gCoefficients->edamp*exp(-gCoefficients->edampexp*svd.singularValues()(i)*svd.singularValues()(i)), PX_MAX_F32);
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
 	i++;
   }
 
