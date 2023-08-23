@@ -131,9 +131,9 @@ namespace sim
 
     if(link->parent_joint->type == urdf::Joint::REVOLUTE)
     {
-      gJoint->setJointType(PxArticulationJointType::eREVOLUTE);
+      gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
-      gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
+      link_map[link->name]->getInboundJoint()->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
       gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
