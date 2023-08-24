@@ -14,7 +14,7 @@ int main(int argc, char ** argv)
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
 
   urdf::Model model;
   model.initFile("../resources/urdf/robot.urdf");
