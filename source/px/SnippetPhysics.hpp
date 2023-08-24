@@ -61,27 +61,74 @@ static PxTransform* gPose = NULL;
 static PxSpatialVelocity* gTwist = NULL;
 static PxArticulationCache* gCache = NULL;
 static PxSpatialForce* gWrench = NULL;
+static float gSeparation = PX_MAX_F32;
 
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gDamp = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
+static std::map<std::string, PxShape*>* gShape = NULL;
 
 static bool gRunning = true;
 static bool gUpdateInertia = false;
 
 struct SimCoefficients
 {
-	PxReal kpf = 2.f;
-	PxReal kdf = 0.f;
-	PxReal kpt = 1.f;
-	PxReal edamp = 0.01f;
-	PxReal edampexp = 1.f;
-	PxReal dt = 0.01f;
-	PxReal emass = 1.f;
+	PxReal kpf = 5.f;
+	PxReal kdf = 5.f;
+	PxReal kpt = 2.f;
+	PxReal edamp = 10.f;
+	PxReal edampexp = 0.0001f;
+	PxReal cstiff = 10.f;
+	PxReal cstiffexp = 1.f;
+	PxReal cdamp = 10.f;
+	PxReal dt = 0.02f;
+	PxReal emass = 10.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
+
+class PxContactModification : public PxContactModifyCallback
+{
+	public:
+
+
+    	void onContactModify(PxContactModifyPair* const pairs, PxU32 count)
+		{
+		}
+
+};
+
+class PxContactReportCallback: public PxSimulationEventCallback
+{
+	void onConstraintBreak(PxConstraintInfo* constraints, PxU32 count)	{ PX_UNUSED(constraints); PX_UNUSED(count); }
+	void onWake(PxActor** actors, PxU32 count)							{ PX_UNUSED(actors); PX_UNUSED(count); }
+	void onSleep(PxActor** actors, PxU32 count)							{ PX_UNUSED(actors); PX_UNUSED(count); }
+	void onTrigger(PxTriggerPair* pairs, PxU32 count)					{ PX_UNUSED(pairs); PX_UNUSED(count); }
+	void onAdvance(const PxRigidBody*const*, const PxTransform*, const PxU32) {}
+	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
+	{
+		PX_UNUSED((pairHeader));
+		std::vector<PxContactPairPoint> contactPoints;
+
+		for(PxU32 i=0;i<nbPairs;i++)
+		{
+				PxU32 contactCount = pairs[i].contactCount;
+				if(contactCount)
+				{
+						contactPoints.resize(contactCount);
+						pairs[i].extractContacts(&contactPoints[0], contactCount);
+
+						for(PxU32 j=0;j<contactCount;j++)
+						{
+							if(contactPoints[j].separation < gSeparation) gSeparation = contactPoints[j].separation;
+						}
+				}
+		}
+		// gMaterial->setRestitution(-0.1f);
+		// gMaterial->setDamping(0.1f);
+	}
+};
 
 static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFilterData filterData0,
 									PxFilterObjectAttributes attributes1, PxFilterData filterData1,
@@ -93,6 +140,8 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(constantBlockSize);
 	if (filterData0.word2 == filterData1.word2)
 		return PxFilterFlag::eKILL;
+	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
+	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
 	return PxFilterFlag::eDEFAULT;
 }
@@ -144,6 +193,8 @@ void initPhysics(bool /*interactive*/)
 	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
 	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
+	sceneDesc.contactModifyCallback = new PxContactModification;
+	sceneDesc.simulationEventCallback = new PxContactReportCallback;
 
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
@@ -159,9 +210,13 @@ void initPhysics(bool /*interactive*/)
 		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
 	}
 
-	gMaterial = gPhysics->createMaterial(0.5f, 0.5f, 0.f);
+	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
+	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
+	gMaterial->setRestitution(-100.0f);
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
+  gShape = new std::map<std::string, PxShape*>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
   gDamp = new std::map<std::string, float>();
@@ -195,7 +250,7 @@ void stepPhysics(bool /*interactive*/)
   {
 	if(s0(i) < 0.01f)
 	  s0(i) = 0.01f;
-	
+
 	s0(i) = 1.f/s0(i);
   }
   Eigen::MatrixXf S = s0.asDiagonal();
@@ -204,12 +259,10 @@ void stepPhysics(bool /*interactive*/)
   s.normalize();
   s = (1.f/svd.singularValues().minCoeff())*s;
 
-//   std::cout << s << "\n---\n" << std::endl;
-  
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
   PxQuat tau = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
   if(tau.w >= 0)
-    tau *= -1;
+    tau *= -1.f;
 
   gLink->addForce(f, PxForceMode::eFORCE);
   gLink->addTorque(gCoefficients->kpt*PxVec3(tau.x,tau.y,tau.z), PxForceMode::eFORCE);
@@ -223,7 +276,7 @@ void stepPhysics(bool /*interactive*/)
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
 	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.0, gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
 	i++;
   }
 
@@ -237,8 +290,18 @@ void stepPhysics(bool /*interactive*/)
 	gUpdateInertia = false;
   }
 
+  gSeparation = PX_MAX_F32;
+
   gScene->simulate(gCoefficients->dt);
   gScene->fetchResults(true);
+
+  gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+  gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+
+//   for(std::map<std::string, PxShape*>::iterator it = gShape->begin(); it != gShape->end(); ++it)
+//   {
+// 	gShape->at(it->first)->setMaterials(&gMaterial, 1);
+//   }
 
   usleep(1000);
 }

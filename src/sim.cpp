@@ -17,9 +17,9 @@ int main(int argc, char ** argv)
   gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
 
   urdf::Model model;
-  model.initFile("../resources/urdf/robot.urdf");
+  model.initFile("/home/penzo/sim/resources/urdf/robot.urdf");
   
-  sim::SimParseSRDF(model, "../resources/urdf/robot.srdf");
+  sim::SimParseSRDF(model, "/home/penzo/sim/resources/urdf/robot.srdf");
 
   std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(model, "base_link", "tool0");
 
@@ -62,7 +62,7 @@ int main(int argc, char ** argv)
         urdf::BoxSharedPtr box = std::dynamic_pointer_cast<urdf::Box>(geom);
         PxShape* shape = gPhysics->createShape(PxBoxGeometry(box->dim.x/2.0f, box->dim.y/2.0f, box->dim.z/2.0f), *gMaterial);
         shape->setSimulationFilterData(PxFilterData(0,0,31,0));
-        shape->setContactOffset(0.004f);
+        shape->setContactOffset(0.1f);
         shape->setRestOffset(0.002f);
         PxRigidStatic* body = gPhysics->createRigidStatic(PxTransform(
           PxVec3(full_links[i]->parent_joint->parent_to_joint_origin_transform.position.x, 

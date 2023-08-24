@@ -29,6 +29,9 @@ namespace sim
     gCoefficients->edamp = config.edamp;
     gCoefficients->edampexp = config.edampexp;
     gCoefficients->emass = config.emass;
+    gCoefficients->cstiff = config.cstiff;
+    gCoefficients->cdamp = config.cdamp;
+    gCoefficients->cstiffexp = config.cexp;
     gCoefficients->dt = config.dt;
 
     gUpdateInertia = true;

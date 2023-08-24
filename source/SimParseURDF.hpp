@@ -49,8 +49,8 @@ namespace sim
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
 
     link_map[link->name]->setName(link->name.c_str());
-    link_map[link->name]->setLinearDamping(1.0f);
-    link_map[link->name]->setAngularDamping(1.0f);
+    link_map[link->name]->setLinearDamping(1.f);
+    link_map[link->name]->setAngularDamping(1.f);
     link_map[link->name]->setMaxDepenetrationVelocity(0.1f);
 
     if(link->collision != nullptr)
@@ -104,11 +104,13 @@ namespace sim
         PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), meshDesc,
           gPhysics->getPhysicsInsertionCallback());
 
-        PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-                shape->setContactOffset(0.004f);
+                PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+                shape->setContactOffset(0.1f);
         shape->setRestOffset(0.002f);  
       
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+
+        gShape->emplace(link->name,shape);
         
         PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], link->inertial->mass);
 
@@ -133,7 +135,7 @@ namespace sim
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
-      link_map[link->name]->getInboundJoint()->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
+      gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
       gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
