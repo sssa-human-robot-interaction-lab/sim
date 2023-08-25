@@ -9,10 +9,8 @@ namespace sim
 
   static std::map<std::string, unsigned int> sMask;
 
-  void SimParseSRDF(const urdf::ModelInterface& urdf_model, const char* srdf_filename)
+  void SimParseSRDF(const urdf::ModelInterface& urdf_model, srdf::Model srdf_model)
   {
-    srdf::Model srdf_model;
-    srdf_model.initFile(urdf_model, srdf_filename);
 
     std::vector<srdf::Model::CollisionPair> pairs = srdf_model.getDisabledCollisionPairs();
 
