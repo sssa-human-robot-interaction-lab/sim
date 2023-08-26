@@ -32,6 +32,18 @@
       <node pkg="tf" type="static_transform_publisher" name="ee_link_tf" args="0 0 0 0 0 0 /panda_link8 /ee_link 1"/>
 
     </group>
+
+    <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">
+
+      <include file="$(find iiwa_moveit)/launch/planning_context.launch">
+        <arg name="load_robot_description" value="true"/>
+        <arg name="model" value="$(arg robot)"/>
+      </include>
+
+      <node pkg="tf" type="static_transform_publisher" name="base_tf" args="0 0 0 0 0 0 /iiwa_link_0 /world 1"/>
+      <node pkg="tf" type="static_transform_publisher" name="ee_link_tf" args="0 0 0 0 0 0 /iiwa_link_ee /ee_link 1"/>
+    
+    </group>
   
   </group>
   
