@@ -8,6 +8,8 @@
 #include <sensor_msgs/JointState.h>
 #include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
 #include <dynamic_reconfigure/server.h>
+#include <visualization_msgs/Marker.h>
+
 #include <sim/SimControlConfig.h>
 
 #include "SimMath.hpp"
@@ -22,19 +24,45 @@ namespace sim
     gRunning = false;
   }
 
+  visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
+  {
+    visualization_msgs::Marker marker;
+    marker.header.frame_id = target_frame;
+    marker.header.stamp = ros::Time::now();
+    marker.ns = "box";
+    marker.id = 0;
+    marker.type = visualization_msgs::Marker::CUBE;
+    marker.action = visualization_msgs::Marker::ADD;
+    marker.pose.position.x = box.getGlobalPose().p.x;
+    marker.pose.position.y = box.getGlobalPose().p.y;
+    marker.pose.position.z = box.getGlobalPose().p.z;
+    marker.pose.orientation.x = box.getGlobalPose().q.x;
+    marker.pose.orientation.y = box.getGlobalPose().q.y;
+    marker.pose.orientation.z = box.getGlobalPose().q.z;
+    marker.pose.orientation.w = box.getGlobalPose().q.w;
+    marker.scale.x = size;
+    marker.scale.y = size;
+    marker.scale.z = size;
+    marker.color.a = 1.f;
+    marker.color.r = 1.f;
+    return marker;
+  }
+
+
   void SimControlCallback(sim::SimControlConfig &config, uint32_t level) {
+    
     gCoefficients->kpf = config.kpf;
     gCoefficients->kdf = config.kdf;
     gCoefficients->kpt = config.kpt;
     gCoefficients->edamp = config.edamp;
     gCoefficients->edampexp = config.edampexp;
-    gCoefficients->emass = config.emass;
     gCoefficients->cstiff = config.cstiff;
     gCoefficients->cdamp = config.cdamp;
     gCoefficients->cstiffexp = config.cexp;
     gCoefficients->dt = config.dt;
+    gCoefficients->mass = config.mass;
 
-    gUpdateInertia = true;
+    gUpdateCoefficients = true;
   }
 
   void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
@@ -52,7 +80,7 @@ namespace sim
     // }
   }
 
-  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& wpub, ros::Publisher& spub)
+  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& wpub, ros::Publisher& spub, ros::Publisher& mpub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
@@ -101,6 +129,12 @@ namespace sim
     }
 
     spub.publish(limits);
+
+    std_msgs::Float64MultiArray material;
+    material.data.push_back(gMaterial->getRestitution());
+    material.data.push_back(gMaterial->getDamping());
+
+    mpub.publish(material);
     
   }
 
