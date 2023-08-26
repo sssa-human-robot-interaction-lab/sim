@@ -67,10 +67,11 @@ static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gDamp = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
+static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
 static std::map<std::string, PxShape*>* gShape = NULL;
 
 static bool gRunning = true;
-static bool gUpdateInertia = false;
+static bool gUpdateCoefficients = false;
 
 struct SimCoefficients
 {
@@ -83,7 +84,7 @@ struct SimCoefficients
 	PxReal cstiffexp = 1.f;
 	PxReal cdamp = 10.f;
 	PxReal dt = 0.02f;
-	PxReal emass = 10.f;
+	PxReal mass = 1.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -216,11 +217,13 @@ void initPhysics(bool /*interactive*/)
 	gMaterial->setRestitution(-100.0f);
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
+  gLinkMap = new std::map<std::string, PxArticulationLink*>();
   gShape = new std::map<std::string, PxShape*>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
   gDamp = new std::map<std::string, float>();
   gWrench = new PxSpatialForce();
+  
 }
 
 void stepPhysics(bool /*interactive*/)
@@ -285,10 +288,13 @@ void stepPhysics(bool /*interactive*/)
   gTwist->angular = gLink->getAngularVelocity();
   gTwist->linear = gLink->getLinearVelocity();
 
-  if(gUpdateInertia)
+  if(gUpdateCoefficients)
   {
-    PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->emass);
-	gUpdateInertia = false;
+	gUpdateCoefficients = false;
+	for(std::map<std::string, PxArticulationLink*>::iterator it = gLinkMap->begin(); it != gLinkMap->end(); ++it)
+	{
+      PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
+	}
   }
 
   gSeparation = PX_MAX_F32;
@@ -298,11 +304,6 @@ void stepPhysics(bool /*interactive*/)
 
   gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
   gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
-
-//   for(std::map<std::string, PxShape*>::iterator it = gShape->begin(); it != gShape->end(); ++it)
-//   {
-// 	gShape->at(it->first)->setMaterials(&gMaterial, 1);
-//   }
 
   usleep(1000);
 }
