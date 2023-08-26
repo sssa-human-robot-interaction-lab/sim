@@ -7,8 +7,8 @@
 int main(int argc, char ** argv)
 {
 
-  ros::init(argc, argv, "sim_node");
-  ros::NodeHandle nh;
+  ros::init(argc, argv, "sim");
+  ros::NodeHandle nh("~");
 
   initPhysics(true);
 
@@ -16,15 +16,30 @@ int main(int argc, char ** argv)
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
   gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
 
-  urdf::Model model;
-  model.initFile("/home/penzo/sim/resources/urdf/robot.urdf");
-  
-  sim::SimParseSRDF(model, "/home/penzo/sim/resources/urdf/robot.srdf");
+  urdf::Model urdf_model;
+  urdf_model.initParam(nh.resolveName("robot_description"));
 
-  std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(model, "base_link", "tool0");
+  std::string srdf_string;
+  nh.getParam(nh.resolveName("robot_description_semantic"), srdf_string);
+
+  srdf::Model srdf_model;
+  srdf_model.initString(urdf_model, srdf_string);
+  
+  sim::SimParseSRDF(urdf_model, srdf_model);
+
+  std::string fixed_frame;
+  std::string end_effector;
+
+  if(!nh.getParam(nh.resolveName("fixed_frame"), fixed_frame))
+    ROS_ERROR("No fixed frame specified");
+
+  if(!nh.getParam(nh.resolveName("end_effector"), end_effector))
+    ROS_ERROR("No end effector specified");
+
+  std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
 
   std::map<std::string, PxArticulationLink*> link_map;
-  link_map[model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
+  link_map[urdf_model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
 
   for (unsigned int i = 0; i < links.size(); i++)
   {
@@ -35,51 +50,30 @@ int main(int argc, char ** argv)
 
   gCache = gArticulation->createCache();
 
-  gLink = link_map["tool0"];
+  *gLinkMap = link_map; 
+
+  gLink = link_map[end_effector];
 
   gCoefficients = new SimCoefficients();
 
   gTargetPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
-  gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
-
-  gTwist = new PxSpatialVelocity();
   
-  std::vector<urdf::LinkSharedPtr> full_links;
-  model.getLinks(full_links);
+  gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
+  gTwist = new PxSpatialVelocity();
 
-  for (unsigned int i = 0; i < full_links.size(); i++)
-  {
-    if(link_map.find(full_links[i]->name) != link_map.end())
-    {
-      continue;
-    }
+  PxShape* shape = gPhysics->createShape(PxBoxGeometry(0.1f, 0.1f, 0.1f), *gMaterial);
+  shape->setSimulationFilterData(PxFilterData(0,0,31,0));
+  shape->setContactOffset(0.2f);
+  shape->setRestOffset(0.002f);
+  PxTransform foo(PxVec3(0.f,0.8f,0.f), PxQuat(1.f));
+  PxRigidStatic* box = gPhysics->createRigidStatic(foo);
+  box->attachShape(*shape);
+  box->setName("box");
+  gScene->addActor(*box);
 
-    if(full_links[i]->collision != nullptr)
-    {
-      urdf::GeometrySharedPtr geom = full_links[i]->collision->geometry;
-      if (geom->type == urdf::Geometry::BOX)
-      {
-        urdf::BoxSharedPtr box = std::dynamic_pointer_cast<urdf::Box>(geom);
-        PxShape* shape = gPhysics->createShape(PxBoxGeometry(box->dim.x/2.0f, box->dim.y/2.0f, box->dim.z/2.0f), *gMaterial);
-        shape->setSimulationFilterData(PxFilterData(0,0,31,0));
-        shape->setContactOffset(0.1f);
-        shape->setRestOffset(0.002f);
-        PxRigidStatic* body = gPhysics->createRigidStatic(PxTransform(
-          PxVec3(full_links[i]->parent_joint->parent_to_joint_origin_transform.position.x, 
-          full_links[i]->parent_joint->parent_to_joint_origin_transform.position.y, 
-          full_links[i]->parent_joint->parent_to_joint_origin_transform.position.z),
-          PxQuat(full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.x,
-          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.y,
-          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.z,
-          full_links[i]->parent_joint->parent_to_joint_origin_transform.rotation.w)
-          ));
-        body->attachShape(*shape);
-        body->setName(full_links[i]->name.c_str());
-        gScene->addActor(*body);
-
-      }
-    }    
-  }
+  ros::Publisher pub = nh.advertise<visualization_msgs::Marker>("/sim/marker", 10, true);
+  
+  pub.publish(sim::SimBoxMarker(*box, 0.2f, fixed_frame.c_str()));
 
   dynamic_reconfigure::Server<sim::SimControlConfig> server;
   dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;
@@ -97,7 +91,9 @@ int main(int argc, char ** argv)
 
   ros::Publisher spub = nh.advertise<std_msgs::Float64MultiArray>("/sim/joint_limits", 1);
 
-  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub, wpub, spub));
+  ros::Publisher mpub = nh.advertise<std_msgs::Float64MultiArray>("/sim/material", 1);
+
+  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub, wpub, spub, mpub));
   
   ros::AsyncSpinner spinner(1);
   spinner.start();
