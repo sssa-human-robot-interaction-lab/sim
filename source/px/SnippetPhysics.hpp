@@ -257,18 +257,19 @@ void stepPhysics(bool /*interactive*/)
   Eigen::MatrixXf W = V*S;
   Eigen::VectorXf s = W.col(W.cols()-1);
   s.normalize();
-  s = (1.f/svd.singularValues().minCoeff())*s;
+  s = (svd.singularValues().maxCoeff()/svd.singularValues().minCoeff())*s;
 
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
-  PxQuat tau = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
-  if(tau.w >= 0)
-    tau *= -1.f;
+  PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
+  if(dq.w >= 0)
+    dq *= -1.f;
+  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart());
 
   gLink->addForce(f, PxForceMode::eFORCE);
-  gLink->addTorque(gCoefficients->kpt*PxVec3(tau.x,tau.y,tau.z), PxForceMode::eFORCE);
+  gLink->addTorque(tau, PxForceMode::eFORCE);
 
   gWrench->force = f;
-  gWrench->torque = gCoefficients->kpt*PxVec3(tau.x,tau.y,tau.z);
+  gWrench->torque = tau;
 
   int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
