@@ -105,15 +105,13 @@ namespace sim
           gPhysics->getPhysicsInsertionCallback());
 
                 PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-                shape->setContactOffset(0.1f);
+                shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f);  
       
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
 
         gShape->emplace(link->name,shape);
         
-        PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], link->inertial->mass);
-
       }
     }
     
