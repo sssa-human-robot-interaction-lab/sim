@@ -84,7 +84,7 @@ void make6DofMarker( bool fixed, unsigned int interaction_mode, const tf::Transf
   int_marker.pose.orientation.y = transform.getRotation().y();
   int_marker.pose.orientation.z = transform.getRotation().z();
   int_marker.pose.orientation.w = transform.getRotation().w();
-  int_marker.header.frame_id = "base_link";
+  int_marker.header.frame_id = "world";
   int_marker.scale = 0.2;
 
   // int_marker.name = "simple_6dof";
@@ -168,14 +168,15 @@ int main(int argc, char** argv)
   tf::StampedTransform transform;
 
   try{
-    listener.waitForTransform("/base_link", "/tool0", ros::Time(0), ros::Duration(10.0) );
-    listener.lookupTransform("/base_link", "/tool0", ros::Time(0), transform);
+    listener.waitForTransform("world", "ee_link", ros::Time(0), ros::Duration(10.0) );
   }
   catch (tf::TransformException ex){
     ROS_ERROR("%s",ex.what());
     return 0;
   }
 
+  listener.lookupTransform("world", "ee_link", ros::Time(0), transform);
+  
   make6DofMarker(false, visualization_msgs::InteractiveMarkerControl::MOVE_3D, transform, true );
 
   server->applyChanges();
