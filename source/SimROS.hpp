@@ -61,6 +61,7 @@ namespace sim
     gCoefficients->cstiffexp = config.cexp;
     gCoefficients->dt = config.dt;
     gCoefficients->mass = config.mass;
+    gCoefficients->ee_mass = config.ee_mass;
 
     gUpdateCoefficients = true;
   }

@@ -85,6 +85,7 @@ struct SimCoefficients
 	PxReal cdamp = 10.f;
 	PxReal dt = 0.02f;
 	PxReal mass = 1.f;
+	PxReal ee_mass = 1.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -270,7 +271,7 @@ void stepPhysics(bool /*interactive*/)
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
 	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gCoefficients->edamp*k*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
 	i++;
   }
 
@@ -285,6 +286,7 @@ void stepPhysics(bool /*interactive*/)
 	{
       PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
 	}
+	PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->ee_mass);
   }
 
   gSeparation = PX_MAX_F32;
