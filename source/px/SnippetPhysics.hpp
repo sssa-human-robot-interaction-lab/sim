@@ -245,22 +245,12 @@ void stepPhysics(bool /*interactive*/)
 
   Eigen::MatrixXf jac = J.block(nRows-6, 0, 6, nCols);
 
-  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeFullV);
+  Eigen::VectorXf s = jac.transpose().colwise().sum();
 
-  Eigen::MatrixXf V = svd.matrixV();
-  Eigen::VectorXf s0 = svd.singularValues();
-  for(int i = 0; i < 6; i++)
+  for (int i = 0; i < 6; i++)
   {
-	if(s0(i) < 0.01f)
-	  s0(i) = 0.01f;
-
-	s0(i) = 1.f/s0(i);
+  	s(i) = 1.f / s(i);
   }
-  Eigen::MatrixXf S = s0.asDiagonal();
-  Eigen::MatrixXf W = V*S;
-  Eigen::VectorXf s = W.col(W.cols()-1);
-  s.normalize();
-  s = (svd.singularValues().maxCoeff()/svd.singularValues().minCoeff())*s;
 
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
   PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
