@@ -270,8 +270,10 @@ void stepPhysics(bool /*interactive*/)
   {
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gCoefficients->edamp*k*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
+	gDamp->at(it->first) = gCoefficients->edamp*((1.f - exp(-gCoefficients->edampexp*s(i)*s(i))) + 
+		(exp(pow((gAngles->at(it->first)-gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
+		(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low) - 0.5f,6))-1.f));
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
 	i++;
   }
 
