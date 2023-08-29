@@ -2,6 +2,7 @@
 <launch>
 
     <arg name="robot" default="$(optenv ROBOT ur10e)"/>
+    <arg name="interactive" default="true" doc="Spawn interactive 6D marker"/>
 
     <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
 
@@ -14,7 +15,7 @@
 
     <group if="$(eval arg('robot') == 'panda')">
 
-        <node name="sim" type="sim_node" pkg="sim" output="screen">
+        <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
             <param name="fixed_frame" value="panda_link0"/>
             <param name="end_effector" value="panda_link8"/>
         </node>
@@ -23,13 +24,13 @@
 
     <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">
 
-        <node name="sim" type="sim_node" pkg="sim" output="screen">
+        <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
             <param name="fixed_frame" value="iiwa_link_0"/>
             <param name="end_effector" value="iiwa_link_ee"/>
         </node>
 
     </group>
 
-    <node name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
+    <node if="$(arg interactive)" name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
 
 </launch>
