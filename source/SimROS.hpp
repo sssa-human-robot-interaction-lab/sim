@@ -55,6 +55,7 @@ namespace sim
     gCoefficients->kdf = config.kdf;
     gCoefficients->kpt = config.kpt;
     gCoefficients->kdt = config.kdt;
+    gCoefficients->ldamp = config.ldamp;
     gCoefficients->edamp = config.edamp;
     gCoefficients->edampexp = config.edampexp;
     gCoefficients->cstiff = config.cstiff;

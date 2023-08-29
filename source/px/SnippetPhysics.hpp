@@ -79,6 +79,7 @@ struct SimCoefficients
 	PxReal kdf = 5.f;
 	PxReal kpt = 2.f;
 	PxReal kdt = 0.5f;
+	PxReal ldamp = 0.5f;
 	PxReal edamp = 10.f;
 	PxReal edampexp = 0.0001f;
 	PxReal cstiff = 10.f;
@@ -268,10 +269,12 @@ void stepPhysics(bool /*interactive*/)
   int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
-    gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+	PxReal l = gCoefficients->ldamp*(1.f - exp(-pow((-1.f + 2.f*gAngles->at(it->first)-gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
+		(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low),6)));
+	gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-	gDamp->at(it->first) = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).damping;
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*s(i)*s(i))), PX_MAX_F32);
+	gDamp->at(it->first) = gCoefficients->edamp*((1.f - exp(-gCoefficients->edampexp*s(i)*s(i))) + l);
+    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
 	i++;
   }
 
