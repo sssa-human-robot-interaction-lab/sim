@@ -54,6 +54,7 @@ namespace sim
     gCoefficients->kpf = config.kpf;
     gCoefficients->kdf = config.kdf;
     gCoefficients->kpt = config.kpt;
+    gCoefficients->ldamp = config.ldamp;
     gCoefficients->edamp = config.edamp;
     gCoefficients->edampexp = config.edampexp;
     gCoefficients->cstiff = config.cstiff;
@@ -62,6 +63,7 @@ namespace sim
     gCoefficients->dt = config.dt;
     gCoefficients->mass = config.mass;
     gCoefficients->ee_mass = config.ee_mass;
+    gCoefficients->rdamp = config.rdamp;
 
     gUpdateCoefficients = true;
   }

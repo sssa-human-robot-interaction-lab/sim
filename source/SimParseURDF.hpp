@@ -49,9 +49,6 @@ namespace sim
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
 
     link_map[link->name]->setName(link->name.c_str());
-    link_map[link->name]->setLinearDamping(1.f);
-    link_map[link->name]->setAngularDamping(1.f);
-    link_map[link->name]->setMaxDepenetrationVelocity(0.1f);
 
     if(link->collision != nullptr)
     {
@@ -131,6 +128,7 @@ namespace sim
 
     if(link->parent_joint->type == urdf::Joint::REVOLUTE)
     {
+      gJoint->setDrive(PxArticulationAxis::eSWING2, 0.0f, 0.0f, PX_MAX_F32, PxArticulationDriveType::eTARGET);
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
       gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
