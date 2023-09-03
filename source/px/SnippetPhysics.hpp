@@ -78,6 +78,7 @@ struct SimCoefficients
 	PxReal kpf = 5.f;
 	PxReal kdf = 5.f;
 	PxReal kpt = 2.f;
+	PxReal kdt = 0.5f;
 	PxReal ldamp = 0.1f;
 	PxReal edamp = 10.f;
 	PxReal edampexp = 0.0001f;
@@ -203,7 +204,7 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
 
-	sceneDesc.solverType = PxSolverType::ePGS;
+	sceneDesc.solverType = PxSolverType::eTGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
 	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
@@ -249,16 +250,53 @@ void stepPhysics(bool /*interactive*/)
 
   Eigen::VectorXf s = jac.transpose().colwise().sum();
 
-    for (int i = 0; i < 6; i++)
+  for (int i = 0; i < 6; i++)
   {
 	s(i) = 1.f / s(i); 
   }
 
+  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeFullV);
+
+
+  Eigen::VectorXf sig = Eigen::VectorXf::Zero(nCols);
+
+  for(int i = 0; i < nCols; i++)
+  {
+  	sig(i) = svd.singularValues()(i);
+	if(sig(i) < 0.01f)
+	  sig(i) = 0.01f;
+	sig(i) = 1.f/sig(i);
+  }
+
+  Eigen::MatrixXf V = svd.matrixV();
+
+  for(int i = 0; i < V.rows(); i++)
+  {
+  	for(int j = 0; j < V.cols(); j++)
+	{
+		V(i,j) = abs(1.f/log(V(i,j)*V(i,j)))*sig(j);
+	}
+  }
+
+  Eigen::VectorXf v = V.rowwise().sum();
+
+  float vmin = v.minCoeff();
+  float vmax = v.maxCoeff();
+
+  for (int i = 0; i < v.size(); i++)
+  {
+	v(i) = (v(i) - vmin)/(vmax - vmin); 
+  }
+
+  float k = sig.maxCoeff()/sig.minCoeff();
+
+  v = v*k;
+
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
-PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
-if(dq.w >= 0)
-dq *= -1.f;
-PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart());
+  PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
+  if(dq.w >= 0)
+    dq *= -1.f;
+  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gCoefficients->kdt*gLink->getGlobalPose().q.rotate(gTwist->angular);
 
   gLink->addForce(f, PxForceMode::eFORCE);
   gLink->addTorque(tau, PxForceMode::eFORCE);
@@ -271,9 +309,7 @@ PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart());
   {
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-	gDamp->at(it->first) = gCoefficients->edamp*((1.f - exp(-gCoefficients->edampexp*s(i)*s(i))) + 
-		(exp(pow((gAngles->at(it->first)-gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
-	(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low) - 0.5f,6))-1.f));
+	gDamp->at(it->first) = gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*v(i)*v(i)));
     gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
 		i++;
   }
@@ -287,10 +323,9 @@ PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart());
 	gUpdateCoefficients = false;
 	for(std::map<std::string, PxArticulationLink*>::iterator it = gLinkMap->begin(); it != gLinkMap->end(); ++it)
 	{
-      PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
-	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->rdamp);
+	  PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
+	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->ldamp);
 	  gLinkMap->at(it->first)->setAngularDamping(gCoefficients->rdamp);
-	//   *gLinkMap->at(it->first)->setMaxDepenetrationVelocity(0.1f);
 	}
 	PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->ee_mass);
   }
