@@ -78,6 +78,7 @@ struct SimCoefficients
 	PxReal kpf = 5.f;
 	PxReal kdf = 5.f;
 	PxReal kpt = 2.f;
+	PxReal kdt = 0.5f;
 	PxReal edamp = 10.f;
 	PxReal edampexp = 0.0001f;
 	PxReal cstiff = 10.f;
@@ -256,7 +257,7 @@ void stepPhysics(bool /*interactive*/)
   PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
   if(dq.w >= 0)
     dq *= -1.f;
-  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart());
+  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gCoefficients->kdt*gLink->getGlobalPose().q.rotate(gTwist->angular);
 
   gLink->addForce(f, PxForceMode::eFORCE);
   gLink->addTorque(tau, PxForceMode::eFORCE);
