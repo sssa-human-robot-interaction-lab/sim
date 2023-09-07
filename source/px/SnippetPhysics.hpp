@@ -80,6 +80,7 @@ struct SimCoefficients
 	PxReal kpt = 2.f;
 	PxReal kdt = 0.5f;
 	PxReal ldamp = 0.1f;
+	PxReal ldampexp = 0.0001f;
 	PxReal edamp = 10.f;
 	PxReal edampexp = 0.0001f;
 	PxReal cstiff = 10.f;
@@ -296,7 +297,7 @@ void stepPhysics(bool /*interactive*/)
   PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
   if(dq.w >= 0)
     dq *= -1.f;
-  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gCoefficients->kdt*gLink->getGlobalPose().q.rotate(gTwist->angular);
+  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gTwist->angular;
 
   gLink->addForce(f, PxForceMode::eFORCE);
   gLink->addTorque(tau, PxForceMode::eFORCE);
@@ -310,8 +311,10 @@ void stepPhysics(bool /*interactive*/)
     gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
 	gDamp->at(it->first) = gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*v(i)*v(i)));
+	gDamp->at(it->first) += gCoefficients->ldamp*(1.f - exp(-gCoefficients->ldampexp*pow(-1.f + 2.f * (gAngles->at(it->first) - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
+	(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low),6)));
     gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
-		i++;
+	i++;
   }
 
   *gPose = gLink->getGlobalPose();
@@ -323,9 +326,9 @@ void stepPhysics(bool /*interactive*/)
 	gUpdateCoefficients = false;
 	for(std::map<std::string, PxArticulationLink*>::iterator it = gLinkMap->begin(); it != gLinkMap->end(); ++it)
 	{
-	  PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
-	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->ldamp);
+	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->rdamp);
 	  gLinkMap->at(it->first)->setAngularDamping(gCoefficients->rdamp);
+	  PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
 	}
 	PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->ee_mass);
   }
