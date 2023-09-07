@@ -79,7 +79,8 @@ struct SimCoefficients
 	PxReal kdf = 5.f;
 	PxReal kpt = 2.f;
 	PxReal kdt = 0.5f;
-	PxReal ldamp = 0.5f;
+	PxReal ldamp = 0.1f;
+	PxReal ldampexp = 0.0001f;
 	PxReal edamp = 10.f;
 	PxReal edampexp = 0.0001f;
 	PxReal cstiff = 10.f;
@@ -87,6 +88,8 @@ struct SimCoefficients
 	PxReal cdamp = 10.f;
 	PxReal dt = 0.02f;
 	PxReal mass = 1.f;
+	PxReal ee_mass = 1.f;
+	PxReal rdamp = 1.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -216,7 +219,6 @@ void initPhysics(bool /*interactive*/)
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
-	gMaterial->setRestitution(-100.0f);
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
@@ -233,7 +235,7 @@ void stepPhysics(bool /*interactive*/)
 
   PxU32 nRows;
   PxU32 nCols;
-
+  
   gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
 
   Eigen::MatrixXf J(nRows, nCols);
@@ -251,14 +253,51 @@ void stepPhysics(bool /*interactive*/)
 
   for (int i = 0; i < 6; i++)
   {
-  	s(i) = 1.f / s(i);
+	s(i) = 1.f / s(i); 
   }
+
+  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeFullV);
+
+
+  Eigen::VectorXf sig = Eigen::VectorXf::Zero(nCols);
+
+  for(int i = 0; i < nCols; i++)
+  {
+  	sig(i) = svd.singularValues()(i);
+	if(sig(i) < 0.01f)
+	  sig(i) = 0.01f;
+	sig(i) = 1.f/sig(i);
+  }
+
+  Eigen::MatrixXf V = svd.matrixV();
+
+  for(int i = 0; i < V.rows(); i++)
+  {
+  	for(int j = 0; j < V.cols(); j++)
+	{
+		V(i,j) = abs(1.f/log(V(i,j)*V(i,j)))*sig(j);
+	}
+  }
+
+  Eigen::VectorXf v = V.rowwise().sum();
+
+  float vmin = v.minCoeff();
+  float vmax = v.maxCoeff();
+
+  for (int i = 0; i < v.size(); i++)
+  {
+	v(i) = (v(i) - vmin)/(vmax - vmin); 
+  }
+
+  float k = sig.maxCoeff()/sig.minCoeff();
+
+  v = v*k;
 
   PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
   PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
   if(dq.w >= 0)
     dq *= -1.f;
-  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gCoefficients->kdt*gLink->getGlobalPose().q.rotate(gTwist->angular);
+  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gTwist->angular;
 
   gLink->addForce(f, PxForceMode::eFORCE);
   gLink->addTorque(tau, PxForceMode::eFORCE);
@@ -269,11 +308,11 @@ void stepPhysics(bool /*interactive*/)
   int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
-	PxReal l = gCoefficients->ldamp*(1.f - exp(-pow((-1.f + 2.f*gAngles->at(it->first)-gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
-		(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low),6)));
 	gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-	gDamp->at(it->first) = gCoefficients->edamp*((1.f - exp(-gCoefficients->edampexp*s(i)*s(i))) + l);
+	gDamp->at(it->first) = gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*v(i)*v(i)));
+	gDamp->at(it->first) += gCoefficients->ldamp*(1.f - exp(-gCoefficients->ldampexp*pow(-1.f + 2.f * (gAngles->at(it->first) - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
+	(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low),6)));
     gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
 	i++;
   }
@@ -287,8 +326,11 @@ void stepPhysics(bool /*interactive*/)
 	gUpdateCoefficients = false;
 	for(std::map<std::string, PxArticulationLink*>::iterator it = gLinkMap->begin(); it != gLinkMap->end(); ++it)
 	{
-      PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
+	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->rdamp);
+	  gLinkMap->at(it->first)->setAngularDamping(gCoefficients->rdamp);
+	  PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
 	}
+	PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->ee_mass);
   }
 
   gSeparation = PX_MAX_F32;

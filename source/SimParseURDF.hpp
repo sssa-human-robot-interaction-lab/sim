@@ -49,9 +49,6 @@ namespace sim
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
 
     link_map[link->name]->setName(link->name.c_str());
-    link_map[link->name]->setLinearDamping(1.f);
-    link_map[link->name]->setAngularDamping(1.f);
-    link_map[link->name]->setMaxDepenetrationVelocity(0.1f);
 
     if(link->collision != nullptr)
     {
