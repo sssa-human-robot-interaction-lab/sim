@@ -6,6 +6,7 @@ project(sim)
 
 ## Set Clang compiler
 set(CXX /usr/bin/clang++)
+set(C /usr/bin/clang)
 
 ## Set compiler flags
 add_compile_definitions(NDEBUG)
@@ -141,6 +142,8 @@ add_library(px
   source/px/SnippetPhysicsRender.hpp
   source/px/SnippetRender.cpp
 )
+
+target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
 
 target_compile_options(px PRIVATE -Wno-unknown-warning-option)
 
