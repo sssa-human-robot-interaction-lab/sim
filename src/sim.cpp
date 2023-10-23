@@ -83,17 +83,15 @@ int main(int argc, char ** argv)
 
   ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/target_pose", 1, sim::SimROSPoseCallback);
 
-  ros::Publisher jpub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
+  ros::Subscriber wsub = nh.subscribe<geometry_msgs::Wrench>("/sim/target_wrench", 1, sim::SimROSWrenchCallback);
 
-  ros::Publisher wpub = nh.advertise<geometry_msgs::WrenchStamped>("/sim/wrench", 1);
+  ros::Publisher jpub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
 
   ros::Publisher epub = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("/sim/pose", 1);
 
-  ros::Publisher spub = nh.advertise<std_msgs::Float64MultiArray>("/sim/joint_limits", 1);
-
   ros::Publisher mpub = nh.advertise<std_msgs::Float64MultiArray>("/sim/material", 1);
 
-  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub, wpub, spub, mpub));
+  ros::Timer timer = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, jpub, epub, mpub));
   
   ros::AsyncSpinner spinner(1);
   spinner.start();

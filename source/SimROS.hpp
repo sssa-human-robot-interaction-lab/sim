@@ -51,23 +51,18 @@ namespace sim
 
   void SimControlCallback(sim::SimControlConfig &config, uint32_t level) {
     
-    gCoefficients->kpf = config.kpf;
-    gCoefficients->kdf = config.kdf;
-    gCoefficients->kpt = config.kpt;
-    gCoefficients->kdt = config.kdt;
-    gCoefficients->ldamp = config.ldamp;
-    gCoefficients->ldampexp = config.ldampexp;
-    gCoefficients->edamp = config.edamp;
-    gCoefficients->edampexp = config.edampexp;
+    gCoefficients->scale = config.scale;
+    gCoefficients->lambda = config.lambda;
     gCoefficients->cstiff = config.cstiff;
     gCoefficients->cdamp = config.cdamp;
     gCoefficients->cstiffexp = config.cexp;
     gCoefficients->dt = config.dt;
-    gCoefficients->mass = config.mass;
-    gCoefficients->ee_mass = config.ee_mass;
-    gCoefficients->rdamp = config.rdamp;
+    gCoefficients->stiff = config.stiff;
+    gCoefficients->damp = config.damp;
+    gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
 
-    gUpdateCoefficients = true;
+    gUpdateDrives = true;
   }
 
   void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
@@ -85,7 +80,17 @@ namespace sim
     // }
   }
 
-  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& wpub, ros::Publisher& spub, ros::Publisher& mpub)
+  void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
+  {
+    gWrench->force.x = msg->force.x;
+    gWrench->force.y = msg->force.y;
+    gWrench->force.z = msg->force.z;
+    gWrench->torque.x = msg->torque.x;
+    gWrench->torque.y = msg->torque.y;
+    gWrench->torque.z = msg->torque.z;
+  }
+
+  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& mpub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
@@ -114,26 +119,6 @@ namespace sim
     point.twist.angular.z = gTwist->angular.z;
 
     epub.publish(point);
-
-    geometry_msgs::WrenchStamped wrench;
-    wrench.header.stamp = ros::Time::now();
-    wrench.header.frame_id = "tool0";
-    wrench.wrench.force.x = gWrench->force.x;
-    wrench.wrench.force.y = gWrench->force.y;
-    wrench.wrench.force.z = gWrench->force.z;
-    wrench.wrench.torque.x = gWrench->torque.x;
-    wrench.wrench.torque.y = gWrench->torque.y;
-    wrench.wrench.torque.z = gWrench->torque.z;
-
-    wpub.publish(wrench);
-
-    std_msgs::Float64MultiArray limits;
-    for (std::map<std::string, float>::iterator it = gDamp->begin(); it != gDamp->end(); ++it)
-    {
-      limits.data.push_back(it->second);
-    }
-
-    spub.publish(limits);
 
     std_msgs::Float64MultiArray material;
     material.data.push_back(gMaterial->getRestitution());
