@@ -53,8 +53,8 @@ namespace sim
     
     gCoefficients->scale = config.scale;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->cstiff = config.cstiff;
-    gCoefficients->cdamp = config.cdamp;
+    gCoefficients->cstiff = config.cstiff*100.f;
+    gCoefficients->cdamp = config.cdamp*100.f;
     gCoefficients->cstiffexp = config.cexp;
     gCoefficients->dt = config.dt;
     gCoefficients->stiff = config.stiff;
