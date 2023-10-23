@@ -294,11 +294,12 @@ void stepPhysics(bool /*interactive*/)
 
   Eigen::MatrixXf jac = J.block(nRows-6, 0, 6, nCols);
 
-  PxVec3 p = gTargetPose->p - gLink->getGlobalPose().p;
-  PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
-  if(dq.w >= 0.f)
-    dq *= -1.f;
-  PxVec3 r = dq.getImaginaryPart();
+	PxVec3 p =gTargetPose->p - gLink->getGlobalPose().p;
+  PxQuat dq = gLink->getGlobalPose().q.getConjugate()*gTargetPose->q;
+	if(dq.w < 0) dq*=-1.f;
+	PxVec3 a; PxReal angle;
+	dq.toRadiansAndUnitAxis(angle, a);
+  PxVec3 r = gLink->getGlobalPose().rotate(angle*a);
 
 	Eigen::VectorXf e(nCols);
 	e(0) = p.x;
