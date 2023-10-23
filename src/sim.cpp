@@ -1,4 +1,4 @@
-// #define RENDER_SNIPPET
+#define RENDER_SNIPPET
 
 #include <thread>
 

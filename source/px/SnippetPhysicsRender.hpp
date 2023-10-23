@@ -42,6 +42,7 @@ using namespace physx;
 extern void initPhysics(bool interactive);
 extern void stepPhysics(bool interactive);	
 extern void cleanupPhysics(bool interactive);
+extern void keyPress(unsigned char key, const PxTransform& camera);
 
 namespace
 {
@@ -99,7 +100,7 @@ void renderLoop()
 {
 	sCamera = new Snippets::Camera(gCamEyeLift, gCamDirLift);
 
-	Snippets::setupDefault("PhysX Snippet RC Articulation", sCamera, NULL, renderCallback, exitCallback);
+	Snippets::setupDefault("PhysX Snippet RC Articulation", sCamera, keyPress, renderCallback, exitCallback);
 
   Snippets::initFPS();
 	// initPhysics(true);

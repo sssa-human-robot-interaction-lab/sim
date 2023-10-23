@@ -41,6 +41,9 @@
 
 #include <PxPhysicsAPI.h>
 
+#define LO -0.1f
+#define HI 0.1f
+
 using namespace physx;
 
 static PxDefaultAllocator		gAllocator;
@@ -97,6 +100,15 @@ struct SimCoefficients
 };
 
 static SimCoefficients* gCoefficients = NULL;
+
+static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
+{
+	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, PX_MAX_F32);
+	dynamic->setAngularDamping(0.5f);
+	dynamic->setLinearVelocity(velocity);
+	gScene->addActor(*dynamic);
+	return dynamic;
+}
 
 class PxContactModification : public PxContactModifyCallback
 {
@@ -350,6 +362,17 @@ void stepPhysics(bool /*interactive*/)
   gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
 
   usleep(1000);
+}
+
+void keyPress(unsigned char key, const PxTransform& camera)
+{
+	switch(toupper(key))
+	{
+		case ' ':	
+			float x = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
+			float y = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
+			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1))*1.f);	break;
+	}
 }
 
 void cleanupPhysics(bool /*interactive*/)
