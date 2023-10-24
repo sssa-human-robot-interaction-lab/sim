@@ -9,6 +9,7 @@
 #include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
 #include <dynamic_reconfigure/server.h>
 #include <visualization_msgs/Marker.h>
+#include <visualization_msgs/MarkerArray.h>
 
 #include <sim/SimControlConfig.h>
 
@@ -24,32 +25,70 @@ namespace sim
     gRunning = false;
   }
 
-  visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
+  // visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
+  // {
+  //   visualization_msgs::Marker marker;
+  //   marker.header.frame_id = target_frame;
+  //   marker.header.stamp = ros::Time::now();
+  //   marker.ns = "box";
+  //   marker.id = 0;
+  //   marker.type = visualization_msgs::Marker::CUBE;
+  //   marker.action = visualization_msgs::Marker::ADD;
+  //   marker.pose.position.x = box.getGlobalPose().p.x;
+  //   marker.pose.position.y = box.getGlobalPose().p.y;
+  //   marker.pose.position.z = box.getGlobalPose().p.z;
+  //   marker.pose.orientation.x = box.getGlobalPose().q.x;
+  //   marker.pose.orientation.y = box.getGlobalPose().q.y;
+  //   marker.pose.orientation.z = box.getGlobalPose().q.z;
+  //   marker.pose.orientation.w = box.getGlobalPose().q.w;
+  //   marker.scale.x = size;
+  //   marker.scale.y = size;
+  //   marker.scale.z = size;
+  //   marker.color.a = 1.f;
+  //   marker.color.r = 1.f;
+  //   return marker;
+  // }
+
+  void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
   {
-    visualization_msgs::Marker marker;
-    marker.header.frame_id = target_frame;
-    marker.header.stamp = ros::Time::now();
-    marker.ns = "box";
-    marker.id = 0;
-    marker.type = visualization_msgs::Marker::CUBE;
-    marker.action = visualization_msgs::Marker::ADD;
-    marker.pose.position.x = box.getGlobalPose().p.x;
-    marker.pose.position.y = box.getGlobalPose().p.y;
-    marker.pose.position.z = box.getGlobalPose().p.z;
-    marker.pose.orientation.x = box.getGlobalPose().q.x;
-    marker.pose.orientation.y = box.getGlobalPose().q.y;
-    marker.pose.orientation.z = box.getGlobalPose().q.z;
-    marker.pose.orientation.w = box.getGlobalPose().q.w;
-    marker.scale.x = size;
-    marker.scale.y = size;
-    marker.scale.z = size;
-    marker.color.a = 1.f;
-    marker.color.r = 1.f;
-    return marker;
+    int i = 0;
+    std::deque<PxTransform> throws = *gThrowsTransforms;
+    visualization_msgs::MarkerArray markers;
+    while(throws.size())
+    {
+      PxTransform pose = throws.front();
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = "world";
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = pose.p.x;
+      marker.pose.position.y = pose.p.y;
+      marker.pose.position.z = pose.p.z;
+      marker.pose.orientation.x = pose.q.x;
+      marker.pose.orientation.y = pose.q.y;
+      marker.pose.orientation.z = pose.q.z;
+      marker.pose.orientation.w = pose.q.w;
+      marker.scale.x = 0.1f;
+      marker.scale.y = 0.1f;
+      marker.scale.z = 0.1f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      if (gSeparation > 0.f)
+      {
+        marker.color.g = 1.f;
+        marker.color.b = 1.f;
+      }
+      marker.lifetime = ros::Duration(0.1f);
+      markers.markers.push_back(marker);
+      throws.pop_front();
+      i++;
+    }
+    pub.publish(markers);
   }
 
-
-  void SimControlCallback(sim::SimControlConfig &config, uint32_t level) {
+  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
     gCoefficients->scale = config.scale;
     gCoefficients->lambda = config.lambda;

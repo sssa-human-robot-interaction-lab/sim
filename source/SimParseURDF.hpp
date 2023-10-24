@@ -159,7 +159,6 @@ namespace sim
       gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
       gAngles->emplace(link->parent_joint->name,0.0f);
       gSpeed->emplace(link->parent_joint->name,0.0f);
-      gDamp->emplace(link->parent_joint->name,0.0f);
     }
     else{
       gJoint->setJointType(PxArticulationJointType::eFIX);

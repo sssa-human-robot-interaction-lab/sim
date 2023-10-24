@@ -34,6 +34,7 @@
 #include <unistd.h>
 #include <time.h>
 #include <map>
+#include <deque>
 #include <vector>
 #include <iostream>
 
@@ -70,10 +71,13 @@ static std::map<std::string, uint8_t>* gMapId = NULL;
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gAccel = NULL;
-static std::map<std::string, float>* gDamp = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
 static std::map<std::string, PxShape*>* gShape = NULL;
+
+static std::deque<PxRigidDynamic*>* gThrows = NULL;
+static std::deque<PxTransform>* gThrowsTransforms = NULL;
+static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
 
 static bool gRunning = true;
 static bool gUpdateDrives = false;
@@ -107,6 +111,8 @@ static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geo
 	dynamic->setAngularDamping(0.5f);
 	dynamic->setLinearVelocity(velocity);
 	gScene->addActor(*dynamic);
+	gThrows->push_back(dynamic);
+	gThrowsTransforms->push_back(t);
 	return dynamic;
 }
 
@@ -216,6 +222,8 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
 
+	sceneDesc.limits.maxNbActors = 32;
+
 	sceneDesc.solverType = PxSolverType::eTGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
@@ -231,14 +239,18 @@ void initPhysics(bool /*interactive*/)
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
 
+  gWrench = new PxSpatialForce();
+
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
   gShape = new std::map<std::string, PxShape*>();
   gMapId = new std::map<std::string, uint8_t>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
-  gDamp = new std::map<std::string, float>();
-  gWrench = new PxSpatialForce();
+
+	gThrows = new std::deque<PxRigidDynamic*>();
+	gThrowsTransforms = new std::deque<PxTransform>();
+	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
   
 }
 
@@ -360,6 +372,27 @@ void stepPhysics(bool /*interactive*/)
 
   gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
   gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+
+	if(gThrowsRemove->size())
+	{
+		gScene->removeActor(*gThrowsRemove->front());
+		gThrowsRemove->front()->release();
+		gThrowsRemove->pop_front();
+	}
+
+	if(gThrows->size())
+	{
+		if(gThrows->front()->getGlobalPose().p.magnitude() > 10.f)
+		{
+			gThrowsRemove->push_back(gThrows->front());
+			gThrows->pop_front();
+			gThrowsTransforms->pop_front();
+		}
+		for(PxU32 i = 0; i < gThrows->size(); ++i)
+		{
+			gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
+		}
+	}
 
   usleep(1000);
 }
