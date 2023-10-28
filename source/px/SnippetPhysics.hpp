@@ -78,6 +78,7 @@ static std::map<std::string, PxShape*>* gShape = NULL;
 static std::deque<PxRigidDynamic*>* gThrows = NULL;
 static std::deque<PxTransform>* gThrowsTransforms = NULL;
 static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
+static std::deque<PxVec3>* gThrowsContacts = NULL;
 
 static bool gRunning = true;
 static bool gUpdateDrives = false;
@@ -147,6 +148,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation) gSeparation = contactPoints[j].separation;
+					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
@@ -251,6 +253,7 @@ void initPhysics(bool /*interactive*/)
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
+	gThrowsContacts = new std::deque<PxVec3>();
   
 }
 
@@ -394,6 +397,7 @@ void stepPhysics(bool /*interactive*/)
 		}
 	}
 
+	if(gThrowsContacts->size())gThrowsContacts->pop_front();
   usleep(1000);
 }
 
@@ -404,7 +408,8 @@ void keyPress(unsigned char key, const PxTransform& camera)
 		case ' ':	
 			float x = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
 			float y = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
-			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1))*1.f);	break;
+			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1.f))*1.f);
+			break;
 	}
 }
 

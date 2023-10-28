@@ -66,23 +66,40 @@ namespace sim
       marker.pose.position.x = pose.p.x;
       marker.pose.position.y = pose.p.y;
       marker.pose.position.z = pose.p.z;
-      marker.pose.orientation.x = pose.q.x;
-      marker.pose.orientation.y = pose.q.y;
-      marker.pose.orientation.z = pose.q.z;
-      marker.pose.orientation.w = pose.q.w;
+      marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.1f;
       marker.scale.y = 0.1f;
       marker.scale.z = 0.1f;
       marker.color.a = 0.8f;
       marker.color.r = 1.f;
-      if (gSeparation > 0.f)
-      {
-        marker.color.g = 1.f;
-        marker.color.b = 1.f;
-      }
+      marker.color.g = 1.f;
+      marker.color.b = 1.f;
       marker.lifetime = ros::Duration(0.1f);
       markers.markers.push_back(marker);
       throws.pop_front();
+      i++;
+    }
+    while(gThrowsContacts->size())
+    {
+      PxVec3 contact = gThrowsContacts->front();
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = "world";
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = contact.x;
+      marker.pose.position.y = contact.y;
+      marker.pose.position.z = contact.z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.05f;
+      marker.scale.y = 0.05f;
+      marker.scale.z = 0.05f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      gThrowsContacts->pop_front();
       i++;
     }
     pub.publish(markers);
