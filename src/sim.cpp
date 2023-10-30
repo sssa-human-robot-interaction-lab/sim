@@ -1,4 +1,4 @@
-#define RENDER_SNIPPET
+// #define RENDER_SNIPPET
 
 #include <thread>
 
@@ -82,6 +82,7 @@ int main(int argc, char ** argv)
 
   ros::Subscriber sub = nh.subscribe<geometry_msgs::Pose>("/sim/target_pose", 1, sim::SimROSPoseCallback);
   ros::Subscriber wsub = nh.subscribe<geometry_msgs::Wrench>("/sim/target_wrench", 1, sim::SimROSWrenchCallback);
+  ros::Subscriber tsub = nh.subscribe<geometry_msgs::PoseStamped>("/sim/throws", 1, sim::SimROSRvizThrowCallback);
 
   ros::Publisher jpub = nh.advertise<sensor_msgs::JointState>("/sim/joint_states", 1);
   ros::Publisher epub = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("/sim/pose", 1);

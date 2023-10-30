@@ -3,7 +3,7 @@
 
 #include <ros/ros.h>
 #include <std_msgs/Float64MultiArray.h>
-#include <geometry_msgs/Pose.h>
+#include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/WrenchStamped.h>
 #include <sensor_msgs/JointState.h>
 #include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
@@ -48,6 +48,22 @@ namespace sim
   //   marker.color.r = 1.f;
   //   return marker;
   // }
+
+  void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
+  {
+    PxTransform pose;
+    pose.p.x = msg->pose.position.x;
+    pose.p.y = msg->pose.position.y;
+    pose.p.z = msg->pose.position.z;
+    pose.q.x = msg->pose.orientation.x;
+    pose.q.y = msg->pose.orientation.y;
+    pose.q.z = msg->pose.orientation.z;
+    pose.q.w = msg->pose.orientation.w;
+    pose.p = pose.p + pose.q.rotate(PxVec3(0.f,0.f,-0.5f));
+    gThrowsAdd->push(pose);
+
+    ros::Duration(0.3f).sleep();
+  }
 
   void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
   {
@@ -105,6 +121,8 @@ namespace sim
     pub.publish(markers);
   }
 
+
+
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
     gCoefficients->scale = config.scale;
@@ -115,6 +133,7 @@ namespace sim
     gCoefficients->dt = config.dt;
     gCoefficients->stiff = config.stiff;
     gCoefficients->damp = config.damp;
+    gCoefficients->prec = config.prec;
     gCoefficients->pinv = SimInv(config.pinv);
     gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
 

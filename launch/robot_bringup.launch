@@ -49,6 +49,8 @@
   
   </group>
   
-  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/demo.rviz" required="true" />
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/demo.rviz" required="true">
+    <remap from="camera_placement" to="sim/throws" />
+  </node>
 
 </launch>

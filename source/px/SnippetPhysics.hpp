@@ -35,6 +35,7 @@
 #include <time.h>
 #include <map>
 #include <deque>
+#include <queue>
 #include <vector>
 #include <iostream>
 
@@ -79,6 +80,8 @@ static std::deque<PxRigidDynamic*>* gThrows = NULL;
 static std::deque<PxTransform>* gThrowsTransforms = NULL;
 static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
 static std::deque<PxVec3>* gThrowsContacts = NULL;
+static std::queue<PxTransform>* gThrowsAdd = NULL;
+static PxTransform* gThrowPose = NULL;
 
 static bool gRunning = true;
 static bool gUpdateDrives = false;
@@ -100,6 +103,7 @@ struct SimCoefficients
 	PxReal dt = 0.01f;
 	PxReal stiff = 0.f;
 	PxReal damp = 0.f;
+	PxReal prec = 1.f;
 	SimInv pinv = SimInv::eDAMPED;
 	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
 };
@@ -254,6 +258,8 @@ void initPhysics(bool /*interactive*/)
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
 	gThrowsContacts = new std::deque<PxVec3>();
+	gThrowsAdd = new std::queue<PxTransform>();
+	gThrowPose = new PxTransform(PxIdentity);
   
 }
 
@@ -375,6 +381,14 @@ void stepPhysics(bool /*interactive*/)
 
   gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
   gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+
+	if(gThrowsAdd->size())
+	{
+		float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+		float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+		createDynamic(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))*1.f);
+		gThrowsAdd->pop();
+	}
 
 	if(gThrowsRemove->size())
 	{
