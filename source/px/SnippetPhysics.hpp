@@ -95,12 +95,13 @@ enum SimInv
 
 struct SimCoefficients
 {
-	PxReal scale = 0.f;
+	PxReal gain = 1.f;
 	PxReal lambda = 30.f;
 	PxReal cstiff = 1000.f;
 	PxReal cstiffexp = 1.f;
 	PxReal cdamp = 100.f;
 	PxReal dt = 0.01f;
+	PxReal scale = 0.f;
 	PxReal stiff = 0.f;
 	PxReal damp = 0.f;
 	PxReal prec = 1.f;
@@ -341,6 +342,8 @@ void stepPhysics(bool /*interactive*/)
 	e(3) = r.x;
 	e(4) = r.y;
 	e(5) = r.z;
+
+	e *= gCoefficients->gain;
 
 	Eigen::MatrixXf jacinv;
 
