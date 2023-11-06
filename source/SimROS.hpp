@@ -25,29 +25,29 @@ namespace sim
     gRunning = false;
   }
 
-  // visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
-  // {
-  //   visualization_msgs::Marker marker;
-  //   marker.header.frame_id = target_frame;
-  //   marker.header.stamp = ros::Time::now();
-  //   marker.ns = "box";
-  //   marker.id = 0;
-  //   marker.type = visualization_msgs::Marker::CUBE;
-  //   marker.action = visualization_msgs::Marker::ADD;
-  //   marker.pose.position.x = box.getGlobalPose().p.x;
-  //   marker.pose.position.y = box.getGlobalPose().p.y;
-  //   marker.pose.position.z = box.getGlobalPose().p.z;
-  //   marker.pose.orientation.x = box.getGlobalPose().q.x;
-  //   marker.pose.orientation.y = box.getGlobalPose().q.y;
-  //   marker.pose.orientation.z = box.getGlobalPose().q.z;
-  //   marker.pose.orientation.w = box.getGlobalPose().q.w;
-  //   marker.scale.x = size;
-  //   marker.scale.y = size;
-  //   marker.scale.z = size;
-  //   marker.color.a = 1.f;
-  //   marker.color.r = 1.f;
-  //   return marker;
-  // }
+  visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
+  {
+    visualization_msgs::Marker marker;
+    marker.header.frame_id = target_frame;
+    marker.header.stamp = ros::Time::now();
+    marker.ns = "box";
+    marker.id = 0;
+    marker.type = visualization_msgs::Marker::CUBE;
+    marker.action = visualization_msgs::Marker::ADD;
+    marker.pose.position.x = box.getGlobalPose().p.x;
+    marker.pose.position.y = box.getGlobalPose().p.y;
+    marker.pose.position.z = box.getGlobalPose().p.z;
+    marker.pose.orientation.x = box.getGlobalPose().q.x;
+    marker.pose.orientation.y = box.getGlobalPose().q.y;
+    marker.pose.orientation.z = box.getGlobalPose().q.z;
+    marker.pose.orientation.w = box.getGlobalPose().q.w;
+    marker.scale.x = size;
+    marker.scale.y = size;
+    marker.scale.z = size;
+    marker.color.a = 1.f;
+    marker.color.r = 1.f;
+    return marker;
+  }
 
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
@@ -125,12 +125,11 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
-    gCoefficients->scale = config.scale;
+    gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->cstiff = config.cstiff*100.f;
-    gCoefficients->cdamp = config.cdamp*100.f;
-    gCoefficients->cstiffexp = config.cexp;
+    gCoefficients->rest = config.rest;
     gCoefficients->dt = config.dt;
+    gCoefficients->scale = config.scale;
     gCoefficients->stiff = config.stiff;
     gCoefficients->damp = config.damp;
     gCoefficients->prec = config.prec;
@@ -196,8 +195,12 @@ namespace sim
     epub.publish(point);
 
     std_msgs::Float64MultiArray material;
-    material.data.push_back(gMaterial->getRestitution());
-    material.data.push_back(gMaterial->getDamping());
+    material.data.resize(5);
+    material.data[0] = -gMaterial->getRestitution();
+    material.data[1] = gMaterial->getDamping();
+    material.data[2] = gSeparation;
+    material.data[3] = gSeparationsFilter->get();
+    material.data[4] = gSeparationInv;
 
     mpub.publish(material);
     

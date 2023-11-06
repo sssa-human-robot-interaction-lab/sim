@@ -66,7 +66,8 @@ static PxTransform* gPose = NULL;
 static PxSpatialVelocity* gTwist = NULL;
 static PxArticulationCache* gCache = NULL;
 static PxSpatialForce* gWrench = NULL;
-static float gSeparation = PX_MAX_F32;
+static PxReal gSeparation = PX_MAX_F32;
+static PxReal gSeparationInv = 0.0;
 
 static std::map<std::string, uint8_t>* gMapId = NULL;
 static std::map<std::string, float>* gAngles = NULL;
@@ -97,9 +98,7 @@ struct SimCoefficients
 {
 	PxReal gain = 1.f;
 	PxReal lambda = 30.f;
-	PxReal cstiff = 1000.f;
-	PxReal cstiffexp = 1.f;
-	PxReal cdamp = 100.f;
+	PxReal rest = 10.f;
 	PxReal dt = 0.01f;
 	PxReal scale = 0.f;
 	PxReal stiff = 0.f;
@@ -110,6 +109,37 @@ struct SimCoefficients
 };
 
 static SimCoefficients* gCoefficients = NULL;
+
+class LowPassFilter {
+public:
+    LowPassFilter(int numSamples) {
+        numSamples_ = numSamples;
+        samples_.resize(numSamples_);
+        sum_ = 0.0;
+				avg_ = 0.0;
+    }
+
+    void filter(double input) {
+        sum_ -= samples_[currentIndex_];
+        samples_[currentIndex_] = input;
+        sum_ += input;
+        currentIndex_ = (currentIndex_ + 1) % numSamples_;
+				avg_ = sum_ / numSamples_;
+    }
+
+		double get() {
+			return avg_;
+		}
+
+private:
+    int numSamples_;
+    std::vector<double> samples_;
+    int currentIndex_ = 0;
+    double sum_;
+		double avg_;
+};
+
+static LowPassFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
@@ -152,7 +182,8 @@ class PxContactReportCallback: public PxSimulationEventCallback
 
 				for(PxU32 j=0;j<contactCount;j++)
 				{
-					if(contactPoints[j].separation < gSeparation) gSeparation = contactPoints[j].separation;
+					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
+					else if (contactPoints[j].separation <= 0) gSeparation = 0.001f;					
 					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
@@ -380,10 +411,14 @@ void stepPhysics(bool /*interactive*/)
   gScene->simulate(gCoefficients->dt);
   gScene->fetchResults(true);
 
+	gSeparationInv = 1.f/gSeparation;
+
+	gSeparationsFilter->filter(gSeparationInv);
+
   gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
 
-  gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
-  gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+  gMaterial->setRestitution(-gCoefficients->rest*gSeparationsFilter->get());
+  gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get());
 
 	if(gThrowsAdd->size())
 	{
