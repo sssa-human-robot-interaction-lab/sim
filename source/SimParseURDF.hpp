@@ -108,8 +108,28 @@ namespace sim
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
 
         gShape->emplace(link->name,shape);
-        
+
       }
+    }
+
+    if(link->inertial != nullptr)
+    {
+      link_map[link->name]->setMass(link->inertial->mass);
+      link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(link->inertial->ixx, link->inertial->iyy, link->inertial->izz));
+      link_map[link->name]->setCMassLocalPose(PxTransform(
+        PxVec3(link->inertial->origin.position.x,
+        link->inertial->origin.position.y,
+        link->inertial->origin.position.z),
+        PxQuat(link->inertial->origin.rotation.x,
+        link->inertial->origin.rotation.y,
+        link->inertial->origin.rotation.z,
+        link->inertial->origin.rotation.w)));
+    }
+    else{
+      ROS_WARN("No inertial data for link %s", link->name.c_str());
+      link_map[link->name]->setMass(link_map[link->getParent()->name]->getMass());
+      link_map[link->name]->setMassSpaceInertiaTensor(link_map[link->getParent()->name]->getMassSpaceInertiaTensor());
+      link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
     }
     
     gJoint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
@@ -130,13 +150,15 @@ namespace sim
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
+      gJoint->setDrive(PxArticulationAxis::eSWING2, 1.0f, 0.1f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
+      // gJoint->setFrictionCoefficient(link->parent_joint->dynamics->friction);
       gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
-
+      
+      gMapId->emplace(link->parent_joint->name,gMapId->size());
       gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
       gAngles->emplace(link->parent_joint->name,0.0f);
       gSpeed->emplace(link->parent_joint->name,0.0f);
-      gDamp->emplace(link->parent_joint->name,0.0f);
     }
     else{
       gJoint->setJointType(PxArticulationJointType::eFIX);

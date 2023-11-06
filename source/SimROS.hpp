@@ -3,12 +3,13 @@
 
 #include <ros/ros.h>
 #include <std_msgs/Float64MultiArray.h>
-#include <geometry_msgs/Pose.h>
+#include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/WrenchStamped.h>
 #include <sensor_msgs/JointState.h>
 #include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
 #include <dynamic_reconfigure/server.h>
 #include <visualization_msgs/Marker.h>
+#include <visualization_msgs/MarkerArray.h>
 
 #include <sim/SimControlConfig.h>
 
@@ -48,26 +49,94 @@ namespace sim
     return marker;
   }
 
+  void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
+  {
+    PxTransform pose;
+    pose.p.x = msg->pose.position.x;
+    pose.p.y = msg->pose.position.y;
+    pose.p.z = msg->pose.position.z;
+    pose.q.x = msg->pose.orientation.x;
+    pose.q.y = msg->pose.orientation.y;
+    pose.q.z = msg->pose.orientation.z;
+    pose.q.w = msg->pose.orientation.w;
+    pose.p = pose.p + pose.q.rotate(PxVec3(0.f,0.f,-0.5f));
+    gThrowsAdd->push(pose);
 
-  void SimControlCallback(sim::SimControlConfig &config, uint32_t level) {
+    ros::Duration(0.3f).sleep();
+  }
+
+  void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
+  {
+    int i = 0;
+    std::deque<PxTransform> throws = *gThrowsTransforms;
+    visualization_msgs::MarkerArray markers;
+    while(throws.size())
+    {
+      PxTransform pose = throws.front();
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = "world";
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = pose.p.x;
+      marker.pose.position.y = pose.p.y;
+      marker.pose.position.z = pose.p.z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.1f;
+      marker.scale.y = 0.1f;
+      marker.scale.z = 0.1f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      marker.color.g = 1.f;
+      marker.color.b = 1.f;
+      marker.lifetime = ros::Duration(0.1f);
+      markers.markers.push_back(marker);
+      throws.pop_front();
+      i++;
+    }
+    while(gThrowsContacts->size())
+    {
+      PxVec3 contact = gThrowsContacts->front();
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = "world";
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = contact.x;
+      marker.pose.position.y = contact.y;
+      marker.pose.position.z = contact.z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.05f;
+      marker.scale.y = 0.05f;
+      marker.scale.z = 0.05f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      gThrowsContacts->pop_front();
+      i++;
+    }
+    pub.publish(markers);
+  }
+
+
+
+  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
-    gCoefficients->kpf = config.kpf;
-    gCoefficients->kdf = config.kdf;
-    gCoefficients->kpt = config.kpt;
-    gCoefficients->kdt = config.kdt;
-    gCoefficients->ldamp = config.ldamp;
-    gCoefficients->ldampexp = config.ldampexp;
-    gCoefficients->edamp = config.edamp;
-    gCoefficients->edampexp = config.edampexp;
-    gCoefficients->cstiff = config.cstiff;
-    gCoefficients->cdamp = config.cdamp;
-    gCoefficients->cstiffexp = config.cexp;
+    gCoefficients->gain = config.gain;
+    gCoefficients->lambda = config.lambda;
+    gCoefficients->rest = config.rest;
     gCoefficients->dt = config.dt;
-    gCoefficients->mass = config.mass;
-    gCoefficients->ee_mass = config.ee_mass;
-    gCoefficients->rdamp = config.rdamp;
+    gCoefficients->scale = config.scale;
+    gCoefficients->stiff = config.stiff;
+    gCoefficients->damp = config.damp;
+    gCoefficients->prec = config.prec;
+    gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
 
-    gUpdateCoefficients = true;
+    gUpdateDrives = true;
   }
 
   void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
@@ -85,7 +154,17 @@ namespace sim
     // }
   }
 
-  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& wpub, ros::Publisher& spub, ros::Publisher& mpub)
+  void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
+  {
+    gWrench->force.x = msg->force.x;
+    gWrench->force.y = msg->force.y;
+    gWrench->force.z = msg->force.z;
+    gWrench->torque.x = msg->torque.x;
+    gWrench->torque.y = msg->torque.y;
+    gWrench->torque.z = msg->torque.z;
+  }
+
+  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& mpub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
@@ -115,29 +194,13 @@ namespace sim
 
     epub.publish(point);
 
-    geometry_msgs::WrenchStamped wrench;
-    wrench.header.stamp = ros::Time::now();
-    wrench.header.frame_id = "tool0";
-    wrench.wrench.force.x = gWrench->force.x;
-    wrench.wrench.force.y = gWrench->force.y;
-    wrench.wrench.force.z = gWrench->force.z;
-    wrench.wrench.torque.x = gWrench->torque.x;
-    wrench.wrench.torque.y = gWrench->torque.y;
-    wrench.wrench.torque.z = gWrench->torque.z;
-
-    wpub.publish(wrench);
-
-    std_msgs::Float64MultiArray limits;
-    for (std::map<std::string, float>::iterator it = gDamp->begin(); it != gDamp->end(); ++it)
-    {
-      limits.data.push_back(it->second);
-    }
-
-    spub.publish(limits);
-
     std_msgs::Float64MultiArray material;
-    material.data.push_back(gMaterial->getRestitution());
-    material.data.push_back(gMaterial->getDamping());
+    material.data.resize(5);
+    material.data[0] = -gMaterial->getRestitution();
+    material.data[1] = gMaterial->getDamping();
+    material.data[2] = gSeparation;
+    material.data[3] = gSeparationsFilter->get();
+    material.data[4] = gSeparationInv;
 
     mpub.publish(material);
     

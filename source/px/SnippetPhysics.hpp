@@ -34,12 +34,17 @@
 #include <unistd.h>
 #include <time.h>
 #include <map>
+#include <deque>
+#include <queue>
 #include <vector>
 #include <iostream>
 
 #include <Eigen/Eigenvalues>
 
 #include <PxPhysicsAPI.h>
+
+#define LO -0.1f
+#define HI 0.1f
 
 using namespace physx;
 
@@ -61,47 +66,97 @@ static PxTransform* gPose = NULL;
 static PxSpatialVelocity* gTwist = NULL;
 static PxArticulationCache* gCache = NULL;
 static PxSpatialForce* gWrench = NULL;
-static float gSeparation = PX_MAX_F32;
+static PxReal gSeparation = PX_MAX_F32;
+static PxReal gSeparationInv = 0.0;
 
+static std::map<std::string, uint8_t>* gMapId = NULL;
 static std::map<std::string, float>* gAngles = NULL;
 static std::map<std::string, float>* gSpeed = NULL;
-static std::map<std::string, float>* gDamp = NULL;
+static std::map<std::string, float>* gAccel = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
 static std::map<std::string, PxShape*>* gShape = NULL;
 
+static std::deque<PxRigidDynamic*>* gThrows = NULL;
+static std::deque<PxTransform>* gThrowsTransforms = NULL;
+static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
+static std::deque<PxVec3>* gThrowsContacts = NULL;
+static std::queue<PxTransform>* gThrowsAdd = NULL;
+static PxTransform* gThrowPose = NULL;
+
 static bool gRunning = true;
-static bool gUpdateCoefficients = false;
+static bool gUpdateDrives = false;
+
+enum SimInv
+{
+	eSVF,
+	eDAMPED,
+	eEXP
+};
 
 struct SimCoefficients
 {
-	PxReal kpf = 5.f;
-	PxReal kdf = 5.f;
-	PxReal kpt = 2.f;
-	PxReal kdt = 0.5f;
-	PxReal ldamp = 0.1f;
-	PxReal ldampexp = 0.0001f;
-	PxReal edamp = 10.f;
-	PxReal edampexp = 0.0001f;
-	PxReal cstiff = 10.f;
-	PxReal cstiffexp = 1.f;
-	PxReal cdamp = 10.f;
-	PxReal dt = 0.02f;
-	PxReal mass = 1.f;
-	PxReal ee_mass = 1.f;
-	PxReal rdamp = 1.f;
+	PxReal gain = 1.f;
+	PxReal lambda = 30.f;
+	PxReal rest = 10.f;
+	PxReal dt = 0.01f;
+	PxReal scale = 0.f;
+	PxReal stiff = 0.f;
+	PxReal damp = 0.f;
+	PxReal prec = 1.f;
+	SimInv pinv = SimInv::eDAMPED;
+	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
 };
 
 static SimCoefficients* gCoefficients = NULL;
+
+class LowPassFilter {
+public:
+    LowPassFilter(int numSamples) {
+        numSamples_ = numSamples;
+        samples_.resize(numSamples_);
+        sum_ = 0.0;
+				avg_ = 0.0;
+    }
+
+    void filter(double input) {
+        sum_ -= samples_[currentIndex_];
+        samples_[currentIndex_] = input;
+        sum_ += input;
+        currentIndex_ = (currentIndex_ + 1) % numSamples_;
+				avg_ = sum_ / numSamples_;
+    }
+
+		double get() {
+			return avg_;
+		}
+
+private:
+    int numSamples_;
+    std::vector<double> samples_;
+    int currentIndex_ = 0;
+    double sum_;
+		double avg_;
+};
+
+static LowPassFilter* gSeparationsFilter = NULL;
+
+static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
+{
+	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, PX_MAX_F32);
+	dynamic->setAngularDamping(0.5f);
+	dynamic->setLinearVelocity(velocity);
+	gScene->addActor(*dynamic);
+	gThrows->push_back(dynamic);
+	gThrowsTransforms->push_back(t);
+	return dynamic;
+}
 
 class PxContactModification : public PxContactModifyCallback
 {
 	public:
 
-
-    	void onContactModify(PxContactModifyPair* const pairs, PxU32 count)
-		{
-		}
+    	void onContactModify(PxContactModifyPair* const pairs, PxU32 count){}
 
 };
 
@@ -119,20 +174,20 @@ class PxContactReportCallback: public PxSimulationEventCallback
 
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
-				PxU32 contactCount = pairs[i].contactCount;
-				if(contactCount)
-				{
-						contactPoints.resize(contactCount);
-						pairs[i].extractContacts(&contactPoints[0], contactCount);
+			PxU32 contactCount = pairs[i].contactCount;
+			if(contactCount)
+			{
+				contactPoints.resize(contactCount);
+				pairs[i].extractContacts(&contactPoints[0], contactCount);
 
-						for(PxU32 j=0;j<contactCount;j++)
-						{
-							if(contactPoints[j].separation < gSeparation) gSeparation = contactPoints[j].separation;
-						}
+				for(PxU32 j=0;j<contactCount;j++)
+				{
+					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
+					else if (contactPoints[j].separation <= 0) gSeparation = 0.001f;					
+					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
+			}
 		}
-		// gMaterial->setRestitution(-0.1f);
-		// gMaterial->setDamping(0.1f);
 	}
 };
 
@@ -205,6 +260,8 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
 
+	sceneDesc.limits.maxNbActors = 32;
+
 	sceneDesc.solverType = PxSolverType::eTGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
@@ -220,24 +277,77 @@ void initPhysics(bool /*interactive*/)
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
 
+  gWrench = new PxSpatialForce();
+
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
   gShape = new std::map<std::string, PxShape*>();
+  gMapId = new std::map<std::string, uint8_t>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
-  gDamp = new std::map<std::string, float>();
-  gWrench = new PxSpatialForce();
+
+	gThrows = new std::deque<PxRigidDynamic*>();
+	gThrowsTransforms = new std::deque<PxTransform>();
+	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
+	gThrowsContacts = new std::deque<PxVec3>();
+	gThrowsAdd = new std::queue<PxTransform>();
+	gThrowPose = new PxTransform(PxIdentity);
   
 }
+
+void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float sigmaz = 0.01f)
+{
+
+	Eigen::JacobiSVD<Eigen::MatrixXf> svd(A, Eigen::ComputeThinU | Eigen::ComputeThinV);
+  
+	Eigen::VectorXf sigma = svd.singularValues();
+
+	if (lambda == 0.f)
+	{
+		*Ainv = svd.matrixV()*sigma.asDiagonal().inverse()*svd.matrixU().transpose();
+		return;
+	}
+
+	float lambdasq = lambda*lambda;	
+	float sigmasq, sigmac;
+	Eigen::MatrixXf sigmainv(6,6);
+	sigmainv.setZero();
+
+	for (PxU32 i = 0; i < 6; ++i)
+	{
+		sigmasq = sigma(i)*sigma(i);
+		sigmac = sigmasq*sigma(i);
+		switch (gCoefficients->pinv)
+		{
+			case SimInv::eDAMPED:
+				sigmainv(i,i) = sigma(i)/(sigmasq + lambdasq);
+				break;
+			case SimInv::eSVF:
+				sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
+				break;
+			case SimInv::eEXP:
+				sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
+				break;
+		}
+	}
+
+	Ainv->setZero();
+
+	*Ainv = svd.matrixV()*sigmainv*svd.matrixU().transpose();
+
+}
+
+Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
 {
 
   PxU32 nRows;
   PxU32 nCols;
-  
-  gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
 
+  gArticulation->commonInit();
+  gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
+  
   Eigen::MatrixXf J(nRows, nCols);
   for (PxU32 i = 0; i < nRows; ++i)
   {
@@ -249,99 +359,110 @@ void stepPhysics(bool /*interactive*/)
 
   Eigen::MatrixXf jac = J.block(nRows-6, 0, 6, nCols);
 
-  Eigen::VectorXf s = jac.transpose().colwise().sum();
+	PxVec3 p =gTargetPose->p - gLink->getGlobalPose().p;
+  PxQuat dq = gLink->getGlobalPose().q.getConjugate()*gTargetPose->q;
+	if(dq.w < 0) dq*=-1.f;
+	PxVec3 a; PxReal angle;
+	dq.toRadiansAndUnitAxis(angle, a);
+  PxVec3 r = gLink->getGlobalPose().rotate(angle*a);
 
-  for (int i = 0; i < 6; i++)
-  {
-	s(i) = 1.f / s(i); 
-  }
+	Eigen::VectorXf e(nCols);
+	e(0) = p.x;
+	e(1) = p.y;
+	e(2) = p.z;
+	e(3) = r.x;
+	e(4) = r.y;
+	e(5) = r.z;
 
-  Eigen::JacobiSVD<Eigen::MatrixXf> svd(jac, Eigen::ComputeFullV);
+	e *= gCoefficients->gain;
 
+	Eigen::MatrixXf jacinv;
 
-  Eigen::VectorXf sig = Eigen::VectorXf::Zero(nCols);
+	pseudoInverse(jac, &jacinv, gCoefficients->lambda);
 
-  for(int i = 0; i < nCols; i++)
-  {
-  	sig(i) = svd.singularValues()(i);
-	if(sig(i) < 0.01f)
-	  sig(i) = 0.01f;
-	sig(i) = 1.f/sig(i);
-  }
+	Eigen::VectorXf qvec = jacinv*e;
 
-  Eigen::MatrixXf V = svd.matrixV();
-
-  for(int i = 0; i < V.rows(); i++)
-  {
-  	for(int j = 0; j < V.cols(); j++)
-	{
-		V(i,j) = abs(1.f/log(V(i,j)*V(i,j)))*sig(j);
-	}
-  }
-
-  Eigen::VectorXf v = V.rowwise().sum();
-
-  float vmin = v.minCoeff();
-  float vmax = v.maxCoeff();
-
-  for (int i = 0; i < v.size(); i++)
-  {
-	v(i) = (v(i) - vmin)/(vmax - vmin); 
-  }
-
-  float k = sig.maxCoeff()/sig.minCoeff();
-
-  v = v*k;
-
-  PxVec3 f = gCoefficients->kpf*(gTargetPose->p - gLink->getGlobalPose().p) - gCoefficients->kdf*gTwist->linear;
-  PxQuat dq = gLink->getGlobalPose().q * gTargetPose->getInverse().q;
-  if(dq.w >= 0)
-    dq *= -1.f;
-  PxVec3 tau = gCoefficients->kpt*(dq.getImaginaryPart()) - gTwist->angular;
-
-  gLink->addForce(f, PxForceMode::eFORCE);
-  gLink->addTorque(tau, PxForceMode::eFORCE);
-
-  gWrench->force = f;
-  gWrench->torque = tau;
-
-  int i = 0;
   for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
   {
-	gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+		gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
     gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-	gDamp->at(it->first) = gCoefficients->edamp*(1.f - exp(-gCoefficients->edampexp*v(i)*v(i)));
-	gDamp->at(it->first) += gCoefficients->ldamp*(1.f - exp(-gCoefficients->ldampexp*pow(-1.f + 2.f * (gAngles->at(it->first) - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low)/
-	(gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high - gMap->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low),6)));
-    gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, 0.f, gDamp->at(it->first), PX_MAX_F32);
-	i++;
+		gMap->at(it->first)->setDriveVelocity(PxArticulationAxis::eSWING2, qvec(gMapId->at(it->first)));
   }
+
+	gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
+	gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
   *gPose = gLink->getGlobalPose();
   gTwist->angular = gLink->getAngularVelocity();
   gTwist->linear = gLink->getLinearVelocity();
 
-  if(gUpdateCoefficients)
+  if(gUpdateDrives)
   {
-	gUpdateCoefficients = false;
-	for(std::map<std::string, PxArticulationLink*>::iterator it = gLinkMap->begin(); it != gLinkMap->end(); ++it)
-	{
-	  gLinkMap->at(it->first)->setLinearDamping(gCoefficients->rdamp);
-	  gLinkMap->at(it->first)->setAngularDamping(gCoefficients->rdamp);
-	  PxRigidBodyExt::updateMassAndInertia(*gLinkMap->at(it->first), gCoefficients->mass);
+		gUpdateDrives = false;
+		for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
+		{
+			PxArticulationDrive drive = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2);
+			gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, gCoefficients->stiff, gCoefficients->damp, drive.maxForce, gCoefficients->drive);
+  	}
 	}
-	PxRigidBodyExt::updateMassAndInertia(*gLink, gCoefficients->ee_mass);
-  }
 
   gSeparation = PX_MAX_F32;
 
   gScene->simulate(gCoefficients->dt);
   gScene->fetchResults(true);
 
-  gMaterial->setRestitution(-gCoefficients->cstiff*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
-  gMaterial->setDamping(gCoefficients->cdamp*exp(-gCoefficients->cstiffexp*gSeparation*gSeparation));
+	gSeparationInv = 1.f/gSeparation;
 
+	gSeparationsFilter->filter(gSeparationInv);
+
+  gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
+
+  gMaterial->setRestitution(-gCoefficients->rest*gSeparationsFilter->get());
+  gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get());
+
+	if(gThrowsAdd->size())
+	{
+		float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+		float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+		createDynamic(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))*1.f);
+		gThrowsAdd->pop();
+	}
+
+	if(gThrowsRemove->size())
+	{
+		gScene->removeActor(*gThrowsRemove->front());
+		gThrowsRemove->front()->release();
+		gThrowsRemove->pop_front();
+	}
+
+	if(gThrows->size())
+	{
+		if(gThrows->front()->getGlobalPose().p.magnitude() > 10.f)
+		{
+			gThrowsRemove->push_back(gThrows->front());
+			gThrows->pop_front();
+			gThrowsTransforms->pop_front();
+		}
+		for(PxU32 i = 0; i < gThrows->size(); ++i)
+		{
+			gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
+		}
+	}
+
+	if(gThrowsContacts->size())gThrowsContacts->pop_front();
   usleep(1000);
+}
+
+void keyPress(unsigned char key, const PxTransform& camera)
+{
+	switch(toupper(key))
+	{
+		case ' ':	
+			float x = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
+			float y = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
+			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1.f))*1.f);
+			break;
+	}
 }
 
 void cleanupPhysics(bool /*interactive*/)
