@@ -91,7 +91,8 @@ enum SimInv
 {
 	eSVF,
 	eDAMPED,
-	eEXP
+	eEXP,
+	eTAN
 };
 
 struct SimCoefficients
@@ -308,6 +309,7 @@ void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float
 		return;
 	}
 
+	float k = sigma.maxCoeff()/sigma.minCoeff();
 	float lambdasq = lambda*lambda;	
 	float sigmasq, sigmac;
 	Eigen::MatrixXf sigmainv(6,6);
@@ -328,6 +330,8 @@ void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float
 			case SimInv::eEXP:
 				sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
 				break;
+			case SimInv::eTAN:
+				sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
 		}
 	}
 
