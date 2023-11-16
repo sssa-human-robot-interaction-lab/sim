@@ -106,7 +106,10 @@ namespace sim
         PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
         shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f);  
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+        if(sMask.find(link->name) == sMask.end())
+          shape->setSimulationFilterData(PxFilterData(0,0,PX_MAX_U16,0));
+        else
+          shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       }
     }
 
@@ -180,6 +183,11 @@ namespace sim
       }
     }
 
+    if(sMask.find(chain_links.front()->name) == sMask.end())
+      sMask[chain_links.front()->name] = sMask[std::find_if(chain_links.front()->child_links.begin(), chain_links.front()->child_links.end(), [](urdf::LinkSharedPtr l){return sMask.find(l->name) != sMask.end();})->get()->name];
+
+    sMask["robot_base"] = sMask[chain_links.front()->name];
+
     return links;
   }  
 
@@ -234,6 +242,10 @@ namespace sim
       }
       shape->setContactOffset(0.2f);
       shape->setRestOffset(0.002f);  
+      if(link->name == "robot_base")
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+      else
+        shape->setSimulationFilterData(PxFilterData(0,0,PX_MAX_U32,0));
     }
 
     gScene->addActor(*link_map[link->name]);
