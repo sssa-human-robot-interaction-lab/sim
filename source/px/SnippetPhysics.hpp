@@ -75,7 +75,6 @@ static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gAccel = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
-static std::map<std::string, PxShape*>* gShape = NULL;
 
 static std::deque<PxRigidDynamic*>* gThrows = NULL;
 static std::deque<PxTransform>* gThrowsTransforms = NULL;
@@ -282,7 +281,6 @@ void initPhysics(bool /*interactive*/)
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
-  gShape = new std::map<std::string, PxShape*>();
   gMapId = new std::map<std::string, uint8_t>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
@@ -293,7 +291,7 @@ void initPhysics(bool /*interactive*/)
 	gThrowsContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
-  
+
 }
 
 void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float sigmaz = 0.01f)

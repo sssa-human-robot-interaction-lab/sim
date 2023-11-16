@@ -15,7 +15,7 @@ int main(int argc, char ** argv)
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
 
   urdf::Model urdf_model;
   urdf_model.initParam(nh.resolveName("robot_description"));
@@ -39,12 +39,18 @@ int main(int argc, char ** argv)
 
   std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
 
+  std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model);
+  std::map<std::string, PxRigidActor*> rigid_actors_map;
+  for (unsigned int i = 0; i < other_links.size(); i++)
+  {
+    sim::SimInsertOtherLink(other_links[i], rigid_actors_map);  
+  }
+
   std::map<std::string, PxArticulationLink*> link_map;
   link_map[urdf_model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
-
   for (unsigned int i = 0; i < links.size(); i++)
   {
-    sim::SimInsertLink(links[i], link_map);  
+    sim::SimInsertChainLink(links[i], link_map);  
   }
 
   gScene->addArticulation(*gArticulation);

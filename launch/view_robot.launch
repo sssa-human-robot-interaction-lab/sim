@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<launch>
+
+  <arg name="rviz" default="true"/>
+  <arg name="robot" default="ur10e"/>
+  <arg name="bookcase" default="false"/>
+
+  <include file="$(find sim)/launch/robot_bringup.launch">
+    <arg name="rviz" value="$(arg rviz)"/>
+    <arg name="robot" value="$(arg robot)"/>
+    <arg name="bookcase" value="$(arg bookcase)"/>
+  </include>
+  
+  <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+    <remap from="joint_states" to="sim/joint_states" />
+    <remap from="robot_description" to="sim/robot_description" />
+  </node>
+
+</launch>
