@@ -309,7 +309,6 @@ void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float
 		return;
 	}
 
-	float k = sigma.maxCoeff()/sigma.minCoeff();
 	float lambdasq = lambda*lambda;	
 	float sigmasq, sigmac;
 	Eigen::MatrixXf sigmainv(6,6);
@@ -328,10 +327,10 @@ void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float
 				sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
 				break;
 			case SimInv::eEXP:
-				sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
+				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
 				break;
 			case SimInv::eTAN:
-				sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
+				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
 		}
 	}
 
