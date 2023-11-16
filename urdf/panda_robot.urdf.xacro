@@ -1,13 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda_robot">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
 
   <xacro:arg name="bookcase" default="false" />
 
   <xacro:include filename="$(find franka_description)/robots/panda/panda.urdf.xacro"/>
 
-    <xacro:unless value="$(arg bookcase)">
-    <link name="world"/>
-    <joint name="world_to_robot_base" type="fixed">
+  <xacro:unless value="$(arg bookcase)">
+    <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
       <child link="panda_link0"/>
@@ -15,12 +14,19 @@
   </xacro:unless>
 
   <xacro:if value="$(arg bookcase)">
-    <xacro:include filename="$(find sim)/urdf/bookcase.urdf.xacro"/>
-    <joint name="world_to_robot_base" type="fixed">
+    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.4" rpy="0 0 0"/>
-      <parent link="robot_stand"/>
+      <parent link="robot_base"/>
       <child link="panda_link0"/>
     </joint>
   </xacro:if>
+
+  <link name="ee_link"/>
+  <joint name="ee_link_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="panda_link8"/>
+    <child link="ee_link"/>
+  </joint>
 
 </robot>

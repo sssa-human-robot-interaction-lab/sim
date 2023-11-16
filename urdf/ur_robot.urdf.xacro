@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<robot xmlns:xacro="http://wiki.ros.org/xacro" name="ur_robot">
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg robot)_robot">
   
   <xacro:arg name="robot" default="ur10e"/>
   <xacro:arg name="bookcase" default="false" />
@@ -17,9 +17,10 @@
     safety_k_position="20"
   />
 
+  <link name="world"/>
+
   <xacro:unless value="$(arg bookcase)">
-    <link name="world"/>
-    <joint name="world_to_robot_base" type="fixed">
+    <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
       <child link="base_link"/>
@@ -27,12 +28,19 @@
   </xacro:unless>
 
   <xacro:if value="$(arg bookcase)">
-    <xacro:include filename="$(find sim)/urdf/bookcase.urdf.xacro"/>
-    <joint name="world_to_robot_base" type="fixed">
+    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.4" rpy="0 0 0"/>
-      <parent link="robot_stand"/>
+      <parent link="robot_base"/>
       <child link="base_link"/>
     </joint>
   </xacro:if>
+
+  <link name="ee_link"/>
+  <joint name="ee_link_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="tool0"/>
+    <child link="ee_link"/>
+  </joint>
 
 </robot>

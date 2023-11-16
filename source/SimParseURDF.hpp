@@ -164,15 +164,20 @@ namespace sim
 
   }
 
-  std::vector<urdf::LinkConstSharedPtr> SimGetOtherLinks(urdf::Model urdf)
+  std::vector<urdf::LinkConstSharedPtr> SimGetOtherLinks(urdf::Model urdf, std::vector<urdf::LinkConstSharedPtr> chain_links)
   {
     std::vector<urdf::LinkConstSharedPtr> links;
 
     for (auto link : urdf.links_)
     {
-      if(gLinkMap->find(link.first) != gLinkMap->end())
+      if(link.second->getParent() == nullptr)
         continue;
-      links.push_back(link.second);
+      if(std::find_if(chain_links.begin(), chain_links.end(), [&link](urdf::LinkConstSharedPtr l){return l->name == link.first;}) == chain_links.end())
+      {
+        if(std::find_if(chain_links.begin(), chain_links.end(), [&link](urdf::LinkConstSharedPtr l){return l->name == link.second->getParent()->name;}) != chain_links.end())
+          continue;
+        links.push_back(link.second);
+      }
     }
 
     return links;
@@ -187,7 +192,9 @@ namespace sim
     if(link_map.find(link->getParent()->name) == link_map.end())
       SimInsertOtherLink(link->getParent(), link_map);
 
-    PxTransform link_transform = PxTransform(
+    PxTransform parent_transform = link_map[link->getParent()->name]->getGlobalPose();
+
+    PxTransform link_transform = parent_transform*PxTransform(
       PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
       link->parent_joint->parent_to_joint_origin_transform.position.y,
       link->parent_joint->parent_to_joint_origin_transform.position.z),
@@ -213,7 +220,7 @@ namespace sim
       else if (geom->type == urdf::Geometry::BOX)
       {
         urdf::Box* box = static_cast<urdf::Box*>(geom.get());
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxBoxGeometry(box->dim.x, box->dim.y, box->dim.z), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxBoxGeometry(box->dim.x/2.f, box->dim.y/2.f, box->dim.z/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
@@ -228,6 +235,8 @@ namespace sim
       shape->setContactOffset(0.2f);
       shape->setRestOffset(0.002f);  
     }
+
+    gScene->addActor(*link_map[link->name]);
 
   }
 
