@@ -19,7 +19,7 @@
     </group>
 
     <group if="$(eval arg('robot') == 'panda')">
-      <param name="robot_description" command="$(find xacro)/xacro gazebo:=true '$(find sim)/urdf/panda_robot.urdf.xacro' bookcase:=$(arg bookcase)" />
+      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' bookcase:=$(arg bookcase)" />
       <include file="$(find panda_moveit_config)/launch/planning_context.launch">
         <arg name="load_robot_description" value="false"/>
       </include>

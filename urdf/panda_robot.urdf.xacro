@@ -3,7 +3,11 @@
 
   <xacro:arg name="bookcase" default="false" />
 
-  <xacro:include filename="$(find franka_description)/robots/panda/panda.urdf.xacro"/>
+  <link name="world"/>
+
+  <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
+
+  <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
   <xacro:unless value="$(arg bookcase)">
     <joint name="robot_attachment" type="fixed">
@@ -16,7 +20,7 @@
   <xacro:if value="$(arg bookcase)">
     <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
     <joint name="robot_attachment" type="fixed">
-      <origin xyz="0 0 0.4" rpy="0 0 0"/>
+      <origin xyz="0 0 0.25" rpy="0 0 ${pi/2}"/>
       <parent link="robot_base"/>
       <child link="panda_link0"/>
     </joint>
