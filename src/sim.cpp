@@ -16,6 +16,9 @@ int main(int argc, char ** argv)
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
   gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
 
+  std::string fixed_frame;
+  nh.getParam(nh.resolveName("fixed_frame"), fixed_frame);
+
   urdf::Model urdf_model;
   urdf_model.initParam(nh.resolveName("robot_description"));
 
@@ -29,15 +32,15 @@ int main(int argc, char ** argv)
   
   std::string end_effector = urdf_model.getLink("ee_link")->getParent()->name;
 
-  std::vector<urdf::LinkConstSharedPtr> chain_links = sim::SimGetChainLinks(urdf_model, "robot_base", end_effector);
+  std::vector<urdf::LinkConstSharedPtr> chain_links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
 
-  std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links);
+  std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links, fixed_frame);
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   rigid_actors_map["world"] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
   for (unsigned int i = 0; i < other_links.size(); i++)
   {
-    sim::SimInsertOtherLink(other_links[i], rigid_actors_map);  
+    sim::SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
   }
 
   std::map<std::string, PxArticulationLink*> link_map;
@@ -76,6 +79,8 @@ int main(int argc, char ** argv)
   gTwist = new PxSpatialVelocity();
 
 	gSeparationsFilter = new LowPassFilter(50);
+
+  gTimeStepMsec = new std::queue<float>();
 
   dynamic_reconfigure::Server<sim::SimControlConfig> server;
   dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;

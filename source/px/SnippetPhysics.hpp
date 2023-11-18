@@ -83,6 +83,8 @@ static std::deque<PxVec3>* gThrowsContacts = NULL;
 static std::queue<PxTransform>* gThrowsAdd = NULL;
 static PxTransform* gThrowPose = NULL;
 
+static std::queue<float>* gTimeStepMsec = NULL;
+
 static bool gRunning = true;
 static bool gUpdateDrives = false;
 
@@ -143,7 +145,8 @@ static LowPassFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
-	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, PX_MAX_F32);
+	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, 1.f);
+	dynamic->setMass(0.f);
 	dynamic->setAngularDamping(0.5f);
 	dynamic->setLinearVelocity(velocity);
 	gScene->addActor(*dynamic);
@@ -183,7 +186,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation <= 0) gSeparation = 0.001f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 0.001f;					
 					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
@@ -343,6 +346,8 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 void stepPhysics(bool /*interactive*/)
 {
 
+	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+
   PxU32 nRows;
   PxU32 nCols;
 
@@ -451,6 +456,12 @@ void stepPhysics(bool /*interactive*/)
 	}
 
 	if(gThrowsContacts->size())gThrowsContacts->pop_front();
+
+	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+
+	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
+	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+
   usleep(1000);
 }
 
