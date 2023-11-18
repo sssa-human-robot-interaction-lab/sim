@@ -60,7 +60,7 @@ bool SimInit(ros::NodeHandle nh)
   std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links, fixed_frame);
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
-  rigid_actors_map["world"] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
+  rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
   for (unsigned int i = 0; i < other_links.size(); i++)
   {
     sim::SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
