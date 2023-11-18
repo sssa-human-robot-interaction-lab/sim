@@ -27,11 +27,11 @@ namespace sim_hw_controller
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
     if(!SimInit(nh)) return false;
-    // m_joint_handles.resize(gMapId->size());
-    // for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
-    // {
-    //   m_joint_handles[it->second] = hw->getHandle(it->first);
-    // }
+    m_joint_handles.resize(gMapId->size());
+    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    {
+      m_joint_handles[it->second] = hw->getHandle(it->first);
+    }
     return true;
   }
 
