@@ -1,15 +1,19 @@
 <?xml version="1.0"?>
 <launch>
-  
-  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" >
-    <remap from="joint_states" to="sim/joint_states" />
-    <remap from="robot_description" to="sim/robot_description" />
-  </node>
 
   <arg name="robot" default="ur10e"/>
   <arg name="bookcase" default="false"/>
 
   <group ns="sim">
+
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
+
+    <group unless="$(arg bookcase)">
+      <rosparam param="fixed_frame">world</rosparam>
+    </group>
+    <group if="$(arg bookcase)">
+      <rosparam param="fixed_frame">robot_base</rosparam>
+    </group>
 
     <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
       <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) bookcase:=$(arg bookcase)" />

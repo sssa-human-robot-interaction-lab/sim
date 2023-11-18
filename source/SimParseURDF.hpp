@@ -167,7 +167,7 @@ namespace sim
 
   }
 
-  std::vector<urdf::LinkConstSharedPtr> SimGetOtherLinks(urdf::Model urdf, std::vector<urdf::LinkConstSharedPtr> chain_links)
+  std::vector<urdf::LinkConstSharedPtr> SimGetOtherLinks(urdf::Model urdf, std::vector<urdf::LinkConstSharedPtr> chain_links, std::string fixed_frame)
   {
     std::vector<urdf::LinkConstSharedPtr> links;
 
@@ -186,19 +186,19 @@ namespace sim
     if(sMask.find(chain_links.front()->name) == sMask.end())
       sMask[chain_links.front()->name] = sMask[std::find_if(chain_links.front()->child_links.begin(), chain_links.front()->child_links.end(), [](urdf::LinkSharedPtr l){return sMask.find(l->name) != sMask.end();})->get()->name];
 
-    sMask["robot_base"] = sMask[chain_links.front()->name];
+    sMask[fixed_frame] = sMask[chain_links.front()->name];
 
     return links;
   }  
 
-  void SimInsertOtherLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map)
+  void SimInsertOtherLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
   {
 
     if(link_map.find(link->name) != link_map.end())
         return;
 
     if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertOtherLink(link->getParent(), link_map);
+      SimInsertOtherLink(link->getParent(), link_map, fixed_frame);
 
     PxTransform parent_transform = link_map[link->getParent()->name]->getGlobalPose();
 
@@ -242,7 +242,7 @@ namespace sim
       }
       shape->setContactOffset(0.2f);
       shape->setRestOffset(0.002f);  
-      if(link->name == "robot_base")
+      if(link->name == fixed_frame)
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       else
         shape->setSimulationFilterData(PxFilterData(0,0,PX_MAX_U32,0));
