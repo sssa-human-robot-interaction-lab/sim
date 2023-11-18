@@ -1,0 +1,21 @@
+<library path="lib/libsim_hw_controller">
+
+  <class name="position_controllers/SimHwController"
+         type="position_controllers::SimHwController"
+         base_class_type="controller_interface::ControllerBase">
+    <description>
+      The SimHwController executes end-effector hw on a set of joints.
+      This variant sends commands to a position interface.
+    </description>
+  </class>
+
+  <class name="velocity_controllers/SimHwController"
+         type="velocity_controllers::SimHwController"
+         base_class_type="controller_interface::ControllerBase">
+    <description>
+      The SimHwController executes end-effector hw on a set of joints.
+      This variant sends commands to a velocity interface.
+    </description>
+  </class>
+
+</library>

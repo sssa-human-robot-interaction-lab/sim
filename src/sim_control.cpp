@@ -74,7 +74,7 @@ void processFeedback( const visualization_msgs::InteractiveMarkerFeedbackConstPt
   pub->publish(feedback->pose);
 };
 
-void make6DofMarker( bool fixed, unsigned int interaction_mode, const tf::Transform& transform, bool show_6dof )
+void make6DofMarker( bool fixed, unsigned int interaction_mode, const tf::Transform& transform, bool show_6dof , std::string fixed_frame)
 {
   InteractiveMarker int_marker;
   int_marker.pose.position.x = transform.getOrigin().x();
@@ -84,7 +84,7 @@ void make6DofMarker( bool fixed, unsigned int interaction_mode, const tf::Transf
   int_marker.pose.orientation.y = transform.getRotation().y();
   int_marker.pose.orientation.z = transform.getRotation().z();
   int_marker.pose.orientation.w = transform.getRotation().w();
-  int_marker.header.frame_id = "world";
+  int_marker.header.frame_id = fixed_frame;
   int_marker.scale = 0.2;
 
   // int_marker.name = "simple_6dof";
@@ -158,7 +158,13 @@ int main(int argc, char** argv)
   ros::init(argc, argv, "sim_control_node");
   ros::NodeHandle n;
 
-  pub.reset(new ros::Publisher(n.advertise<geometry_msgs::Pose>("/sim/target_pose", 1)));
+  std::string fixed_frame;
+  n.getParam(ros::names::resolve("fixed_frame"), fixed_frame);
+
+  std::string end_effector;
+  n.getParam(ros::names::resolve("ee_link"), end_effector);
+
+  pub.reset(new ros::Publisher(n.advertise<geometry_msgs::Pose>(ros::names::resolve("target_pose"), 1)));
 
   server.reset( new interactive_markers::InteractiveMarkerServer("sim_control","",false) );
 
@@ -168,16 +174,16 @@ int main(int argc, char** argv)
   tf::StampedTransform transform;
 
   try{
-    listener.waitForTransform("world", "ee_link", ros::Time(0), ros::Duration(10.0) );
+    listener.waitForTransform(fixed_frame, end_effector, ros::Time(0), ros::Duration(10.0) );
   }
   catch (tf::TransformException ex){
     ROS_ERROR("%s",ex.what());
     return 0;
   }
 
-  listener.lookupTransform("world", "ee_link", ros::Time(0), transform);
+  listener.lookupTransform(fixed_frame, end_effector, ros::Time(0), transform);
   
-  make6DofMarker(false, visualization_msgs::InteractiveMarkerControl::MOVE_3D, transform, true );
+  make6DofMarker(false, visualization_msgs::InteractiveMarkerControl::MOVE_3D, transform, true, fixed_frame);
 
   server->applyChanges();
 
