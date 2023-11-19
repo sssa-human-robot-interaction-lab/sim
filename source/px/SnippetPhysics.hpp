@@ -104,9 +104,9 @@ struct SimCoefficients
 	PxReal dt = 0.01f;
 	PxReal scale = 0.f;
 	PxReal stiff = 0.f;
-	PxReal damp = 0.f;
+	PxReal damp = 10.f;
 	PxReal prec = 1.f;
-	SimInv pinv = SimInv::eDAMPED;
+	SimInv pinv = SimInv::eTAN;
 	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
 };
 
@@ -252,6 +252,7 @@ void initPhysics(bool /*interactive*/)
 
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
 	PxU32 numCores = PxThread::getNbPhysicalCores();
 	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
@@ -345,6 +346,9 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
 {
+
+	gScene->lockWrite();
+	gScene->lockRead();
 
 	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
@@ -461,6 +465,9 @@ void stepPhysics(bool /*interactive*/)
 
 	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
 	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+
+	gScene->unlockRead();
+	gScene->unlockWrite();
 
   usleep(1000);
 }

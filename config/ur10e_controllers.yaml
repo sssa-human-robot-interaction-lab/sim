@@ -14,6 +14,10 @@ joint_state_controller:
    type:         joint_state_controller/JointStateController
    publish_rate: *loop_hz
 
+force_torque_sensor_controller:
+   type:         force_torque_sensor_controller/ForceTorqueSensorController
+   publish_rate: *loop_hz
+
 sim_hw_position_controller:
    type: position_controllers/SimHwController
    fixed_frame: base_link

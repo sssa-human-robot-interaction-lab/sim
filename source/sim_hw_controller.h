@@ -4,6 +4,8 @@
 #include <controller_interface/controller.h>
 #include <hardware_interface/joint_command_interface.h>
 
+#include <thread>
+
 namespace sim_hw_controller
 {
 
@@ -13,21 +15,27 @@ namespace sim_hw_controller
     public:
       
       SimHwController();
-      ~SimHwController() = default;
+      virtual ~SimHwController() = default;
 
-      bool init(HardwareInterface* hw, ros::NodeHandle& nh);
+      virtual bool init(HardwareInterface* hw, ros::NodeHandle& nh);
 
-      void starting(const ros::Time& time);
+      virtual void starting(const ros::Time& time);
 
-      void stopping(const ros::Time& time);
+      virtual void stopping(const ros::Time& time);
 
-      void update(const ros::Time& time, const ros::Duration& period);
+      virtual void update(const ros::Time& time, const ros::Duration& period);
 
     protected:
 
-      void sync(std::vector<hardware_interface::JointHandle> m_joint_handles);
+      virtual void reset();
+
+      virtual void sync();
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
+
+      ros::Subscriber m_target_pose;
+
+      std::thread m_sim_thread;
 
   };
 

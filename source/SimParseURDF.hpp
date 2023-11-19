@@ -151,7 +151,7 @@ namespace sim
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
-      gJoint->setDrive(PxArticulationAxis::eSWING2, 1.0f, 0.1f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
+      gJoint->setDrive(PxArticulationAxis::eSWING2, 0.0f, 10.f, link->parent_joint->limits->effort, PxArticulationDriveType::eFORCE);
       // gJoint->setFrictionCoefficient(link->parent_joint->dynamics->friction);
       gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);

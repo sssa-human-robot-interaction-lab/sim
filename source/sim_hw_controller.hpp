@@ -13,32 +13,65 @@ namespace sim_hw_controller
   {
   }
 
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync(std::vector<hardware_interface::JointHandle> m_joint_handles)
+  template <>
+  void SimHwController<hardware_interface::PositionJointInterface>::reset()
   {
+    sync();
+    for(auto it : m_joint_handles)
+    {
+      it.setCommand(it.getPosition());
+    }
+  }
+
+  template <>
+  void SimHwController<hardware_interface::VelocityJointInterface>::reset()
+  {
+    sync();
+    for(auto it : m_joint_handles)
+    {
+      it.setCommand(0.0);
+    }
+  }
+
+  template <class HardwareInterface>
+  void SimHwController<HardwareInterface>::sync()
+  {
+    gScene->lockWrite();
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
       gMap->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[gMapId->at(it->first)].getPosition());
       gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[gMapId->at(it->first)].getVelocity());
     }
+    gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
+    gScene->unlockWrite();
   }
 
   template <class HardwareInterface>
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
     if(!SimInit(nh)) return false;
+
     m_joint_handles.resize(gMapId->size());
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
       m_joint_handles[it->second] = hw->getHandle(it->first);
     }
+
+    m_target_pose = nh.subscribe<geometry_msgs::Pose>("target_pose", 1, sim::SimROSPoseCallback);
+    
+    m_sim_thread = std::thread(snippetMain, 0, nullptr);
+    m_sim_thread.detach();
+
     return true;
   }
 
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
-    sync(m_joint_handles);
+    reset();
+    gScene->lockRead();
+    *gTargetPose = gLink->getGlobalPose();
+    gScene->unlockRead();
   }
 
   template <class HardwareInterface>
@@ -49,17 +82,15 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::stopping(const ros::Time& time)
   {
-    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
-      gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, 0.f);
+      it->setCommand(0.0);
     }
   }
 
   template <>
   void SimHwController<hardware_interface::PositionJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    sync(m_joint_handles);
-    stepPhysics(false);
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
       m_joint_handles[it->second].setCommand(gAngles->at(it->first));
@@ -69,8 +100,6 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    sync(m_joint_handles);
-    stepPhysics(false);
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
       m_joint_handles[it->second].setCommand(gSpeed->at(it->first));
