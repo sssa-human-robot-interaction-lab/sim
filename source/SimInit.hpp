@@ -8,11 +8,15 @@
 
 bool SimInit(ros::NodeHandle nh)
 {
+  
   initPhysics(true);
+
+  gScene->lockWrite();
+	gScene->lockRead();
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
 
   std::string fixed_frame;
   if(!nh.getParam("fixed_frame", fixed_frame))
@@ -60,36 +64,49 @@ bool SimInit(ros::NodeHandle nh)
   std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links, fixed_frame);
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
-  rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
+  if(urdf_model.getRoot()->name != fixed_frame)
+  {
+    rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
+  }
   for (unsigned int i = 0; i < other_links.size(); i++)
   {
     sim::SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
   }
 
   std::map<std::string, PxArticulationLink*> link_map;
-  link_map[chain_links.front()->name] = gArticulation->createLink(NULL, 
-  rigid_actors_map[chain_links.front()->getParent()->name]->getGlobalPose()* PxTransform(
-    PxVec3(
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.x,
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.y,
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.z
-    ),
-    PxQuat(
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
-      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
-    )
-  ));
+  if(chain_links.front()->getParent() != nullptr)
+  {
+    link_map[chain_links.front()->name] = gArticulation->createLink(NULL, 
+    rigid_actors_map[chain_links.front()->getParent()->name]->getGlobalPose()* PxTransform(
+      PxVec3(
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.x,
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.y,
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.z
+      ),
+      PxQuat(
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
+        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
+      )
+    ));
+  }
+  else
+  {
+    link_map[chain_links.front()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
+  }
+  sim::SimInsertChainLinkShape(chain_links.front(), link_map, true);
   for (unsigned int i = 0; i < chain_links.size(); i++)
   {
-    sim::SimInsertChainLink(chain_links[i], link_map);  
+    sim::SimInsertChainLink(chain_links[i], link_map, fixed_frame);  
   }
 
   gScene->addArticulation(*gArticulation);
   gCache = gArticulation->createCache();
-  *gLinkMap = link_map; 
   gLink = link_map[end_effector];
+  gRoot = urdf_model.getRoot()->name;
+  *gFixedFrameTransform = link_map[fixed_frame]->getGlobalPose();
+  *gLinkMap = link_map; 
 
   gCoefficients = new SimCoefficients();
   gTargetPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
@@ -97,6 +114,9 @@ bool SimInit(ros::NodeHandle nh)
   gTwist = new PxSpatialVelocity();
 	gSeparationsFilter = new LowPassFilter(50);
   gTimeStepMsec = new std::queue<float>();
+
+  gScene->unlockRead();
+  gScene->unlockWrite();
 
   return true;
 }
