@@ -32,17 +32,6 @@ namespace sim_hw_controller
   }
 
   template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync_()
-  {
-    ros::Rate rate(10);
-    while(ros::ok())
-    {
-      sync();
-      rate.sleep();
-    }
-  }
-
-  template <class HardwareInterface>
   void SimHwController<HardwareInterface>::sync()
   {
     gScene->lockWrite();
@@ -89,11 +78,6 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::stopping(const ros::Time& time)
   {
-    if(!ros::ok()) 
-    {
-      gRunning = false;
-      m_sim_thread.join();
-    }
   }
 
   template <>

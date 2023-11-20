@@ -31,8 +31,6 @@ namespace sim_hw_controller
 
       virtual void reset();
 
-      virtual void sync_();
-
       virtual void sync();
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
