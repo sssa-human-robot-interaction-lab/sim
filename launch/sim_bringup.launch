@@ -1,10 +1,14 @@
 <?xml version="1.0"?>
 <launch>
 
-    <arg name="interactive" default="true" doc="Spawn interactive 6D marker"/>
+    <group ns="sim">
 
-    <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
+        <arg name="interactive" default="true" doc="Spawn interactive 6D marker"/>
 
-    <node if="$(arg interactive)" name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
+        <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
 
+        <node if="$(arg interactive)" name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
+
+    </group>
+    
 </launch>

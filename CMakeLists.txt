@@ -15,14 +15,16 @@ add_compile_definitions(NDEBUG)
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
 find_package(catkin REQUIRED
-  kdl_parser
   roscpp
+  controller_interface
+  kdl_parser
+  tf
   geometry_msgs
   sensor_msgs
-  tf
   interactive_markers
   srdfdom
   dynamic_reconfigure
+  pluginlib
 )
 
 ## System dependencies are found with CMake's conventions
@@ -200,6 +202,14 @@ add_executable(${PROJECT_NAME}_control_node src/sim_control.cpp)
 
 target_link_libraries(${PROJECT_NAME}_control_node ${catkin_LIBRARIES})
 
+add_library(${PROJECT_NAME}_hw_controller
+  src/sim_hw_controller.cpp
+  source/sim_hw_controller.h
+  source/sim_hw_controller.hpp
+)
+
+target_link_libraries(${PROJECT_NAME}_hw_controller ${${PROJECT_NAME}_LIBRARIES})
+
 #############
 ## Install ##
 #############
@@ -216,31 +226,27 @@ target_link_libraries(${PROJECT_NAME}_control_node ${catkin_LIBRARIES})
 
 ## Mark executables for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_executables.html
-# install(TARGETS ${PROJECT_NAME}_node
-#   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
-# )
 
 ## Mark libraries for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_libraries.html
-# install(TARGETS ${PROJECT_NAME}
-#   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#   RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
-# )
+install(TARGETS ${PROJECT_NAME}_hw_controller
+  ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
+)
 
 ## Mark cpp header files for installation
-# install(DIRECTORY include/${PROJECT_NAME}/
-#   DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
-#   FILES_MATCHING PATTERN "*.h"
-#   PATTERN ".svn" EXCLUDE
-# )
+install(DIRECTORY source/
+  DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+  FILES_MATCHING REGEX ".*\\.h(pp)?"
+  PATTERN ".svn" EXCLUDE
+)
 
 ## Mark other files for installation (e.g. launch and bag files, etc.)
-# install(FILES
-#   # myfile1
-#   # myfile2
-#   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
-# )
+install(FILES
+  sim_hw_controller_plugin.xml
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
+)
 
 #############
 ## Testing ##

@@ -88,6 +88,9 @@ static std::queue<float>* gTimeStepMsec = NULL;
 static bool gRunning = true;
 static bool gUpdateDrives = false;
 
+static std::string gRoot;
+static PxTransform* gFixedFrameTransform = NULL;
+
 enum SimInv
 {
 	eSVF,
@@ -104,10 +107,11 @@ struct SimCoefficients
 	PxReal dt = 0.01f;
 	PxReal scale = 0.f;
 	PxReal stiff = 0.f;
-	PxReal damp = 0.f;
+	PxReal damp = 10.f;
 	PxReal prec = 1.f;
-	SimInv pinv = SimInv::eDAMPED;
+	SimInv pinv = SimInv::eTAN;
 	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
+	PxReal hw_gain = 10.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -202,7 +206,7 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (filterData0.word2 == filterData1.word2)
+	if (filterData0.word2 == filterData1.word2 && filterData0.word3 == filterData1.word3)
 		return PxFilterFlag::eKILL;
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
@@ -252,6 +256,7 @@ void initPhysics(bool /*interactive*/)
 
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
 	PxU32 numCores = PxThread::getNbPhysicalCores();
 	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
@@ -294,6 +299,8 @@ void initPhysics(bool /*interactive*/)
 	gThrowsContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
+
+	gFixedFrameTransform = new PxTransform(PxIdentity);
 
 }
 
@@ -345,6 +352,9 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
 {
+
+	gScene->lockWrite();
+	gScene->lockRead();
 
 	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
@@ -461,6 +471,9 @@ void stepPhysics(bool /*interactive*/)
 
 	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
 	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+
+	gScene->unlockRead();
+	gScene->unlockWrite();
 
   usleep(1000);
 }

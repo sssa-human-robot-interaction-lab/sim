@@ -27,6 +27,8 @@ namespace sim
 
     std::vector<urdf::LinkConstSharedPtr> links;
 
+    links.push_back(urdf.getLink(root));
+
     for (unsigned int i = 0; i < chain.segments.size(); i++)
     {
       links.push_back(urdf.getLink(chain.segments[i].getName()));
@@ -84,19 +86,8 @@ namespace sim
     return PxCreateTriangleMesh(gCooking->getParams(), meshDesc,gPhysics->getPhysicsInsertionCallback());
   }
 
-  void SimInsertChainLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
+  void SimInsertChainLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, bool fixed_frame = false)
   {
-
-    if(link_map.find(link->name) != link_map.end())
-        return;
-
-    if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertChainLink(link->getParent(), link_map);
-      
-    link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
-
-    link_map[link->name]->setName(link->name.c_str());
-
     if(link->collision != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
@@ -107,11 +98,35 @@ namespace sim
         shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f);  
         if(sMask.find(link->name) == sMask.end())
-          shape->setSimulationFilterData(PxFilterData(0,0,PX_MAX_U16,0));
+        {
+          sMask[link->name] = PX_MAX_U8;
+        }
+        if(fixed_frame)
+        {
+          shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],PX_MAX_U8));
+        }
         else
+        {
           shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+        }
       }
     }
+  }
+
+  void SimInsertChainLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string fixed_frame)
+  {
+
+    if(link_map.find(link->name) != link_map.end())
+        return;
+
+    if(link_map.find(link->getParent()->name) == link_map.end())
+      SimInsertChainLink(link->getParent(), link_map, fixed_frame);
+      
+    link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
+
+    link_map[link->name]->setName(link->name.c_str());
+
+    SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
     if(link->inertial != nullptr)
     {
@@ -151,7 +166,7 @@ namespace sim
     {
       gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
-      gJoint->setDrive(PxArticulationAxis::eSWING2, 1.0f, 0.1f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
+      gJoint->setDrive(PxArticulationAxis::eSWING2, 0.0f, 10.f, link->parent_joint->limits->effort, PxArticulationDriveType::eFORCE);
       // gJoint->setFrictionCoefficient(link->parent_joint->dynamics->friction);
       gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
@@ -187,6 +202,9 @@ namespace sim
       sMask[chain_links.front()->name] = sMask[std::find_if(chain_links.front()->child_links.begin(), chain_links.front()->child_links.end(), [](urdf::LinkSharedPtr l){return sMask.find(l->name) != sMask.end();})->get()->name];
 
     sMask[fixed_frame] = sMask[chain_links.front()->name];
+
+    if(urdf.getLink(fixed_frame)->getParent() != nullptr)
+      sMask[urdf.getLink(fixed_frame)->getParent()->name] = sMask[fixed_frame];
 
     return links;
   }  
@@ -233,7 +251,7 @@ namespace sim
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxCapsuleGeometry(cylinder->radius, cylinder->length/2), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {
@@ -242,10 +260,19 @@ namespace sim
       }
       shape->setContactOffset(0.2f);
       shape->setRestOffset(0.002f);  
-      if(link->name == fixed_frame)
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+      if(sMask.find(link->name) == sMask.end())
+      {
+        sMask[link->name] = PX_MAX_U16;
+      }
+      if(std::find_if(link->child_links.begin(), link->child_links.end(), [&fixed_frame](urdf::LinkSharedPtr l){return l->name == fixed_frame;}) != link->child_links.end())
+      {
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],PX_MAX_U8));
+      }
       else
-        shape->setSimulationFilterData(PxFilterData(0,0,PX_MAX_U32,0));
+      {
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+      }
+
     }
 
     gScene->addActor(*link_map[link->name]);

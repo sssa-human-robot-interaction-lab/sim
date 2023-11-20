@@ -37,11 +37,4 @@
     </xacro:iiwa14>
   </xacro:if>
 
-  <link name="ee_link"/>
-  <joint name="ee_link_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="0 0 0"/>
-    <parent link="iiwa_link_ee"/>
-    <child link="ee_link"/>
-  </joint>
-
 </robot>
