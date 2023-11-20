@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
+
+  <xacro:arg name="bookcase" default="false" />
+
+  <link name="world"/>
+
+  <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
+
+  <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+
+  <xacro:unless value="$(arg bookcase)">
+    <joint name="robot_attachment" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="world"/>
+      <child link="panda_link0"/>
+    </joint>
+  </xacro:unless>
+
+  <xacro:if value="$(arg bookcase)">
+    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <joint name="robot_attachment" type="fixed">
+      <origin xyz="0 0 0.25" rpy="0 0 ${pi/2}"/>
+      <parent link="robot_base"/>
+      <child link="panda_link0"/>
+    </joint>
+  </xacro:if>
+
+  <link name="ee_link"/>
+  <joint name="ee_link_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="panda_link8"/>
+    <child link="ee_link"/>
+  </joint>
+
+</robot>

@@ -196,11 +196,12 @@ namespace sim
 
     std_msgs::Float64MultiArray material;
     material.data.resize(5);
-    material.data[0] = -gMaterial->getRestitution();
-    material.data[1] = gMaterial->getDamping();
-    material.data[2] = gSeparation;
-    material.data[3] = gSeparationsFilter->get();
-    material.data[4] = gSeparationInv;
+    if(gTimeStepMsec->size() > 0)
+      material.data[0] = gTimeStepMsec->back();
+    material.data[1] = gSeparationInv;
+    material.data[2] = gSeparationsFilter->get();
+    material.data[3] = -gMaterial->getRestitution();
+    material.data[4] = gMaterial->getDamping();
 
     mpub.publish(material);
     

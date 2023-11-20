@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg robot)">
+  
+  <xacro:arg name="robot" default="iiwa7"/>
+  <xacro:arg name="bookcase" default="false" />
+  
+  <xacro:include filename="$(find iiwa_description)/urdf/materials.xacro"/>
+  
+  <link name="world"/>
+
+  <xacro:unless value="$(arg bookcase)">
+    <xacro:property name="parent" value="world"/>
+    <xacro:property name="origin_xyz" value="0 0 0"/>
+    <xacro:property name="origin_rpy" value="0 0 0"/>
+  </xacro:unless>
+
+  <xacro:if value="$(arg bookcase)">
+    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <xacro:property name="parent" value="robot_base"/>
+    <xacro:property name="origin_xyz" value="0 0 0.25"/>
+    <xacro:property name="origin_rpy" value="0 0 0"/>
+  </xacro:if>
+
+  <xacro:property name="hardware_interface" value="PositionJointInterface"/>
+  <xacro:property name="robot_name" value="iiwa"/>
+
+  <xacro:if value="$(eval robot == 'iiwa7')">
+    <xacro:include filename="$(find iiwa_description)/urdf/iiwa7.xacro"/>
+    <xacro:iiwa7 hardware_interface="${hardware_interface}" robot_name="${robot_name}" parent="${parent}">
+      <origin xyz="${origin_xyz}" rpy="${origin_rpy}" />
+    </xacro:iiwa7>
+  </xacro:if>
+   <xacro:if value="$(eval robot == 'iiwa14')">
+    <xacro:include filename="$(find iiwa_description)/urdf/iiwa14.xacro"/>
+    <xacro:iiwa14 hardware_interface="${hardware_interface}" robot_name="${robot_name}" parent="${parent}">
+      <origin xyz="${origin_xyz}" rpy="${origin_rpy}" />
+    </xacro:iiwa14>
+  </xacro:if>
+
+  <link name="ee_link"/>
+  <joint name="ee_link_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="iiwa_link_ee"/>
+    <child link="ee_link"/>
+  </joint>
+
+</robot>

@@ -1,5 +1,4 @@
 // #define RENDER_SNIPPET
-#define BOX_MARKER
 
 #include <thread>
 
@@ -15,7 +14,10 @@ int main(int argc, char ** argv)
 
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
+  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
+
+  std::string fixed_frame;
+  nh.getParam(nh.resolveName("fixed_frame"), fixed_frame);
 
   urdf::Model urdf_model;
   urdf_model.initParam(nh.resolveName("robot_description"));
@@ -27,24 +29,38 @@ int main(int argc, char ** argv)
   srdf_model.initString(urdf_model, srdf_string);
   
   sim::SimParseSRDF(urdf_model, srdf_model);
+  
+  std::string end_effector = urdf_model.getLink("ee_link")->getParent()->name;
 
-  std::string fixed_frame;
-  std::string end_effector;
+  std::vector<urdf::LinkConstSharedPtr> chain_links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
 
-  if(!nh.getParam(nh.resolveName("fixed_frame"), fixed_frame))
-    ROS_ERROR("No fixed frame specified");
+  std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links, fixed_frame);
 
-  if(!nh.getParam(nh.resolveName("end_effector"), end_effector))
-    ROS_ERROR("No end effector specified");
-
-  std::vector<urdf::LinkConstSharedPtr> links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
+  std::map<std::string, PxRigidActor*> rigid_actors_map;
+  rigid_actors_map["world"] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
+  for (unsigned int i = 0; i < other_links.size(); i++)
+  {
+    sim::SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
+  }
 
   std::map<std::string, PxArticulationLink*> link_map;
-  link_map[urdf_model.getRoot()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
-
-  for (unsigned int i = 0; i < links.size(); i++)
+  link_map[chain_links.front()->name] = gArticulation->createLink(NULL, 
+  rigid_actors_map[chain_links.front()->getParent()->name]->getGlobalPose()* PxTransform(
+    PxVec3(
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.x,
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.y,
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.z
+    ),
+    PxQuat(
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
+      chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
+    )
+  ));
+  for (unsigned int i = 0; i < chain_links.size(); i++)
   {
-    sim::SimInsertLink(links[i], link_map);  
+    sim::SimInsertChainLink(chain_links[i], link_map);  
   }
 
   gScene->addArticulation(*gArticulation);
@@ -64,21 +80,7 @@ int main(int argc, char ** argv)
 
 	gSeparationsFilter = new LowPassFilter(50);
 
-#ifdef BOX_MARKER
-
-  PxShape* shape = gPhysics->createShape(PxBoxGeometry(0.1f, 0.1f, 0.1f), *gMaterial);
-  shape->setSimulationFilterData(PxFilterData(0,0,31,0));
-  PxTransform foo(PxVec3(0.f,0.8f,0.f), PxQuat(1.f));
-  PxRigidStatic* box = gPhysics->createRigidStatic(foo);
-  box->attachShape(*shape);
-  box->setName("box");
-  gScene->addActor(*box);
-
-  ros::Publisher pub = nh.advertise<visualization_msgs::Marker>("/sim/box_marker", 10, true);
-  
-  pub.publish(sim::SimBoxMarker(*box, 0.2f, fixed_frame.c_str()));
-
-#endif
+  gTimeStepMsec = new std::queue<float>();
 
   dynamic_reconfigure::Server<sim::SimControlConfig> server;
   dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;

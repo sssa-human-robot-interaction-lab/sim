@@ -75,7 +75,6 @@ static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gAccel = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
-static std::map<std::string, PxShape*>* gShape = NULL;
 
 static std::deque<PxRigidDynamic*>* gThrows = NULL;
 static std::deque<PxTransform>* gThrowsTransforms = NULL;
@@ -83,6 +82,8 @@ static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
 static std::deque<PxVec3>* gThrowsContacts = NULL;
 static std::queue<PxTransform>* gThrowsAdd = NULL;
 static PxTransform* gThrowPose = NULL;
+
+static std::queue<float>* gTimeStepMsec = NULL;
 
 static bool gRunning = true;
 static bool gUpdateDrives = false;
@@ -144,7 +145,8 @@ static LowPassFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
-	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, PX_MAX_F32);
+	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, 1.f);
+	dynamic->setMass(0.f);
 	dynamic->setAngularDamping(0.5f);
 	dynamic->setLinearVelocity(velocity);
 	gScene->addActor(*dynamic);
@@ -184,7 +186,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation <= 0) gSeparation = 0.001f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 0.001f;					
 					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
@@ -282,7 +284,6 @@ void initPhysics(bool /*interactive*/)
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
-  gShape = new std::map<std::string, PxShape*>();
   gMapId = new std::map<std::string, uint8_t>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
@@ -293,7 +294,7 @@ void initPhysics(bool /*interactive*/)
 	gThrowsContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
-  
+
 }
 
 void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float sigmaz = 0.01f)
@@ -344,6 +345,8 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
 {
+
+	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
   PxU32 nRows;
   PxU32 nCols;
@@ -453,6 +456,12 @@ void stepPhysics(bool /*interactive*/)
 	}
 
 	if(gThrowsContacts->size())gThrowsContacts->pop_front();
+
+	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+
+	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
+	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+
   usleep(1000);
 }
 
