@@ -75,7 +75,6 @@ static std::map<std::string, float>* gSpeed = NULL;
 static std::map<std::string, float>* gAccel = NULL;
 static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
 static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
-static std::map<std::string, PxShape*>* gShape = NULL;
 
 static std::deque<PxRigidDynamic*>* gThrows = NULL;
 static std::deque<PxTransform>* gThrowsTransforms = NULL;
@@ -84,14 +83,20 @@ static std::deque<PxVec3>* gThrowsContacts = NULL;
 static std::queue<PxTransform>* gThrowsAdd = NULL;
 static PxTransform* gThrowPose = NULL;
 
+static std::queue<float>* gTimeStepMsec = NULL;
+
 static bool gRunning = true;
 static bool gUpdateDrives = false;
+
+static std::string gRoot;
+static PxTransform* gFixedFrameTransform = NULL;
 
 enum SimInv
 {
 	eSVF,
 	eDAMPED,
-	eEXP
+	eEXP,
+	eTAN
 };
 
 struct SimCoefficients
@@ -102,10 +107,11 @@ struct SimCoefficients
 	PxReal dt = 0.01f;
 	PxReal scale = 0.f;
 	PxReal stiff = 0.f;
-	PxReal damp = 0.f;
+	PxReal damp = 10.f;
 	PxReal prec = 1.f;
-	SimInv pinv = SimInv::eDAMPED;
+	SimInv pinv = SimInv::eTAN;
 	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
+	PxReal hw_gain = 10.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -143,7 +149,8 @@ static LowPassFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
-	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, PX_MAX_F32);
+	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, 1.f);
+	dynamic->setMass(0.f);
 	dynamic->setAngularDamping(0.5f);
 	dynamic->setLinearVelocity(velocity);
 	gScene->addActor(*dynamic);
@@ -183,7 +190,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation <= 0) gSeparation = 0.001f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 0.001f;					
 					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
@@ -199,7 +206,7 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (filterData0.word2 == filterData1.word2)
+	if (filterData0.word2 == filterData1.word2 && filterData0.word3 == filterData1.word3)
 		return PxFilterFlag::eKILL;
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
@@ -249,6 +256,7 @@ void initPhysics(bool /*interactive*/)
 
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
 	PxU32 numCores = PxThread::getNbPhysicalCores();
 	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
@@ -281,7 +289,6 @@ void initPhysics(bool /*interactive*/)
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gLinkMap = new std::map<std::string, PxArticulationLink*>();
-  gShape = new std::map<std::string, PxShape*>();
   gMapId = new std::map<std::string, uint8_t>();
   gAngles = new std::map<std::string, float>();
   gSpeed = new std::map<std::string, float>();
@@ -292,7 +299,9 @@ void initPhysics(bool /*interactive*/)
 	gThrowsContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
-  
+
+	gFixedFrameTransform = new PxTransform(PxIdentity);
+
 }
 
 void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float sigmaz = 0.01f)
@@ -326,8 +335,10 @@ void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float
 				sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
 				break;
 			case SimInv::eEXP:
-				sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
+				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
 				break;
+			case SimInv::eTAN:
+				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
 		}
 	}
 
@@ -341,6 +352,11 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
 {
+
+	gScene->lockWrite();
+	gScene->lockRead();
+
+	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
   PxU32 nRows;
   PxU32 nCols;
@@ -450,6 +466,15 @@ void stepPhysics(bool /*interactive*/)
 	}
 
 	if(gThrowsContacts->size())gThrowsContacts->pop_front();
+
+	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+
+	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
+	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+
+	gScene->unlockRead();
+	gScene->unlockWrite();
+
   usleep(1000);
 }
 

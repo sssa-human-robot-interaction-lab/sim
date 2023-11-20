@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="bookcase">
+
+  <link name="robot_base">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.25 0.25 0.5"/>
+      </geometry>
+      <material name="robot_base">
+        <color rgba="${231/255} ${227/255} ${215/255} 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.25 0.25 0.5"/>
+      </geometry>
+      <material name="robot_base"/>
+    </collision>
+  </link>
+
+  <link name="ground">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="2 2 0.01"/>
+      </geometry>
+      <material name="ground">
+        <color rgba="${231/255} ${227/255} ${215/255} 0.3"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="2 2 0.01"/>
+      </geometry>
+      <material name="ground"/>
+    </collision>
+  </link>
+
+  <link name="bookcase_vertical">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://sim/meshes/bookcase_2_x_4.stl"/>
+      </geometry>
+      <material name="bookcase">
+        <color rgba="${247/255} ${225/255} ${159/255} 0.7"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://sim/meshes/bookcase_2_x_4.stl"/>
+      </geometry>
+      <material name="bookcase"/>
+    </collision>
+  </link>
+
+  <joint name="world_to_ground" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="ground"/>
+  </joint>
+
+  <joint name="world_to_robot_base" type="fixed">
+    <origin xyz="0 0 0.25" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="robot_base"/>
+  </joint>
+
+  <joint name="world_to_bookcase" type="fixed">
+    <origin xyz="${-0.77/2} ${-0.39/2+1.0} ${1.47/2}" rpy="${pi/2} ${pi/2} 0"/>
+    <parent link="world"/>
+    <child link="bookcase_vertical"/>
+  </joint>
+
+</robot>

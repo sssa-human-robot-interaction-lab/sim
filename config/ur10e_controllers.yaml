@@ -1,0 +1,29 @@
+hardware_control_loop:
+   loop_hz: &loop_hz 500
+
+ur_hardware_interface:
+   joints: &robot_joints
+     - shoulder_pan_joint
+     - shoulder_lift_joint
+     - elbow_joint
+     - wrist_1_joint
+     - wrist_2_joint
+     - wrist_3_joint
+
+joint_state_controller:
+   type:         joint_state_controller/JointStateController
+   publish_rate: *loop_hz
+
+force_torque_sensor_controller:
+   type:         force_torque_sensor_controller/ForceTorqueSensorController
+   publish_rate: *loop_hz
+
+sim_hw_position_controller:
+   type: position_controllers/SimHwController
+   fixed_frame: base_link
+   end_effector: tool0
+
+sim_hw_velocity_controller:
+   type: velocity_controllers/SimHwController
+   fixed_frame: base_link
+   end_effector: tool0
