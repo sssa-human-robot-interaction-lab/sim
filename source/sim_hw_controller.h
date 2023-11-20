@@ -6,6 +6,8 @@
 
 #include <thread>
 
+#include "SimInit.hpp"
+
 namespace sim_hw_controller
 {
 
@@ -29,13 +31,18 @@ namespace sim_hw_controller
 
       virtual void reset();
 
+      virtual void sync_();
+
       virtual void sync();
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
-
-      ros::Subscriber m_target_pose;
-
+      
       std::thread m_sim_thread;
+
+      sim::SimROSDynamicReconfigure* m_reconfigure;
+      sim::SimROSSubscribers* m_sub;
+      sim::SimROSPublishers* m_pub;
+      sim::SimROSTimers* m_timers;
 
   };
 

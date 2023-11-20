@@ -156,17 +156,17 @@ void make6DofMarker( bool fixed, unsigned int interaction_mode, const tf::Transf
 int main(int argc, char** argv)
 {
   ros::init(argc, argv, "sim_control_node");
-  ros::NodeHandle n;
+  ros::NodeHandle n("~");
 
   std::string fixed_frame;
   n.getParam(ros::names::resolve("fixed_frame"), fixed_frame);
 
   std::string end_effector;
-  n.getParam(ros::names::resolve("ee_link"), end_effector);
+  n.getParam(ros::names::resolve("end_effector"), end_effector);
 
   pub.reset(new ros::Publisher(n.advertise<geometry_msgs::Pose>(ros::names::resolve("target_pose"), 1)));
 
-  server.reset( new interactive_markers::InteractiveMarkerServer("sim_control","",false) );
+  server.reset( new interactive_markers::InteractiveMarkerServer(ros::names::resolve("sim_control"),"",false) );
 
   ros::Duration(0.1).sleep();
 

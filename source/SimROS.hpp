@@ -17,36 +17,27 @@
 
 namespace sim
 {
+  struct SimROSPublishers
+  {
+    SimROSPublishers(ros::NodeHandle& nh)
+    {
+      joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
+      pose = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("pose", 1);
+      simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
+      throw_markers = nh.advertise<visualization_msgs::MarkerArray>("throw_markers", 10, true);
+    }
+    ros::Publisher joint_states;
+    ros::Publisher pose;
+    ros::Publisher simulation_data;
+    ros::Publisher throw_markers;
+  };
+
   void SimROSOk()
   {
     ros::Rate r(100);
     while(ros::ok())
       r.sleep();
     gRunning = false;
-  }
-
-  visualization_msgs::Marker SimBoxMarker(PxRigidStatic &box, float size, const char* target_frame)
-  {
-    visualization_msgs::Marker marker;
-    marker.header.frame_id = target_frame;
-    marker.header.stamp = ros::Time::now();
-    marker.ns = "box";
-    marker.id = 0;
-    marker.type = visualization_msgs::Marker::CUBE;
-    marker.action = visualization_msgs::Marker::ADD;
-    marker.pose.position.x = box.getGlobalPose().p.x;
-    marker.pose.position.y = box.getGlobalPose().p.y;
-    marker.pose.position.z = box.getGlobalPose().p.z;
-    marker.pose.orientation.x = box.getGlobalPose().q.x;
-    marker.pose.orientation.y = box.getGlobalPose().q.y;
-    marker.pose.orientation.z = box.getGlobalPose().q.z;
-    marker.pose.orientation.w = box.getGlobalPose().q.w;
-    marker.scale.x = size;
-    marker.scale.y = size;
-    marker.scale.z = size;
-    marker.color.a = 1.f;
-    marker.color.r = 1.f;
-    return marker;
   }
 
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
@@ -74,7 +65,7 @@ namespace sim
     {
       PxTransform pose = throws.front();
       visualization_msgs::Marker marker;
-      marker.header.frame_id = "world";
+      marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
       marker.type = visualization_msgs::Marker::SPHERE;
@@ -99,7 +90,7 @@ namespace sim
     {
       PxVec3 contact = gThrowsContacts->front();
       visualization_msgs::Marker marker;
-      marker.header.frame_id = "world";
+      marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
       marker.type = visualization_msgs::Marker::SPHERE;
@@ -121,8 +112,6 @@ namespace sim
     pub.publish(markers);
   }
 
-
-
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
     gCoefficients->gain = config.gain;
@@ -135,6 +124,7 @@ namespace sim
     gCoefficients->prec = config.prec;
     gCoefficients->pinv = SimInv(config.pinv);
     gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
+    gCoefficients->hw_gain = config.hw_gain;
 
     gUpdateDrives = true;
   }
@@ -148,10 +138,7 @@ namespace sim
     gTargetPose->q.y = msg->orientation.y;
     gTargetPose->q.z = msg->orientation.z;
     gTargetPose->q.w = msg->orientation.w;
-    // if(SimQuaternionDistance(gPose->q,gTargetPose->q) > SimQuaternionDistance(gPose->q,-gTargetPose->q))
-    // {
-    //   gTargetPose->q *= -1.f;
-    // }
+    *gTargetPose = (*gFixedFrameTransform)*(*gTargetPose);
   }
 
   void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
@@ -164,7 +151,7 @@ namespace sim
     gWrench->torque.z = msg->torque.z;
   }
 
-  void SimROSTimerCallback(const ros::TimerEvent& event, ros::Publisher& jpub, ros::Publisher& epub, ros::Publisher& mpub)
+  void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
@@ -174,7 +161,7 @@ namespace sim
       joint_state.position.push_back(it->second);
       joint_state.velocity.push_back(gSpeed->at(it->first));
     }
-    jpub.publish(joint_state);
+    pub->joint_states.publish(joint_state);
 
     cartesian_control_msgs::CartesianTrajectoryPoint point;
     point.pose.position.x = gPose->p.x;
@@ -192,20 +179,54 @@ namespace sim
     point.twist.angular.y = gTwist->angular.y;
     point.twist.angular.z = gTwist->angular.z;
 
-    epub.publish(point);
+    pub->pose.publish(point);
 
-    std_msgs::Float64MultiArray material;
-    material.data.resize(5);
+    std_msgs::Float64MultiArray simulation_data;
+    simulation_data.data.resize(5);
     if(gTimeStepMsec->size() > 0)
-      material.data[0] = gTimeStepMsec->back();
-    material.data[1] = gSeparationInv;
-    material.data[2] = gSeparationsFilter->get();
-    material.data[3] = -gMaterial->getRestitution();
-    material.data[4] = gMaterial->getDamping();
+      simulation_data.data[0] = gTimeStepMsec->back();
+    simulation_data.data[1] = gSeparationInv;
+    simulation_data.data[2] = gSeparationsFilter->get();
+    simulation_data.data[3] = -gMaterial->getRestitution();
+    simulation_data.data[4] = gMaterial->getDamping();
 
-    mpub.publish(material);
+    pub->simulation_data.publish(simulation_data);
     
   }
+
+  struct SimROSDynamicReconfigure
+  {
+    SimROSDynamicReconfigure(ros::NodeHandle& nh)
+    {
+      dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;
+      f = boost::bind(&sim::SimROSConfigCallback, _1, _2);
+      server.setCallback(f);
+    }
+    dynamic_reconfigure::Server<sim::SimControlConfig> server;
+  };
+  struct SimROSSubscribers
+  {
+    SimROSSubscribers(ros::NodeHandle& nh)
+    {
+      pose = nh.subscribe<geometry_msgs::Pose>("target_pose", 1, sim::SimROSPoseCallback);
+      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
+      throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
+    }
+    ros::Subscriber pose;
+    ros::Subscriber wrench;
+    ros::Subscriber throws;
+  };
+
+  struct SimROSTimers
+  {
+    SimROSTimers(ros::NodeHandle& nh, const SimROSPublishers* pub)
+    {
+      update = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, pub));
+      throws = nh.createTimer(ros::Duration(0.03), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
+    }
+    ros::Timer update;
+    ros::Timer throws;
+  };
 
 } // namespace sim
 

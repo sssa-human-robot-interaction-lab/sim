@@ -1,8 +1,6 @@
 #ifndef SIM_HW_CONTROLLER_HPP
 #define SIM_HW_CONTROLLER_HPP
 
-#include "SimInit.hpp"
-
 #include "sim_hw_controller.h"
 
 namespace sim_hw_controller
@@ -34,6 +32,17 @@ namespace sim_hw_controller
   }
 
   template <class HardwareInterface>
+  void SimHwController<HardwareInterface>::sync_()
+  {
+    ros::Rate rate(10);
+    while(ros::ok())
+    {
+      sync();
+      rate.sleep();
+    }
+  }
+
+  template <class HardwareInterface>
   void SimHwController<HardwareInterface>::sync()
   {
     gScene->lockWrite();
@@ -57,7 +66,10 @@ namespace sim_hw_controller
       m_joint_handles[it->second] = hw->getHandle(it->first);
     }
 
-    m_target_pose = nh.subscribe<geometry_msgs::Pose>("target_pose", 1, sim::SimROSPoseCallback);
+    m_reconfigure = new sim::SimROSDynamicReconfigure(nh);
+    m_sub = new sim::SimROSSubscribers(nh);
+    m_pub = new sim::SimROSPublishers(nh);
+    m_timers = new sim::SimROSTimers(nh, m_pub);
     
     m_sim_thread = std::thread(snippetMain, 0, nullptr);
     m_sim_thread.detach();
@@ -77,6 +89,11 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::stopping(const ros::Time& time)
   {
+    if(!ros::ok()) 
+    {
+      gRunning = false;
+      m_sim_thread.join();
+    }
   }
 
   template <>
@@ -93,7 +110,7 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gAngles->at(it->first));
+      m_joint_handles[it->second].setCommand(gAngles->at(it->first) + gCoefficients->hw_gain*gCoefficients->dt*(gSpeed->at(it->first) - m_joint_handles[it->second].getVelocity()));
     }
   }
 
@@ -102,7 +119,7 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gSpeed->at(it->first));
+      m_joint_handles[it->second].setCommand(gCoefficients->hw_gain*(gAngles->at(it->first) - m_joint_handles[it->second].getPosition()) + gSpeed->at(it->first));
     }
   }
 
