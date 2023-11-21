@@ -189,7 +189,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation < 0) gSeparation = 0.001f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
 					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
