@@ -111,7 +111,6 @@ struct SimCoefficients
 	PxReal prec = 1.f;
 	SimInv pinv = SimInv::eTAN;
 	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
-	PxReal hw_gain = 10.f;
 };
 
 static SimCoefficients* gCoefficients = NULL;

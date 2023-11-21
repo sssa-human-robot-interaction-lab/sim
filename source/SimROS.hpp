@@ -124,7 +124,6 @@ namespace sim
     gCoefficients->prec = config.prec;
     gCoefficients->pinv = SimInv(config.pinv);
     gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
-    gCoefficients->hw_gain = config.hw_gain;
 
     gUpdateDrives = true;
   }

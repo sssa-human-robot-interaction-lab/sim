@@ -94,7 +94,7 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gAngles->at(it->first) + gCoefficients->hw_gain*gCoefficients->dt*(gSpeed->at(it->first) - m_joint_handles[it->second].getVelocity()));
+      m_joint_handles[it->second].setCommand(gAngles->at(it->first));
     }
   }
 
@@ -103,7 +103,7 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gCoefficients->hw_gain*(gAngles->at(it->first) - m_joint_handles[it->second].getPosition()) + gSpeed->at(it->first));
+      m_joint_handles[it->second].setCommand(gSpeed->at(it->first));
     }
   }
 

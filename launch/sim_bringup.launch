@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <launch>
 
+    <arg name="interactive" default="true" doc="Spawn interactive 6D marker"/>
+    
     <group ns="sim">
-
-        <arg name="interactive" default="true" doc="Spawn interactive 6D marker"/>
 
         <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
 
