@@ -32,6 +32,12 @@ namespace sim_hw_controller
   }
 
   template <class HardwareInterface>
+  void SimHwController<HardwareInterface>::sync(const ros::TimerEvent& event)
+  {
+    sync();
+  }
+
+  template <class HardwareInterface>
   void SimHwController<HardwareInterface>::sync()
   {
     gScene->lockWrite();
@@ -59,6 +65,15 @@ namespace sim_hw_controller
     m_sub = new sim::SimROSSubscribers(nh);
     m_pub = new sim::SimROSPublishers(nh);
     m_timers = new sim::SimROSTimers(nh, m_pub);
+
+    float m_sync_rate;
+    if(!nh.getParam("sync_rate", m_sync_rate))
+    {
+      ROS_ERROR_STREAM("Failed to retrieve sync_rate");
+      return false;
+    }
+
+    m_sync_timer = nh.createTimer(ros::Duration(1.f/m_sync_rate), &SimHwController<HardwareInterface>::sync, this);
     
     m_sim_thread = std::thread(snippetMain, 0, nullptr);
     m_sim_thread.detach();

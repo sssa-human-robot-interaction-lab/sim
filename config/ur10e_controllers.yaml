@@ -22,8 +22,10 @@ sim_hw_position_controller:
    type: position_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
+   sync_rate: &sync_rate 50
 
 sim_hw_velocity_controller:
    type: velocity_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
+   sync_rate: *sync_rate

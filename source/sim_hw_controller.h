@@ -32,6 +32,7 @@ namespace sim_hw_controller
       virtual void reset();
 
       virtual void sync();
+      virtual void sync(const ros::TimerEvent& event);
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
       
@@ -41,6 +42,8 @@ namespace sim_hw_controller
       sim::SimROSSubscribers* m_sub;
       sim::SimROSPublishers* m_pub;
       sim::SimROSTimers* m_timers;
+
+      ros::Timer m_sync_timer;
 
   };
 
