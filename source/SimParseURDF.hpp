@@ -183,7 +183,7 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxConvexMesh>(geom, link, link_map);
+        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map);
       }
       else if (geom->type == urdf::Geometry::BOX)
       {
