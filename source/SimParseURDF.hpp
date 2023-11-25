@@ -1,15 +1,7 @@
 #ifndef SIM_PARSE_URDF_HPP
 #define SIM_PARSE_URDF_HPP
 
-#include <kdl/tree.hpp>
-#include <kdl_parser/kdl_parser.hpp>
-#include <urdf/model.h>
-#include <urdf_model/joint.h>
-#include <ros/package.h>
-
-#include <PxPhysicsAPI.h>
-
-#include "SimParseVTK.hpp"
+#include "SimMesh.hpp"
 #include "SimParseSRDF.hpp"
 
 namespace sim 
@@ -37,55 +29,7 @@ namespace sim
     return links;
 
   }
-  
-  PxTriangleMesh* SimParseMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link)
-  {
-    urdf::Mesh* mesh = static_cast<urdf::Mesh*>(geom.get());
-    std::string filename = mesh->filename;
-    filename.erase(0, strlen("package://"));
-    size_t pos = filename.find("/");
-    std::string package = filename.substr(0, pos);
-    filename.erase(0, pos);
-    std::string package_path = ros::package::getPath(package);
-    filename = package_path + filename;
-
-    sim::SimSTL stl = sim::SimGetSTLData(filename.c_str());
-
-    PxTransform collision = PxTransform(
-      PxVec3(link->collision->origin.position.x,
-      link->collision->origin.position.y,
-      link->collision->origin.position.z),
-      PxQuat(link->collision->origin.rotation.x,
-      link->collision->origin.rotation.y,
-      link->collision->origin.rotation.z,
-      link->collision->origin.rotation.w)
-    );
-
-    physx::PxVec3* verts = reinterpret_cast<physx::PxVec3*>(&stl.vertices[0][0]);
-    for (unsigned int i = 0; i < stl.num_vertices; i++)
-    {
-      verts[i] = collision.transform(verts[i]);
-    }
-
-    PxTriangleMeshDesc meshDesc;
-    meshDesc.points.count = (int)stl.num_vertices;
-    meshDesc.points.stride = sizeof(PxVec3);
-    meshDesc.points.data = reinterpret_cast<const physx::PxVec3*>(&verts[0][0]);
-    meshDesc.triangles.count = (int)stl.num_triangles;
-    meshDesc.triangles.stride = 3*sizeof(int);
-    meshDesc.triangles.data = &stl.triangles[0][0];
-
-    PxSDFDesc sdfDesc;
-    sdfDesc.spacing = 0.004f;
-    sdfDesc.subgridSize = 6U;
-    sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
-    sdfDesc.numThreadsForSdfConstruction = 16;
-
-    meshDesc.sdfDesc = &sdfDesc;
-
-    return PxCreateTriangleMesh(gCooking->getParams(), meshDesc,gPhysics->getPhysicsInsertionCallback());
-  }
-
+ 
   void SimInsertChainLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, bool fixed_frame = false)
   {
     if(link->collision != nullptr)
@@ -93,10 +37,9 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxTriangleMesh* pxmesh = SimParseMesh(geom, link);
-        PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map); 
         shape->setContactOffset(0.2f);
-        shape->setRestOffset(0.002f);  
+        shape->setRestOffset(0.002f); 
         if(sMask.find(link->name) == sMask.end())
         {
           sMask[link->name] = PX_MAX_U8;
@@ -240,8 +183,7 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxTriangleMesh* pxmesh = SimParseMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxConvexMesh>(geom, link, link_map);
       }
       else if (geom->type == urdf::Geometry::BOX)
       {
