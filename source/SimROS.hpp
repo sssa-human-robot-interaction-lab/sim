@@ -119,13 +119,8 @@ namespace sim
     gCoefficients->rest = config.rest;
     gCoefficients->dt = config.dt;
     gCoefficients->scale = config.scale;
-    gCoefficients->stiff = config.stiff;
-    gCoefficients->damp = config.damp;
     gCoefficients->prec = config.prec;
     gCoefficients->pinv = SimInv(config.pinv);
-    gCoefficients->drive = PxArticulationDriveType::Enum(config.drive);
-
-    gUpdateDrives = true;
   }
 
   void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)

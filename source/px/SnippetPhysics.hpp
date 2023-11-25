@@ -86,7 +86,6 @@ static PxTransform* gThrowPose = NULL;
 static std::queue<float>* gTimeStepMsec = NULL;
 
 static bool gRunning = true;
-static bool gUpdateDrives = false;
 
 static std::string gRoot;
 static PxTransform* gFixedFrameTransform = NULL;
@@ -106,11 +105,8 @@ struct SimCoefficients
 	PxReal rest = 10.f;
 	PxReal dt = 0.01f;
 	PxReal scale = 0.f;
-	PxReal stiff = 0.f;
-	PxReal damp = 10.f;
 	PxReal prec = 1.f;
 	SimInv pinv = SimInv::eTAN;
-	PxArticulationDriveType::Enum drive = PxArticulationDriveType::eFORCE;
 };
 
 static SimCoefficients* gCoefficients = NULL;
@@ -148,10 +144,12 @@ static LowPassFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
-	PxRigidDynamic* dynamic = PxCreateDynamic(*gPhysics, t, geometry, *gMaterial, 1.f);
+	PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(t);
 	dynamic->setMass(0.f);
 	dynamic->setAngularDamping(0.5f);
 	dynamic->setLinearVelocity(velocity);
+	PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
+	shape->setContactOffset(0.2f);
 	gScene->addActor(*dynamic);
 	gThrows->push_back(dynamic);
 	gThrowsTransforms->push_back(t);
@@ -397,41 +395,32 @@ void stepPhysics(bool /*interactive*/)
 
 	Eigen::VectorXf qvec = jacinv*e;
 
-  for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
-  {
-		gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-    gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-		gMap->at(it->first)->setDriveVelocity(PxArticulationAxis::eSWING2, qvec(gMapId->at(it->first)));
-  }
+  gSeparation = PX_MAX_F32;
+
+	for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+	{
+		gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, qvec(gMapId->at(it->first)));
+	}
+	gArticulation->updateKinematic(PxArticulationKinematicFlag::eVELOCITY);
 
 	gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
 	gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
+	gScene->simulate(gCoefficients->dt);
+	gScene->fetchResults(true);
+
+  for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
+  {
+		gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+    gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+  }
   *gPose = gLink->getGlobalPose();
   gTwist->angular = gLink->getAngularVelocity();
   gTwist->linear = gLink->getLinearVelocity();
-
-  if(gUpdateDrives)
-  {
-		gUpdateDrives = false;
-		for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
-		{
-			PxArticulationDrive drive = gMap->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2);
-			gMap->at(it->first)->setDrive(PxArticulationAxis::eSWING2, gCoefficients->stiff, gCoefficients->damp, drive.maxForce, gCoefficients->drive);
-  	}
-	}
-
-  gSeparation = PX_MAX_F32;
-
-  gScene->simulate(gCoefficients->dt);
-  gScene->fetchResults(true);
-
-	gSeparationInv = 1.f/gSeparation;
-
-	gSeparationsFilter->filter(gSeparationInv);
-
   gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
 
+	gSeparationInv = 1.f/gSeparation;
+	gSeparationsFilter->filter(gSeparationInv);
   gMaterial->setRestitution(-gCoefficients->rest*gSeparationsFilter->get());
   gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get());
 
