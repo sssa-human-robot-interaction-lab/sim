@@ -5,9 +5,11 @@
     
     <group ns="sim">
 
+        <!-- <env name="GMON_OUT_PREFIX" value="sim" /> -->
+
         <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
 
-        <node if="$(arg interactive)" name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
+        <node if="$(arg interactive)" name="sim_control" type="sim_control_node" pkg="sim" output="screen"/>
 
     </group>
     

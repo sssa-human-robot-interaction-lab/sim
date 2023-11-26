@@ -92,6 +92,7 @@ namespace sim
           PxVec3 dr;
           Eigen::VectorXf e;
           Eigen::VectorXf qvec;
+          Eigen::JacobiSVD<Eigen::MatrixXf> svd;
      };
 
 } // namespace sim

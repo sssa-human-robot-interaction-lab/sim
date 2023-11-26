@@ -33,82 +33,20 @@
 #include <ctype.h>
 #include <unistd.h>
 #include <time.h>
-#include <map>
-#include <deque>
-#include <queue>
-#include <vector>
 #include <iostream>
 
 #include <Eigen/Eigenvalues>
 
 #include <PxPhysicsAPI.h>
 
-#include "../SimMath.hpp"
-
-#define LO -0.1f
-#define HI 0.1f
+#include "../SimPhysics.hpp"
 
 using namespace physx;
 using namespace sim;
 
-static PxDefaultAllocator		gAllocator;
-static PxDefaultErrorCallback	gErrorCallback;
-static PxFoundation*			gFoundation		= NULL;
-static PxPhysics*				gPhysics		= NULL;
-static PxCooking*				gCooking		= NULL;
-static PxCudaContextManager*	gCudaContextManager = NULL;
-static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
-static PxScene*					gScene			= NULL;
-static PxMaterial*				gMaterial		= NULL;
-static PxPvd*					gPvd			= NULL;
-static PxArticulationReducedCoordinate*			gArticulation	= NULL;
-static PxArticulationJointReducedCoordinate* gJoint = NULL;
-static PxArticulationLink* gLink = NULL;
-static PxTransform* gTargetPose = NULL;
-static PxTransform* gPose = NULL;
-static PxSpatialVelocity* gTwist = NULL;
-static PxArticulationCache* gCache = NULL;
-static PxSpatialForce* gWrench = NULL;
-static PxReal gSeparation = PX_MAX_F32;
-static PxReal gSeparationInv = 0.0;
-
-static std::map<std::string, uint8_t>* gMapId = NULL;
-static std::map<std::string, float>* gAngles = NULL;
-static std::map<std::string, float>* gSpeed = NULL;
-static std::map<std::string, float>* gAccel = NULL;
-static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
-static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
-
-static std::deque<PxRigidDynamic*>* gThrows = NULL;
-static std::deque<PxTransform>* gThrowsTransforms = NULL;
-static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
-static std::deque<PxVec3>* gThrowsContacts = NULL;
-static std::queue<PxTransform>* gThrowsAdd = NULL;
-static PxTransform* gThrowPose = NULL;
-
-static std::queue<float>* gTimeStepMsec = NULL;
-
-static bool gRunning = true;
-
-static std::string gRoot;
-static PxTransform* gFixedFrameTransform = NULL;
-
-static SimOperationalSpace* gOperationalSpace = NULL;
-static SimCoefficients* gCoefficients = NULL;
-static SimMovingAverageFilter* gSeparationsFilter = NULL;
-
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
-	PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(t);
-	dynamic->setMass(0.f);
-	dynamic->setAngularDamping(0.5f);
-	dynamic->setLinearVelocity(velocity);
-	PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
-	shape->setContactOffset(0.2f);
-	gScene->addActor(*dynamic);
-	gThrows->push_back(dynamic);
-	gThrowsTransforms->push_back(t);
-	return dynamic;
+	return SimCreateThrow(t, geometry, velocity);
 }
 
 class PxContactModification : public PxContactModifyCallback
@@ -266,89 +204,15 @@ void stepPhysics(bool /*interactive*/)
 
 	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
-  PxU32 nRows;
-  PxU32 nCols;
+	SimUpdateJacobian();
 
-	gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
-  gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
-  
-  Eigen::MatrixXf J(nRows, nCols);
-  for (PxU32 i = 0; i < 6; ++i)
-  {
-    for (PxU32 j = 0; j < nCols; ++j)
-    {
-      gOperationalSpace->jac(i,j) = gCache->denseJacobian[(nRows - 6 + i)*nCols + j];
-    }
-  }
+	SimUpdateOperationalSpace();
 
-	gOperationalSpace->dp = gTargetPose->p - gLink->getGlobalPose().p;
-  gOperationalSpace->dq = gLink->getGlobalPose().q.getConjugate()*gTargetPose->q;
-	if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
-	gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-  gOperationalSpace->dr = gLink->getGlobalPose().rotate(gOperationalSpace->angle*gOperationalSpace->axis);
+	SimStep();
 
-	SimPseudoInverse(&gCoefficients->pinv, &gOperationalSpace->jac, &gOperationalSpace->jacinv, gCoefficients->lambda);
+  SimFetch();
 
-	gOperationalSpace->update(gCoefficients->gain);
-
-  gSeparation = PX_MAX_F32;
-
-	for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
-	{
-		gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, gOperationalSpace->qvec(gMapId->at(it->first)));
-	}
-	gArticulation->updateKinematic(PxArticulationKinematicFlag::eVELOCITY);
-
-	gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
-	gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
-
-	gScene->simulate(gCoefficients->dt);
-	gScene->fetchResults(true);
-
-  for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
-  {
-		gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-    gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-  }
-  *gPose = gLink->getGlobalPose();
-  gTwist->angular = gLink->getAngularVelocity();
-  gTwist->linear = gLink->getLinearVelocity();
-
-	gSeparationInv = 1.f/gSeparation;
-	gSeparationsFilter->filter(gSeparationInv);
-  gMaterial->setRestitution(-gCoefficients->rest*gSeparationsFilter->get());
-  gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get());
-
-	if(gThrowsAdd->size())
-	{
-		float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-		float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-		createDynamic(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))*1.f);
-		gThrowsAdd->pop();
-	}
-
-	if(gThrowsRemove->size())
-	{
-		gScene->removeActor(*gThrowsRemove->front());
-		gThrowsRemove->front()->release();
-		gThrowsRemove->pop_front();
-	}
-
-	if(gThrows->size())
-	{
-		if(gThrows->front()->getGlobalPose().p.magnitude() > 10.f)
-		{
-			gThrowsRemove->push_back(gThrows->front());
-			gThrows->pop_front();
-			gThrowsTransforms->pop_front();
-		}
-		for(PxU32 i = 0; i < gThrows->size(); ++i)
-		{
-			gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
-		}
-	}
-
-	if(gThrowsContacts->size())gThrowsContacts->pop_front();
+	SimThrows();
 
 	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 

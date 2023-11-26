@@ -194,9 +194,9 @@ set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Specify libraries to link a library or executable target against
-target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES})
+target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES} -pg)
 
-target_compile_options(${PROJECT_NAME}_node PRIVATE -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
+target_compile_options(${PROJECT_NAME}_node PRIVATE -pg -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
 
 add_executable(${PROJECT_NAME}_control_node src/sim_control.cpp)
 

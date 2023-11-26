@@ -44,16 +44,16 @@ namespace sim
             float avg_;
     };
 
-    void SimPseudoInverse(enum SimInv* pinv, Eigen::MatrixXf* A, Eigen::MatrixXf* Ainv, const float lambda, float sigmaz = 0.01f)
+    void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
     {
 
-        Eigen::JacobiSVD<Eigen::MatrixXf> svd(*A, Eigen::ComputeThinU | Eigen::ComputeThinV);
+        op->svd.compute(op->jac, Eigen::ComputeThinU | Eigen::ComputeThinV);
     
-        Eigen::VectorXf sigma = svd.singularValues();
+        Eigen::VectorXf sigma = op->svd.singularValues();
 
         if (lambda == 0.f)
         {
-            *Ainv = svd.matrixV()*sigma.asDiagonal().inverse()*svd.matrixU().transpose();
+            op->jacinv = op->svd.matrixV()*sigma.asDiagonal().inverse()*op->svd.matrixU().transpose();
             return;
         }
 
@@ -82,9 +82,9 @@ namespace sim
             }
         }
 
-        Ainv->setZero();
+        op->jacinv.setZero();
 
-        *Ainv = svd.matrixV()*sigmainv*svd.matrixU().transpose();
+        op->jacinv = op->svd.matrixV()*sigmainv*op->svd.matrixU().transpose();
 
     }
 
