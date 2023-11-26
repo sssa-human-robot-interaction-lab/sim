@@ -43,10 +43,13 @@
 
 #include <PxPhysicsAPI.h>
 
+#include "../SimMath.hpp"
+
 #define LO -0.1f
 #define HI 0.1f
 
 using namespace physx;
+using namespace sim;
 
 static PxDefaultAllocator		gAllocator;
 static PxDefaultErrorCallback	gErrorCallback;
@@ -90,57 +93,9 @@ static bool gRunning = true;
 static std::string gRoot;
 static PxTransform* gFixedFrameTransform = NULL;
 
-enum SimInv
-{
-	eSVF,
-	eDAMPED,
-	eEXP,
-	eTAN
-};
-
-struct SimCoefficients
-{
-	PxReal gain = 1.f;
-	PxReal lambda = 30.f;
-	PxReal rest = 10.f;
-	PxReal dt = 0.01f;
-	PxReal scale = 0.f;
-	PxReal prec = 1.f;
-	SimInv pinv = SimInv::eTAN;
-};
-
+static SimOperationalSpace* gOperationalSpace = NULL;
 static SimCoefficients* gCoefficients = NULL;
-
-class LowPassFilter {
-public:
-    LowPassFilter(int numSamples) {
-        numSamples_ = numSamples;
-        samples_.resize(numSamples_);
-        sum_ = 0.0;
-				avg_ = 0.0;
-    }
-
-    void filter(double input) {
-        sum_ -= samples_[currentIndex_];
-        samples_[currentIndex_] = input;
-        sum_ += input;
-        currentIndex_ = (currentIndex_ + 1) % numSamples_;
-				avg_ = sum_ / numSamples_;
-    }
-
-		double get() {
-			return avg_;
-		}
-
-private:
-    int numSamples_;
-    std::vector<double> samples_;
-    int currentIndex_ = 0;
-    double sum_;
-		double avg_;
-};
-
-static LowPassFilter* gSeparationsFilter = NULL;
+static SimMovingAverageFilter* gSeparationsFilter = NULL;
 
 static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
 {
@@ -301,50 +256,6 @@ void initPhysics(bool /*interactive*/)
 
 }
 
-void pseudoInverse(Eigen::MatrixXf A, Eigen::MatrixXf* Ainv, float lambda, float sigmaz = 0.01f)
-{
-
-	Eigen::JacobiSVD<Eigen::MatrixXf> svd(A, Eigen::ComputeThinU | Eigen::ComputeThinV);
-  
-	Eigen::VectorXf sigma = svd.singularValues();
-
-	if (lambda == 0.f)
-	{
-		*Ainv = svd.matrixV()*sigma.asDiagonal().inverse()*svd.matrixU().transpose();
-		return;
-	}
-
-	float lambdasq = lambda*lambda;	
-	float sigmasq, sigmac;
-	Eigen::MatrixXf sigmainv(6,6);
-	sigmainv.setZero();
-
-	for (PxU32 i = 0; i < 6; ++i)
-	{
-		sigmasq = sigma(i)*sigma(i);
-		sigmac = sigmasq*sigma(i);
-		switch (gCoefficients->pinv)
-		{
-			case SimInv::eDAMPED:
-				sigmainv(i,i) = sigma(i)/(sigmasq + lambdasq);
-				break;
-			case SimInv::eSVF:
-				sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
-				break;
-			case SimInv::eEXP:
-				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
-				break;
-			case SimInv::eTAN:
-				if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
-		}
-	}
-
-	Ainv->setZero();
-
-	*Ainv = svd.matrixV()*sigmainv*svd.matrixU().transpose();
-
-}
-
 Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics(bool /*interactive*/)
@@ -358,48 +269,33 @@ void stepPhysics(bool /*interactive*/)
   PxU32 nRows;
   PxU32 nCols;
 
-  gArticulation->commonInit();
+	gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
   gArticulation->computeDenseJacobian(*gCache, nRows, nCols);
   
   Eigen::MatrixXf J(nRows, nCols);
-  for (PxU32 i = 0; i < nRows; ++i)
+  for (PxU32 i = 0; i < 6; ++i)
   {
     for (PxU32 j = 0; j < nCols; ++j)
     {
-      J(i,j) = gCache->denseJacobian[i*nCols + j];
+      gOperationalSpace->jac(i,j) = gCache->denseJacobian[(nRows - 6 + i)*nCols + j];
     }
   }
 
-  Eigen::MatrixXf jac = J.block(nRows-6, 0, 6, nCols);
+	gOperationalSpace->dp = gTargetPose->p - gLink->getGlobalPose().p;
+  gOperationalSpace->dq = gLink->getGlobalPose().q.getConjugate()*gTargetPose->q;
+	if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
+	gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
+  gOperationalSpace->dr = gLink->getGlobalPose().rotate(gOperationalSpace->angle*gOperationalSpace->axis);
 
-	PxVec3 p =gTargetPose->p - gLink->getGlobalPose().p;
-  PxQuat dq = gLink->getGlobalPose().q.getConjugate()*gTargetPose->q;
-	if(dq.w < 0) dq*=-1.f;
-	PxVec3 a; PxReal angle;
-	dq.toRadiansAndUnitAxis(angle, a);
-  PxVec3 r = gLink->getGlobalPose().rotate(angle*a);
+	SimPseudoInverse(&gCoefficients->pinv, &gOperationalSpace->jac, &gOperationalSpace->jacinv, gCoefficients->lambda);
 
-	Eigen::VectorXf e(nCols);
-	e(0) = p.x;
-	e(1) = p.y;
-	e(2) = p.z;
-	e(3) = r.x;
-	e(4) = r.y;
-	e(5) = r.z;
-
-	e *= gCoefficients->gain;
-
-	Eigen::MatrixXf jacinv;
-
-	pseudoInverse(jac, &jacinv, gCoefficients->lambda);
-
-	Eigen::VectorXf qvec = jacinv*e;
+	gOperationalSpace->update(gCoefficients->gain);
 
   gSeparation = PX_MAX_F32;
 
 	for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
 	{
-		gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, qvec(gMapId->at(it->first)));
+		gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, gOperationalSpace->qvec(gMapId->at(it->first)));
 	}
 	gArticulation->updateKinematic(PxArticulationKinematicFlag::eVELOCITY);
 
@@ -417,7 +313,6 @@ void stepPhysics(bool /*interactive*/)
   *gPose = gLink->getGlobalPose();
   gTwist->angular = gLink->getAngularVelocity();
   gTwist->linear = gLink->getLinearVelocity();
-  gArticulation->copyInternalStateToCache(*gCache, PxArticulationCacheFlag::ePOSITION);
 
 	gSeparationInv = 1.f/gSeparation;
 	gSeparationsFilter->filter(gSeparationInv);

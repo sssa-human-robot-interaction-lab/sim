@@ -37,7 +37,7 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map); 
+        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
         shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f); 
         if(sMask.find(link->name) == sMask.end())

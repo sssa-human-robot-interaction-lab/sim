@@ -60,6 +60,7 @@ namespace sim
   {
     int i = 0;
     std::deque<PxTransform> throws = *gThrowsTransforms;
+    std::deque<PxVec3> contacts = *gThrowsContacts;
     visualization_msgs::MarkerArray markers;
     while(throws.size())
     {
@@ -86,18 +87,17 @@ namespace sim
       throws.pop_front();
       i++;
     }
-    while(gThrowsContacts->size())
+    while(contacts.size())
     {
-      PxVec3 contact = gThrowsContacts->front();
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = contact.x;
-      marker.pose.position.y = contact.y;
-      marker.pose.position.z = contact.z;
+      marker.pose.position.x = contacts.front().x;
+      marker.pose.position.y = contacts.front().y;
+      marker.pose.position.z = contacts.front().z;
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -106,7 +106,7 @@ namespace sim
       marker.color.r = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      gThrowsContacts->pop_front();
+      contacts.pop_front();
       i++;
     }
     pub.publish(markers);

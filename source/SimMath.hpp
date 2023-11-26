@@ -1,7 +1,7 @@
 #ifndef SIM_MATH_H
 #define SIM_MATH_H
 
-#include "PxPhysicsAPI.h"
+#include "SimData.hpp"
 
 using namespace physx;
 using namespace Eigen;
@@ -9,11 +9,84 @@ using namespace Eigen;
 namespace sim
 {
 
-float SimQuaternionDistance(PxQuat q0, PxQuat q1)
-{
-    PxQuat q = q1*q0.getConjugate();
-    return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
-};
+    float SimQuaternionDistance(PxQuat q0, PxQuat q1)
+    {
+        PxQuat q = q1*q0.getConjugate();
+        return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
+    };
+
+    class SimMovingAverageFilter {
+    public:
+        SimMovingAverageFilter(int numSamples) {
+            numSamples_ = numSamples;
+            samples_.resize(numSamples_);
+            sum_ = 0.0;
+                    avg_ = 0.0;
+        }
+
+        void filter(float input) {
+            sum_ -= samples_[currentIndex_];
+            samples_[currentIndex_] = input;
+            sum_ += input;
+            currentIndex_ = (currentIndex_ + 1) % numSamples_;
+                    avg_ = sum_ / numSamples_;
+        }
+
+            float get() {
+                return avg_;
+            }
+
+    private:
+        int numSamples_;
+        std::vector<float> samples_;
+        int currentIndex_ = 0;
+        float sum_;
+            float avg_;
+    };
+
+    void SimPseudoInverse(enum SimInv* pinv, Eigen::MatrixXf* A, Eigen::MatrixXf* Ainv, const float lambda, float sigmaz = 0.01f)
+    {
+
+        Eigen::JacobiSVD<Eigen::MatrixXf> svd(*A, Eigen::ComputeThinU | Eigen::ComputeThinV);
+    
+        Eigen::VectorXf sigma = svd.singularValues();
+
+        if (lambda == 0.f)
+        {
+            *Ainv = svd.matrixV()*sigma.asDiagonal().inverse()*svd.matrixU().transpose();
+            return;
+        }
+
+        float lambdasq = lambda*lambda;	
+        float sigmasq, sigmac;
+        Eigen::MatrixXf sigmainv(6,6);
+        sigmainv.setZero();
+
+        for (PxU32 i = 0; i < 6; ++i)
+        {
+            sigmasq = sigma(i)*sigma(i);
+            sigmac = sigmasq*sigma(i);
+            switch (*pinv)
+            {
+                case SimInv::eDAMPED:
+                    sigmainv(i,i) = sigma(i)/(sigmasq + lambdasq);
+                    break;
+                case SimInv::eSVF:
+                    sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
+                    break;
+                case SimInv::eEXP:
+                    if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
+                    break;
+                case SimInv::eTAN:
+                    if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
+            }
+        }
+
+        Ainv->setZero();
+
+        *Ainv = svd.matrixV()*sigmainv*svd.matrixU().transpose();
+
+    }
 
 } // namespace sim
 

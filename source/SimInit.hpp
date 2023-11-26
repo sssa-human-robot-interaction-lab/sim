@@ -109,11 +109,12 @@ bool SimInit(ros::NodeHandle nh)
   *gFixedFrameTransform = link_map[fixed_frame]->getGlobalPose();
   *gLinkMap = link_map; 
 
+  gOperationalSpace = new SimOperationalSpace(gArticulation->getDofs());
   gCoefficients = new SimCoefficients();
   gTargetPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
   gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
   gTwist = new PxSpatialVelocity();
-	gSeparationsFilter = new LowPassFilter(50);
+	gSeparationsFilter = new SimMovingAverageFilter(50);
   gTimeStepMsec = new std::queue<float>();
 
   gScene->unlockRead();
