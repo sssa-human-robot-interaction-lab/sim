@@ -17,7 +17,6 @@ bool SimInit(ros::NodeHandle nh)
   gArticulation = gPhysics->createArticulationReducedCoordinate();
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
   gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
-  gArticulation->setSolverIterationCounts(1,8);
 
   std::string fixed_frame;
   if(!nh.getParam("fixed_frame", fixed_frame))
