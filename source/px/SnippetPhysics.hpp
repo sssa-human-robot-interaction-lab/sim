@@ -201,7 +201,7 @@ void stepPhysics(bool /*interactive*/)
 
 	gScene->lockWrite();
 	gScene->lockRead();
-
+	
 	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
 	SimUpdateJacobian();
