@@ -1,6 +1,0 @@
-<?xml version="1.0"?>
-<launch>
-
-    <node name="sim_control" type="sim_control_node" pkg="sim" output="screen" required="true"/>
-
-</launch>

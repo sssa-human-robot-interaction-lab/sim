@@ -49,15 +49,11 @@ set(${PROJECT_NAME}_LIBRARIES
   Threads::Threads dl glut GL GLU GLEW
 )
 
-add_executable(${PROJECT_NAME}_node src/sim.cpp)
+add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 
 target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES} -pg)
 
 target_compile_options(${PROJECT_NAME}_node PRIVATE -pg -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
-
-add_executable(${PROJECT_NAME}_control_node src/sim_control.cpp)
-
-target_link_libraries(${PROJECT_NAME}_control_node ${catkin_LIBRARIES})
 
 add_library(${PROJECT_NAME}_hw_controller
   src/sim_hw_controller.cpp
@@ -66,7 +62,6 @@ add_library(${PROJECT_NAME}_hw_controller
 )
 
 target_link_libraries(${PROJECT_NAME}_hw_controller ${${PROJECT_NAME}_LIBRARIES})
-
 
 install(TARGETS ${PROJECT_NAME}_hw_controller
   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
