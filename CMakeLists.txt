@@ -3,6 +3,7 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
+set(PX_BUILD_TYPE debug)
 
 add_compile_definitions(NDEBUG)
 
@@ -36,15 +37,15 @@ include_directories(
 
 set(${PROJECT_NAME}_LIBRARIES
   ${catkin_LIBRARIES}
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXExtensions_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysX_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXPvdSDK_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXVehicle_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCharacterKinematic_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCooking_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXCommon_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXFoundation_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/checked/libPhysXGpu_64.so
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXVehicle_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCharacterKinematic_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCooking_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
   ${VTK_LIBRARIES}
   Threads::Threads dl glut GL GLU GLEW
 )
