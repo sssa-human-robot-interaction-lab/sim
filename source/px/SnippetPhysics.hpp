@@ -175,6 +175,10 @@ void initPhysics(bool /*interactive*/)
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
 
+	gRigidMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
+	gRigidMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gRigidMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
+
   gWrench = new PxSpatialForce();
 
   gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();

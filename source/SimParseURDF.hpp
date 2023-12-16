@@ -200,8 +200,7 @@ namespace sim
         urdf::Sphere* sphere = static_cast<urdf::Sphere*>(geom.get());
         shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxSphereGeometry(sphere->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
-      shape->setContactOffset(0.2f);
-      shape->setRestOffset(0.002f);  
+      shape->setRestOffset(0.004f);  
       if(sMask.find(link->name) == sMask.end())
       {
         sMask[link->name] = PX_MAX_U16;

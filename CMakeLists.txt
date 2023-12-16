@@ -3,7 +3,7 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE debug)
+set(PX_BUILD_TYPE checked)
 
 add_compile_definitions(NDEBUG)
 

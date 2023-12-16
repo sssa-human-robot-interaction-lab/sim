@@ -97,7 +97,7 @@ namespace sim
   PxShape* SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map)
   {
     PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+    PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gRigidMaterial, PxShapeFlag::eSIMULATION_SHAPE);
     return shape;
   }
 

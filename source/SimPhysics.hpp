@@ -22,6 +22,7 @@ namespace sim{
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
+  static PxMaterial*				gRigidMaterial		= NULL;
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
   static PxArticulationJointReducedCoordinate* gJoint = NULL;
@@ -103,8 +104,8 @@ namespace sim{
 
     gSeparationInv = 1.f/gSeparation;
     gSeparationsFilter->filter(gSeparationInv);
-    gMaterial->setRestitution(-gCoefficients->rest*gSeparationsFilter->get());
-    gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get());
+    gMaterial->setRestitution(-1.f);
+    gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get()*gSeparationsFilter->get());
   }
 
   void SimStep()
@@ -130,7 +131,7 @@ namespace sim{
     dynamic->setMass(0.f);
     dynamic->setAngularDamping(0.5f);
     dynamic->setLinearVelocity(velocity);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
+    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gRigidMaterial);
     shape->setContactOffset(0.2f);
     gScene->addActor(*dynamic);
     gThrows->push_back(dynamic);
