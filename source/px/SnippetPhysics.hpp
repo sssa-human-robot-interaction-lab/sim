@@ -146,6 +146,7 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+	sceneDesc.bounceThresholdVelocity = 0.2f;
 
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
