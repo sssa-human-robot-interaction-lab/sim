@@ -2,6 +2,7 @@
 #define SIM_ROS_HPP
 
 #include <ros/ros.h>
+#include <tf/transform_listener.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/WrenchStamped.h>
@@ -145,15 +146,53 @@ namespace sim
     gWrench->torque.z = msg->torque.z;
   }
 
+  void SimROSJointsCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  {
+    for(int i = 0; i < msg->name.size(); ++i)
+    {
+      std::map<std::string, SimJointData>::iterator it = gJointsData->find(msg->name[i]);
+      if(it != gJointsData->end())
+      {
+        it->second.position = msg->position[i];
+        it->second.velocity = msg->velocity[i];
+        it->second.effort = msg->effort[i];
+      }
+    }
+  }
+
+  void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
+  {
+    for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
+    {
+      if(listener->canTransform(it->second.parent, it->first, ros::Time(0)))
+      {
+      tf::StampedTransform transform;
+      listener->lookupTransform(it->second.parent, it->first, ros::Time(0), transform);
+      it->second.transform.p.x = transform.getOrigin().x();
+      it->second.transform.p.y = transform.getOrigin().y();
+      it->second.transform.p.z = transform.getOrigin().z();
+      it->second.transform.q.x = transform.getRotation().x();
+      it->second.transform.q.y = transform.getRotation().y();
+      it->second.transform.q.z = transform.getRotation().z();
+      it->second.transform.q.w = transform.getRotation().w();
+      }
+    }
+  }
+
   void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp = ros::Time::now();
-    for(std::map<std::string, float>::iterator it = gAngles->begin(); it != gAngles->end(); ++it)
+    joint_state.name.resize(gJointsData->size());
+    joint_state.position.resize(gJointsData->size());
+    joint_state.velocity.resize(gJointsData->size());
+    joint_state.effort.resize(gJointsData->size());
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      joint_state.name.push_back(it->first);
-      joint_state.position.push_back(it->second);
-      joint_state.velocity.push_back(gSpeed->at(it->first));
+      joint_state.name[it->second.id] = it->first;
+      joint_state.position[it->second.id] = it->second.position;
+      joint_state.velocity[it->second.id] = it->second.velocity;
+      joint_state.effort[it->second.id] = it->second.effort;
     }
     pub->joint_states.publish(joint_state);
 
@@ -215,11 +254,15 @@ namespace sim
   {
     SimROSTimers(ros::NodeHandle& nh, const SimROSPublishers* pub)
     {
+      listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, pub));
       throws = nh.createTimer(ros::Duration(0.03), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
+      tf = nh.createTimer(ros::Duration(0.05), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;
     ros::Timer throws;
+    ros::Timer tf;
+    tf::TransformListener* listener;
   };
 
 } // namespace sim

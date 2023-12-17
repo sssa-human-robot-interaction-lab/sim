@@ -7,34 +7,65 @@ using namespace physx;
 
 namespace sim
 {
-
-     struct SimSTL
+     struct SimLinkData
      {
-     PxBounds3 bounds;
-     unsigned int** triangles;
-     PxU32 num_triangles;
-     float** vertices;
-     PxU32 num_vertices;
+          SimLinkData(std::string name, std::string parent, PxShape* shape):
+               name(name),
+               parent(parent),
+               shape(shape)
+          {
+               transform = PxTransform(PxIdentity);
+          };
+          
+          std::string name;
+          std::string parent;
+          PxTransform transform;
+          PxShape* shape;
+     };
+
+     struct SimJointData
+     {
+          SimJointData(uint16_t id, std::string name):
+               id(id),
+               name(name)
+          {};
+          
+          bool fixed = false;
+          uint16_t id;
+          std::string name;
+          PxReal position;
+          PxReal velocity;
+          PxReal acceleration;
+          PxReal effort;
+     };
+
+     struct SimTriangleMeshData
+     {
+          PxBounds3 bounds;
+          unsigned int** triangles;
+          PxU32 num_triangles;
+          float** vertices;
+          PxU32 num_vertices;
      };
 
 
      template <typename T>
      T** Sim2DArray(unsigned nrows, unsigned ncols, const T& val = T())
      {
-     if (nrows == 0)
-          throw std::invalid_argument("number of rows is 0");
-     if (ncols == 0)
-          throw std::invalid_argument("number of columns is 0");
-     T** ptr = nullptr;
-     T* pool = nullptr;
+          if (nrows == 0)
+               throw std::invalid_argument("number of rows is 0");
+          if (ncols == 0)
+               throw std::invalid_argument("number of columns is 0");
+          T** ptr = nullptr;
+          T* pool = nullptr;
 
-          ptr = new T*[nrows];
-          pool = new T[nrows*ncols]{val}; 
+               ptr = new T*[nrows];
+               pool = new T[nrows*ncols]{val}; 
 
-          for (unsigned i = 0; i < nrows; ++i, pool += ncols )
-               ptr[i] = pool;
+               for (unsigned i = 0; i < nrows; ++i, pool += ncols )
+                    ptr[i] = pool;
 
-     return ptr;
+          return ptr;
      };
 
      enum SimInv

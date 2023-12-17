@@ -3,6 +3,7 @@
   
   <xacro:arg name="robot" default="ur10e"/>
   <xacro:arg name="bookcase" default="false" />
+  <xacro:arg name="gripper" default="false" />
   
   <xacro:include filename="$(find ur_description)/urdf/inc/ur_macro.xacro"/>
   <xacro:ur_robot
@@ -33,6 +34,16 @@
       <origin xyz="0 0 0.25" rpy="0 0 0"/>
       <parent link="robot_base"/>
       <child link="base_link"/>
+    </joint>
+  </xacro:if>
+
+  <xacro:if value="$(arg gripper)">
+    <xacro:include filename="$(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model_macro.xacro" />
+    <xacro:robotiq_arg2f_85 prefix=""/>
+    <joint name="robotiq_arg2f_85_base_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="tool0"/>
+      <child link="robotiq_arg2f_base_link"/>
     </joint>
   </xacro:if>
 

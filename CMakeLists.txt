@@ -22,6 +22,7 @@ find_package(catkin REQUIRED
 
 find_package(Threads REQUIRED)
 find_package(VTK REQUIRED)
+find_package(assimp REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
@@ -35,8 +36,20 @@ include_directories(
   ${VTK_INCLUDE_DIRS}
   )
 
+add_library(px
+  source/px/SnippetCamera.cpp
+  source/px/SnippetFontRenderer.cpp
+  source/px/SnippetPhysics.hpp
+  source/px/SnippetPhysicsRender.hpp
+  source/px/SnippetRender.cpp
+)
+
+target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
+
+target_compile_options(px PRIVATE -Wno-unknown-warning-option)
+
 set(${PROJECT_NAME}_LIBRARIES
-  ${catkin_LIBRARIES}
+  px ${catkin_LIBRARIES} ${VTK_LIBRARIES} Threads::Threads dl glut GL GLU GLEW assimp
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a
@@ -46,8 +59,6 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
-  ${VTK_LIBRARIES}
-  Threads::Threads dl glut GL GLU GLEW
 )
 
 add_executable(${PROJECT_NAME}_node src/sim_node.cpp)

@@ -18,15 +18,6 @@ bool SimInit(ros::NodeHandle nh)
   gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
   gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
 
-  std::string fixed_frame;
-  if(!nh.getParam("fixed_frame", fixed_frame))
-  {
-    ROS_ERROR_STREAM("Failed to retrieve fixed_frame");
-    return false;
-  }
-
-  ROS_INFO_STREAM("Found fixed frame: " <<  fixed_frame);
-
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
   {
@@ -48,8 +39,17 @@ bool SimInit(ros::NodeHandle nh)
 
   ROS_INFO_STREAM("Found robot semantic description: " << srdf_model.getName());
   
-  sim::SimParseSRDF(urdf_model, srdf_model);
-  
+  SimParseSRDF(urdf_model, srdf_model);
+
+  std::string fixed_frame;
+  if(!nh.getParam("fixed_frame", fixed_frame))
+  {
+    ROS_ERROR_STREAM("Failed to retrieve fixed_frame");
+    return false;
+  }
+
+  ROS_INFO_STREAM("Found fixed frame: " <<  fixed_frame);
+
   std::string end_effector;
   if(!nh.getParam("end_effector", end_effector))
   {
@@ -59,9 +59,15 @@ bool SimInit(ros::NodeHandle nh)
 
   ROS_INFO_STREAM("Found end-effector: " << end_effector);
 
-  std::vector<urdf::LinkConstSharedPtr> chain_links = sim::SimGetChainLinks(urdf_model, fixed_frame, end_effector);
+  std::vector<urdf::LinkConstSharedPtr> chain_links = SimGetChainLinks(urdf_model, fixed_frame, end_effector);
 
-  std::vector<urdf::LinkConstSharedPtr> other_links = sim::SimGetOtherLinks(urdf_model, chain_links, fixed_frame);
+  std::vector<urdf::LinkConstSharedPtr> subgroup_links;
+  SimGetSubGroupLinks(chain_links.back(), subgroup_links);
+
+  std::vector<urdf::LinkConstSharedPtr> all_chain_links = chain_links;
+  all_chain_links.insert(all_chain_links.end(), subgroup_links.begin(), subgroup_links.end());
+
+  std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links, fixed_frame);
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   if(urdf_model.getRoot()->name != fixed_frame)
@@ -70,7 +76,7 @@ bool SimInit(ros::NodeHandle nh)
   }
   for (unsigned int i = 0; i < other_links.size(); i++)
   {
-    sim::SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
+    SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
   }
 
   std::map<std::string, PxArticulationLink*> link_map;
@@ -95,10 +101,14 @@ bool SimInit(ros::NodeHandle nh)
   {
     link_map[chain_links.front()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
   }
-  sim::SimInsertChainLinkShape(chain_links.front(), link_map, true);
+  SimInsertChainLinkShape(chain_links.front(), link_map, true);
   for (unsigned int i = 0; i < chain_links.size(); i++)
   {
-    sim::SimInsertChainLink(chain_links[i], link_map, fixed_frame);  
+    SimInsertChainLink(chain_links[i], link_map, fixed_frame);  
+  }
+  for (unsigned int i = 0; i < subgroup_links.size(); i++)
+  {
+    SimInsertSubgroupLink(subgroup_links[i], link_map, chain_links.back()->name);  
   }
 
   gScene->addArticulation(*gArticulation);
@@ -106,7 +116,6 @@ bool SimInit(ros::NodeHandle nh)
   gLink = link_map[end_effector];
   gRoot = urdf_model.getRoot()->name;
   *gFixedFrameTransform = link_map[fixed_frame]->getGlobalPose();
-  *gLinkMap = link_map; 
 
   gOperationalSpace = new SimOperationalSpace(gArticulation->getDofs());
   gCoefficients = new SimCoefficients();
@@ -118,6 +127,8 @@ bool SimInit(ros::NodeHandle nh)
 
   gScene->unlockRead();
   gScene->unlockWrite();
+
+  ROS_INFO_STREAM("Initialized simulation");
 
   return true;
 }
