@@ -39,7 +39,6 @@ include_directories(
 add_library(px
   source/px/SnippetCamera.cpp
   source/px/SnippetFontRenderer.cpp
-  source/px/SnippetPhysics.hpp
   source/px/SnippetPhysicsRender.hpp
   source/px/SnippetRender.cpp
 )

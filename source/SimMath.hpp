@@ -8,6 +8,10 @@ using namespace Eigen;
 
 namespace sim
 {
+    float SimClamp(float x, float lo, float hi)
+    {
+        return std::max(lo, std::min(x, hi));
+    }
 
     float SimQuaternionDistance(PxQuat q0, PxQuat q1)
     {

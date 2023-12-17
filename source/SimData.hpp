@@ -23,20 +23,49 @@ namespace sim
           PxShape* shape;
      };
 
+     struct SimJointProjectionBuffer
+     {
+          SimJointProjectionBuffer(std::string name):
+               name(name)
+          {};
+
+          void projectPosition(PxReal dt)
+          {
+               expected_projected_position = unconstrained_position + unconstrained_velocity * dt;
+          }
+
+          void correctPosition(PxReal dt, PxReal position)
+          {
+               constrained_velocity = unconstrained_velocity * (position - unconstrained_position) / (expected_projected_position - unconstrained_position);
+               if(!std::isfinite(constrained_velocity))
+                    constrained_velocity = unconstrained_velocity;
+               constrained_position += constrained_velocity * dt;
+          }
+
+          std::string name;
+          PxReal unconstrained_position = 0.f;
+          PxReal unconstrained_velocity = 0.f;
+          PxReal expected_projected_position = 0.f;
+          PxReal constrained_position = 0.f;
+          PxReal constrained_velocity = 0.f;
+     };
+
      struct SimJointData
      {
           SimJointData(uint16_t id, std::string name):
                id(id),
-               name(name)
+               name(name),
+               projection(name)
           {};
           
           bool fixed = false;
           uint16_t id;
           std::string name;
-          PxReal position;
-          PxReal velocity;
-          PxReal acceleration;
-          PxReal effort;
+          PxReal position = 0.f;
+          PxReal velocity = 0.f;
+          PxReal acceleration = 0.f;
+          PxReal effort = 0.f;
+          SimJointProjectionBuffer projection;
      };
 
      struct SimTriangleMeshData
@@ -80,7 +109,7 @@ namespace sim
      {
           PxReal gain = 1.f;
           PxReal lambda = 30.f;
-          PxReal rest = 10.f;
+          PxReal proj = 10.f;
           PxReal dt = 0.01f;
           PxReal scale = 0.f;
           PxReal prec = 1.f;

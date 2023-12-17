@@ -44,6 +44,7 @@
     <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
       <remap from="joint_states" to="sim/joint_states"/>
       <remap from="robot_description" to="gripper_description"/>
+      <param name="rate" value="125"/>
     </node>
   </group>
   

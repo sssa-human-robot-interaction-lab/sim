@@ -63,6 +63,7 @@ namespace sim
     std::deque<PxTransform> throws = *gThrowsTransforms;
     std::deque<PxVec3> contacts = *gThrowsContacts;
     visualization_msgs::MarkerArray markers;
+    while(throws.size() > 50) throws.pop_front();
     while(throws.size())
     {
       PxTransform pose = throws.front();
@@ -88,6 +89,7 @@ namespace sim
       throws.pop_front();
       i++;
     }
+    while(contacts.size() > 50) contacts.pop_front();
     while(contacts.size())
     {
       visualization_msgs::Marker marker;
@@ -117,7 +119,7 @@ namespace sim
     
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->rest = config.rest;
+    gCoefficients->proj = config.proj;
     gCoefficients->dt = config.dt;
     gCoefficients->scale = config.scale;
     gCoefficients->prec = config.prec;
@@ -257,7 +259,7 @@ namespace sim
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, pub));
       throws = nh.createTimer(ros::Duration(0.03), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
-      tf = nh.createTimer(ros::Duration(0.05), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
+      tf = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;
     ros::Timer throws;

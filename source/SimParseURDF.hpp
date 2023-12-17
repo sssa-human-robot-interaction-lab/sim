@@ -46,14 +46,13 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gRigidMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else 
       {
-        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gRigidMaterial);
+        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
       }
       sMask[link->name] = sMask["wrist_3_link"];
-      shape->setContactOffset(0.01f);
       shape->setRestOffset(0.002f); 
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       
@@ -104,7 +103,6 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-        shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f); 
         if(sMask.find(link->name) == sMask.end())
         {
@@ -134,6 +132,8 @@ namespace sim
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
 
     link_map[link->name]->setName(link->name.c_str());
+
+    link_map[link->name]->setMaxDepenetrationVelocity(0.01f);
 
     SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
@@ -250,7 +250,7 @@ namespace sim
       }
       else 
       {
-        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map, gRigidMaterial);
+        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(0.002f);  
       if(sMask.find(link->name) == sMask.end())
