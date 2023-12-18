@@ -43,7 +43,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://sim/meshes/bookcase_2_x_4.stl"/>
+        <mesh filename="package://sim/meshes/bookcase_2_x_4_fine.stl"/>
       </geometry>
       <material name="bookcase">
         <color rgba="${247/255} ${225/255} ${159/255} 0.7"/>
@@ -52,7 +52,7 @@
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://sim/meshes/bookcase_2_x_4.stl"/>
+        <mesh filename="package://sim/meshes/bookcase_2_x_4_fine.stl"/>
       </geometry>
       <material name="bookcase"/>
     </collision>

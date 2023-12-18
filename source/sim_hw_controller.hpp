@@ -41,10 +41,14 @@ namespace sim_hw_controller
   void SimHwController<HardwareInterface>::sync()
   {
     gScene->lockWrite();
-    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      gMap->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[gMapId->at(it->first)].getPosition());
-      gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[gMapId->at(it->first)].getVelocity());
+      gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[gJointsData->at(it->first).id].getPosition());
+      gJoints->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[gJointsData->at(it->first).id].getVelocity());
+      gJointsData->at(it->first).position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      gJointsData->at(it->first).velocity = m_joint_handles[gJointsData->at(it->first).id].getVelocity();
+      gJointsData->at(it->first).projection.constrained_position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      gJointsData->at(it->first).projection.constrained_velocity = m_joint_handles[gJointsData->at(it->first).id].getVelocity();
     }
     gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
     gScene->unlockWrite();
@@ -55,10 +59,10 @@ namespace sim_hw_controller
   {
     if(!SimInit(nh)) return false;
 
-    m_joint_handles.resize(gMapId->size());
-    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    m_joint_handles.resize(gJointsData->size());
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second] = hw->getHandle(it->first);
+      m_joint_handles[it->second.id] = hw->getHandle(it->first);
     }
 
     m_reconfigure = new sim::SimROSDynamicReconfigure(nh);
@@ -107,18 +111,18 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::PositionJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gAngles->at(it->first));
+      m_joint_handles[it->second.id].setCommand(it->second.position);
     }
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second].setCommand(gSpeed->at(it->first));
+      m_joint_handles[it->second.id].setCommand(it->second.velocity);
     }
   }
 

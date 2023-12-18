@@ -22,10 +22,8 @@ namespace sim{
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
-  static PxMaterial*				gRigidMaterial		= NULL;
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
-  static PxArticulationJointReducedCoordinate* gJoint = NULL;
   static PxArticulationLink* gLink = NULL;
   static PxTransform* gTargetPose = NULL;
   static PxTransform* gPose = NULL;
@@ -34,13 +32,11 @@ namespace sim{
   static PxSpatialForce* gWrench = NULL;
   static PxReal gSeparation = PX_MAX_F32;
   static PxReal gSeparationInv = 0.0;
+  static PxShape** gShapes = NULL;
 
-  static std::map<std::string, uint8_t>* gMapId = NULL;
-  static std::map<std::string, float>* gAngles = NULL;
-  static std::map<std::string, float>* gSpeed = NULL;
-  static std::map<std::string, float>* gAccel = NULL;
-  static std::map<std::string, PxArticulationJointReducedCoordinate*>* gMap = NULL;
-  static std::map<std::string, PxArticulationLink*>* gLinkMap = NULL;
+  static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
+  static std::map<std::string, SimJointData>* gJointsData = NULL;
+  static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
@@ -93,35 +89,58 @@ namespace sim{
 
   void SimFetch()
   {
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gMap->begin(); it != gMap->end(); ++it)
+    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
     {
-      gAngles->at(it->first) = gMap->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-      gSpeed->at(it->first) = gMap->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+      gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
+      gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
+      gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
+      gCache->jointPosition[gJointsData->at(it->first).id] = gJointsData->at(it->first).projection.constrained_position;
+      gCache->jointVelocity[gJointsData->at(it->first).id] = gJointsData->at(it->first).projection.constrained_velocity;
     }
-    *gPose = gLink->getGlobalPose();
-    gTwist->angular = gLink->getAngularVelocity();
-    gTwist->linear = gLink->getLinearVelocity();
+    
+    gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 
-    gSeparationInv = 1.f/gSeparation;
-    gSeparationsFilter->filter(gSeparationInv);
-    gMaterial->setRestitution(-1.f);
-    gMaterial->setDamping(gCoefficients->rest*gSeparationsFilter->get()*gSeparationsFilter->get());
+    *gPose = gLink->getGlobalPose();
+    gTwist->linear = gLink->getLinearVelocity();
+    gTwist->angular = gLink->getAngularVelocity();
+
+    gScene->simulate(gCoefficients->dt);
+    gScene->fetchResults(true);
+
+    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    {
+      gJointsData->at(it->first).position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+      gJointsData->at(it->first).velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+    }
+
+    for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
+    {
+      gSubgroupLinks->at(it->first).shape->setLocalPose(gSubgroupLinks->at(it->first).transform);
+    }
   }
 
   void SimStep()
   {
-      gSeparation = PX_MAX_F32;
-
-      for(std::map<std::string, u_int8_t>::iterator it = gMapId->begin(); it != gMapId->end(); ++it)
-      {
-          gMap->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, gOperationalSpace->qvec(gMapId->at(it->first)));
-      }
-      gArticulation->updateKinematic(PxArticulationKinematicFlag::eVELOCITY);
-
       gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
       gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
+      for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+      {
+        gCache->jointVelocity[gJointsData->at(it->first).id] = SimClamp(gOperationalSpace->qvec(gJointsData->at(it->first).id), -it->second->getMaxJointVelocity(), it->second->getMaxJointVelocity());
+      }
+      gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
+
       gScene->simulate(gCoefficients->dt);
+      gScene->fetchResults(true);
+
+      for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+      {
+        gJointsData->at(it->first).projection.unconstrained_position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+        gJointsData->at(it->first).projection.unconstrained_velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+        gJointsData->at(it->first).projection.projectPosition(gCoefficients->proj*gCoefficients->dt);
+      } 
+
+      gScene->simulate(gCoefficients->proj*gCoefficients->dt);
       gScene->fetchResults(true);
   }
 
@@ -131,8 +150,7 @@ namespace sim{
     dynamic->setMass(0.f);
     dynamic->setAngularDamping(0.5f);
     dynamic->setLinearVelocity(velocity);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gRigidMaterial);
-    shape->setContactOffset(0.2f);
+    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
     gScene->addActor(*dynamic);
     gThrows->push_back(dynamic);
     gThrowsTransforms->push_back(pose);
@@ -145,7 +163,7 @@ namespace sim{
     {
       float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
       float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))*1.f);
+      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))/gCoefficients->proj);
       gThrowsAdd->pop();
     }
 

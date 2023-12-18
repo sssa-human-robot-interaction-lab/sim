@@ -8,6 +8,83 @@ namespace sim
 
 {
 
+  urdf::LinkConstSharedPtr SimGetParentCollisionChainLink(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>& chain_links)
+  {
+    auto it = std::find_if(chain_links.begin(), chain_links.end(), [&link](urdf::LinkConstSharedPtr l){return l->name == link->name;});
+    if(it != chain_links.end() && it->get()->collision != nullptr)
+      return link;
+    else
+      return SimGetParentCollisionChainLink(link->getParent(), chain_links);
+  }
+  
+  template <class LinkMap>
+  PxShape* SimCreateLinkPrimitiveShape(urdf::GeometrySharedPtr geom, std::string parent, std::map<std::string, LinkMap>& link_map, PxMaterial* material = gMaterial)
+  {
+      if (geom->type == urdf::Geometry::BOX)
+      {
+        urdf::Box* box = static_cast<urdf::Box*>(geom.get());
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxBoxGeometry(box->dim.x/2.f, box->dim.y/2.f, box->dim.z/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+      }
+      else if (geom->type == urdf::Geometry::CYLINDER)
+      {
+        urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+      }
+      else if (geom->type == urdf::Geometry::SPHERE)
+      {
+        urdf::Sphere* sphere = static_cast<urdf::Sphere*>(geom.get());
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxSphereGeometry(sphere->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+      }
+      return nullptr;
+  }
+
+  void SimGetSubGroupLinks(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>& links)
+  {
+    for (unsigned int i = 0; i < link->child_links.size(); i++)
+    {
+      links.push_back(link->child_links[i]);
+      SimGetSubGroupLinks(link->child_links[i], links);
+    }
+  }
+
+  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
+  {
+    if(link->collision != nullptr)
+    {
+      urdf::GeometrySharedPtr geom = link->collision->geometry;
+      PxShape* shape;
+      if (geom->type == urdf::Geometry::MESH)
+      {
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+      }
+      else 
+      {
+        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
+      }
+      sMask[link->name] = sMask[parent];
+      shape->setRestOffset(0.002f); 
+      shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+      
+      gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape));
+    }
+  }
+
+  void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::vector<urdf::LinkConstSharedPtr>& chain_links)
+  {
+
+    if(link_map.find(link->name) != link_map.end())
+        return;
+
+    if(link_map.find(link->getParent()->name) == link_map.end())
+      SimInsertSubgroupLink(link->getParent(), link_map, chain_links);
+
+    std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
+
+    SimInsertSubgroupLinkShape(link, link_map, parent);
+
+  }
+
   std::vector<urdf::LinkConstSharedPtr> SimGetChainLinks(urdf::Model urdf, std::string root, std::string tip)
   {
     
@@ -38,7 +115,6 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-        shape->setContactOffset(0.2f);
         shape->setRestOffset(0.002f); 
         if(sMask.find(link->name) == sMask.end())
         {
@@ -69,12 +145,12 @@ namespace sim
 
     link_map[link->name]->setName(link->name.c_str());
 
+    link_map[link->name]->setMaxDepenetrationVelocity(0.05f);
+
     SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
     if(link->inertial != nullptr)
     {
-      link_map[link->name]->setMass(link->inertial->mass);
-      link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(link->inertial->ixx, link->inertial->iyy, link->inertial->izz));
       link_map[link->name]->setCMassLocalPose(PxTransform(
         PxVec3(link->inertial->origin.position.x,
         link->inertial->origin.position.y,
@@ -84,16 +160,16 @@ namespace sim
         link->inertial->origin.rotation.z,
         link->inertial->origin.rotation.w)));
     }
-    else{
-      ROS_WARN("No inertial data for link %s", link->name.c_str());
-      link_map[link->name]->setMass(link_map[link->getParent()->name]->getMass());
-      link_map[link->name]->setMassSpaceInertiaTensor(link_map[link->getParent()->name]->getMassSpaceInertiaTensor());
-      link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
+    else
+    {
+        link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
     }
+    link_map[link->name]->setMass(1e-32f);
+    link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-32f));
     
-    gJoint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
+    PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
-    gJoint->setParentPose(PxTransform(
+    joint->setParentPose(PxTransform(
       PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
       link->parent_joint->parent_to_joint_origin_transform.position.y,
       link->parent_joint->parent_to_joint_origin_transform.position.z),
@@ -103,24 +179,21 @@ namespace sim
       link->parent_joint->parent_to_joint_origin_transform.rotation.w)
     ));
 
-    gJoint->setChildPose(PxTransform(PxIdentity));
+    joint->setChildPose(PxTransform(PxIdentity));
 
     if(link->parent_joint->type == urdf::Joint::REVOLUTE)
     {
-      gJoint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
-      gJoint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
-      gJoint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
-      // gJoint->setFrictionCoefficient(link->parent_joint->dynamics->friction);
-      gJoint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
-      gJoint->setMaxJointVelocity(link->parent_joint->limits->velocity);
-      
-      gMapId->emplace(link->parent_joint->name,gMapId->size());
-      gMap->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
-      gAngles->emplace(link->parent_joint->name,0.0f);
-      gSpeed->emplace(link->parent_joint->name,0.0f);
+      joint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
+      joint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
+      joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
+      joint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
+      joint->setMaxJointVelocity(link->parent_joint->limits->velocity);
+
+      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name));
+      gJoints->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
     }
     else{
-      gJoint->setJointType(PxArticulationJointType::eFIX);
+      joint->setJointType(PxArticulationJointType::eFIX);
     }
 
   }
@@ -179,28 +252,17 @@ namespace sim
 
     if(link->collision != nullptr)
     {
-      PxShape* shape;
       urdf::GeometrySharedPtr geom = link->collision->geometry;
+      PxShape* shape;
       if (geom->type == urdf::Geometry::MESH)
       {
-        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map);
+        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map); 
       }
-      else if (geom->type == urdf::Geometry::BOX)
+      else 
       {
-        urdf::Box* box = static_cast<urdf::Box*>(geom.get());
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxBoxGeometry(box->dim.x/2.f, box->dim.y/2.f, box->dim.z/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
-      else if (geom->type == urdf::Geometry::CYLINDER)
-      {
-        urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-      }
-      else if (geom->type == urdf::Geometry::SPHERE)
-      {
-        urdf::Sphere* sphere = static_cast<urdf::Sphere*>(geom.get());
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxSphereGeometry(sphere->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-      }
-      shape->setRestOffset(0.004f);  
+      shape->setRestOffset(0.002f);  
       if(sMask.find(link->name) == sMask.end())
       {
         sMask[link->name] = PX_MAX_U16;

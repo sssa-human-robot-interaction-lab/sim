@@ -7,34 +7,94 @@ using namespace physx;
 
 namespace sim
 {
-
-     struct SimSTL
+     struct SimLinkData
      {
-     PxBounds3 bounds;
-     unsigned int** triangles;
-     PxU32 num_triangles;
-     float** vertices;
-     PxU32 num_vertices;
+          SimLinkData(std::string name, std::string parent, PxShape* shape):
+               name(name),
+               parent(parent),
+               shape(shape)
+          {
+               transform = PxTransform(PxIdentity);
+          };
+          
+          std::string name;
+          std::string parent;
+          PxTransform transform;
+          PxShape* shape;
+     };
+
+     struct SimJointProjectionBuffer
+     {
+          SimJointProjectionBuffer(std::string name):
+               name(name)
+          {};
+
+          void projectPosition(PxReal dt)
+          {
+               expected_projected_position = unconstrained_position + unconstrained_velocity * dt;
+          }
+
+          void correctPosition(PxReal dt, PxReal position)
+          {
+               constrained_velocity = unconstrained_velocity * (position - unconstrained_position) / (expected_projected_position - unconstrained_position);
+               if(!std::isfinite(constrained_velocity))
+                    constrained_velocity = unconstrained_velocity;
+               constrained_position += constrained_velocity * dt;
+          }
+
+          std::string name;
+          PxReal unconstrained_position = 0.f;
+          PxReal unconstrained_velocity = 0.f;
+          PxReal expected_projected_position = 0.f;
+          PxReal constrained_position = 0.f;
+          PxReal constrained_velocity = 0.f;
+     };
+
+     struct SimJointData
+     {
+          SimJointData(uint16_t id, std::string name):
+               id(id),
+               name(name),
+               projection(name)
+          {};
+          
+          bool fixed = false;
+          uint16_t id;
+          std::string name;
+          PxReal position = 0.f;
+          PxReal velocity = 0.f;
+          PxReal acceleration = 0.f;
+          PxReal effort = 0.f;
+          SimJointProjectionBuffer projection;
+     };
+
+     struct SimTriangleMeshData
+     {
+          PxBounds3 bounds;
+          unsigned int** triangles;
+          PxU32 num_triangles;
+          float** vertices;
+          PxU32 num_vertices;
      };
 
 
      template <typename T>
      T** Sim2DArray(unsigned nrows, unsigned ncols, const T& val = T())
      {
-     if (nrows == 0)
-          throw std::invalid_argument("number of rows is 0");
-     if (ncols == 0)
-          throw std::invalid_argument("number of columns is 0");
-     T** ptr = nullptr;
-     T* pool = nullptr;
+          if (nrows == 0)
+               throw std::invalid_argument("number of rows is 0");
+          if (ncols == 0)
+               throw std::invalid_argument("number of columns is 0");
+          T** ptr = nullptr;
+          T* pool = nullptr;
 
-          ptr = new T*[nrows];
-          pool = new T[nrows*ncols]{val}; 
+               ptr = new T*[nrows];
+               pool = new T[nrows*ncols]{val}; 
 
-          for (unsigned i = 0; i < nrows; ++i, pool += ncols )
-               ptr[i] = pool;
+               for (unsigned i = 0; i < nrows; ++i, pool += ncols )
+                    ptr[i] = pool;
 
-     return ptr;
+          return ptr;
      };
 
      enum SimInv
@@ -49,7 +109,7 @@ namespace sim
      {
           PxReal gain = 1.f;
           PxReal lambda = 30.f;
-          PxReal rest = 10.f;
+          PxReal proj = 10.f;
           PxReal dt = 0.01f;
           PxReal scale = 0.f;
           PxReal prec = 1.f;

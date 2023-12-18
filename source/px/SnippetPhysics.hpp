@@ -104,14 +104,6 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	return PxFilterFlag::eDEFAULT;
 }
 
-void setupFiltering(PxShape* shape, PxU32 filterGroup, PxU32 filterMask)
-{
-    PxFilterData filterData;
-    filterData.word0 = filterGroup; // word0 = own ID
-    filterData.word1 = filterMask;  // word1 = ID mask to filter pairs that trigger a contact callback
-    shape->setSimulationFilterData(filterData);
-}
-
 void initPhysics(bool /*interactive*/)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
@@ -154,6 +146,7 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+	sceneDesc.bounceThresholdVelocity = 0.2f;
 
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
@@ -173,19 +166,13 @@ void initPhysics(bool /*interactive*/)
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
-	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
-
-	gRigidMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
-	gRigidMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
-	gRigidMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
+	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 
   gWrench = new PxSpatialForce();
 
-  gMap = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
-  gLinkMap = new std::map<std::string, PxArticulationLink*>();
-  gMapId = new std::map<std::string, uint8_t>();
-  gAngles = new std::map<std::string, float>();
-  gSpeed = new std::map<std::string, float>();
+  gJoints = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
+  gJointsData = new std::map<std::string, SimJointData>();
+	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();

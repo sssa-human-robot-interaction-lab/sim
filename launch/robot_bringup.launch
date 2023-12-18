@@ -3,13 +3,14 @@
 
   <arg name="robot" default="ur10e"/>
   <arg name="bookcase" default="false"/>
+  <arg name="gripper" default="false"/>
 
   <group ns="sim">
 
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
     <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
-      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) bookcase:=$(arg bookcase)" />
+      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) bookcase:=$(arg bookcase) gripper:=$(arg gripper)"/>
       <!-- <include file="$(eval find(arg('robot')+'_moveit_config')+'/launch/planning_context.launch')">
         <arg name="load_robot_description" value="false"/>
       </include> -->
@@ -19,7 +20,7 @@
     </group>
 
     <group if="$(eval arg('robot') == 'panda')">
-      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' bookcase:=$(arg bookcase)" />
+      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' bookcase:=$(arg bookcase) gripper:=$(arg gripper)"/>
       <include file="$(find panda_moveit_config)/launch/planning_context.launch">
         <arg name="load_robot_description" value="false"/>
       </include>
@@ -28,7 +29,7 @@
     </group>
 
     <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">
-      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/iiwa_robot.urdf.xacro' robot:=$(arg robot) bookcase:=$(arg bookcase)" />
+      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/iiwa_robot.urdf.xacro' robot:=$(arg robot) bookcase:=$(arg bookcase) gripper:=$(arg gripper)"/>
       <include file="$(find iiwa_moveit)/launch/planning_context.launch">
         <arg name="load_robot_description" value="false"/>
         <arg name="model" value="$(arg robot)"/>
@@ -36,7 +37,15 @@
       <param name="fixed_frame" value="iiwa_link_0"/>
       <param name="end_effector" value="iiwa_link_ee"/>
     </group>
-  
+  </group>
+
+  <group if="$(arg gripper)">
+    <param name="gripper_description" command="$(find xacro)/xacro $(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model.xacro" />  
+    <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+      <remap from="joint_states" to="sim/joint_states"/>
+      <remap from="robot_description" to="gripper_description"/>
+      <param name="rate" value="125"/>
+    </node>
   </group>
   
   <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim.rviz" required="true">

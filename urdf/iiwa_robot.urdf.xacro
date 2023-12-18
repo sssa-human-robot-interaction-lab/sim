@@ -3,6 +3,7 @@
   
   <xacro:arg name="robot" default="iiwa7"/>
   <xacro:arg name="bookcase" default="false" />
+  <xacro:arg name="gripper" default="false" />
   
   <xacro:include filename="$(find iiwa_description)/urdf/materials.xacro"/>
   
@@ -35,6 +36,16 @@
     <xacro:iiwa14 hardware_interface="${hardware_interface}" robot_name="${robot_name}" parent="${parent}">
       <origin xyz="${origin_xyz}" rpy="${origin_rpy}" />
     </xacro:iiwa14>
+  </xacro:if>
+
+  <xacro:if value="$(arg gripper)">
+    <xacro:include filename="$(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model_macro.xacro" />
+    <xacro:robotiq_arg2f_85 prefix=""/>
+    <joint name="robotiq_arg2f_85_base_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="iiwa_link_ee"/>
+      <child link="robotiq_arg2f_base_link"/>
+    </joint>
   </xacro:if>
 
 </robot>

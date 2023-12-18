@@ -16,7 +16,7 @@ namespace sim
 {
   
 
-  PxVec3* SimParseMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, sim::SimSTL* stl)
+  PxVec3* SimParseMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, sim::SimTriangleMeshData* mesh_data)
   {
     urdf::Mesh* mesh = static_cast<urdf::Mesh*>(geom.get());
     std::string filename = mesh->filename;
@@ -26,8 +26,22 @@ namespace sim
     filename.erase(0, pos);
     std::string package_path = ros::package::getPath(package);
     filename = package_path + filename;
+    std::string extension = filename.substr(filename.find_last_of(".") + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
-    *stl = sim::SimGetSTLData(filename.c_str());
+    if (extension == "dae")
+    {
+      *mesh_data = sim::SimGetColladaData(filename.c_str(), mesh->scale);
+    }
+    else if (extension == "stl")
+    {
+      *mesh_data = sim::SimGetSTLData(filename.c_str(), mesh->scale);
+    }
+    else
+    {
+      std::cout << "Unsupported mesh format: " << filename << std::endl;
+    }
+    
 
     PxTransform collision = PxTransform(
       PxVec3(link->collision->origin.position.x,
@@ -39,8 +53,8 @@ namespace sim
       link->collision->origin.rotation.w)
     );
 
-    PxVec3* verts = reinterpret_cast<PxVec3*>(&stl->vertices[0][0]);
-    for (unsigned int i = 0; i < stl->num_vertices; i++)
+    PxVec3* verts = reinterpret_cast<PxVec3*>(&mesh_data->vertices[0][0]);
+    for (unsigned int i = 0; i < mesh_data->num_vertices; i++)
     {
       verts[i] = collision.transform(verts[i]);
     }
@@ -51,16 +65,16 @@ namespace sim
 
   PxTriangleMesh* SimCreateTriangleMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link)
   {
-    SimSTL* stl = new SimSTL;
-    PxVec3* verts = SimParseMesh(geom, link, stl);
+    SimTriangleMeshData mesh_data;
+    PxVec3* verts = SimParseMesh(geom, link, &mesh_data);
 
     PxTriangleMeshDesc meshDesc;
-    meshDesc.points.count = (int)stl->num_vertices;
+    meshDesc.points.count = (int)mesh_data.num_vertices;
     meshDesc.points.stride = sizeof(PxVec3);
     meshDesc.points.data = reinterpret_cast<const PxVec3*>(&verts[0][0]);
-    meshDesc.triangles.count = (int)stl->num_triangles;
+    meshDesc.triangles.count = (int)mesh_data.num_triangles;
     meshDesc.triangles.stride = 3*sizeof(int);
-    meshDesc.triangles.data = &stl->triangles[0][0];
+    meshDesc.triangles.data = &mesh_data.triangles[0][0];
 
     PxSDFDesc sdfDesc;
     sdfDesc.spacing = 0.004f;
@@ -75,7 +89,7 @@ namespace sim
   
   PxConvexMesh* SimCreateConvexMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link)
   {
-    SimSTL* stl = new SimSTL;
+    SimTriangleMeshData* stl = new SimTriangleMeshData;
     PxVec3* verts = SimParseMesh(geom, link, stl);
 
     PxConvexMeshDesc convexDesc;
@@ -97,7 +111,7 @@ namespace sim
   PxShape* SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map)
   {
     PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gRigidMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+    PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
     return shape;
   }
 
