@@ -108,7 +108,7 @@ bool SimInit(ros::NodeHandle nh)
   }
   for (unsigned int i = 0; i < subgroup_links.size(); i++)
   {
-    SimInsertSubgroupLink(subgroup_links[i], link_map, chain_links.back()->name);  
+    SimInsertSubgroupLink(subgroup_links[i], link_map, chain_links);  
   }
 
   gScene->addArticulation(*gArticulation);

@@ -7,6 +7,16 @@
 namespace sim 
 
 {
+
+  urdf::LinkConstSharedPtr SimGetParentCollisionChainLink(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>& chain_links)
+  {
+    auto it = std::find_if(chain_links.begin(), chain_links.end(), [&link](urdf::LinkConstSharedPtr l){return l->name == link->name;});
+    if(it != chain_links.end() && it->get()->collision != nullptr)
+      return link;
+    else
+      return SimGetParentCollisionChainLink(link->getParent(), chain_links);
+  }
+  
   template <class LinkMap>
   PxShape* SimCreateLinkPrimitiveShape(urdf::GeometrySharedPtr geom, std::string parent, std::map<std::string, LinkMap>& link_map, PxMaterial* material = gMaterial)
   {
@@ -52,7 +62,7 @@ namespace sim
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
       }
-      sMask[link->name] = sMask["wrist_3_link"];
+      sMask[link->name] = sMask[parent];
       shape->setRestOffset(0.002f); 
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       
@@ -60,14 +70,16 @@ namespace sim
     }
   }
 
-  void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
+  void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::vector<urdf::LinkConstSharedPtr>& chain_links)
   {
 
     if(link_map.find(link->name) != link_map.end())
         return;
 
     if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertSubgroupLink(link->getParent(), link_map, parent);
+      SimInsertSubgroupLink(link->getParent(), link_map, chain_links);
+
+    std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
 
     SimInsertSubgroupLinkShape(link, link_map, parent);
 
