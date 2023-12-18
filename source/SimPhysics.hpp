@@ -100,6 +100,10 @@ namespace sim{
     
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 
+    *gPose = gLink->getGlobalPose();
+    gTwist->linear = gLink->getLinearVelocity();
+    gTwist->angular = gLink->getAngularVelocity();
+
     gScene->simulate(gCoefficients->dt);
     gScene->fetchResults(true);
 

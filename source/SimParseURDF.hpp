@@ -133,14 +133,12 @@ namespace sim
 
     link_map[link->name]->setName(link->name.c_str());
 
-    link_map[link->name]->setMaxDepenetrationVelocity(0.01f);
+    link_map[link->name]->setMaxDepenetrationVelocity(0.05f);
 
     SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
     if(link->inertial != nullptr)
     {
-      link_map[link->name]->setMass(link->inertial->mass);
-      link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(link->inertial->ixx, link->inertial->iyy, link->inertial->izz));
       link_map[link->name]->setCMassLocalPose(PxTransform(
         PxVec3(link->inertial->origin.position.x,
         link->inertial->origin.position.y,
@@ -152,10 +150,10 @@ namespace sim
     }
     else
     {
-        link_map[link->name]->setMass(1e-32f);
-        link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-32f));
         link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
     }
+    link_map[link->name]->setMass(1e-32f);
+    link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-32f));
     
     PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
