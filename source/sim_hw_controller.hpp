@@ -45,6 +45,10 @@ namespace sim_hw_controller
     {
       gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[gJointsData->at(it->first).id].getPosition());
       gJoints->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[gJointsData->at(it->first).id].getVelocity());
+      gJointsData->at(it->first).position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      gJointsData->at(it->first).velocity = m_joint_handles[gJointsData->at(it->first).id].getVelocity();
+      gJointsData->at(it->first).projection.constrained_position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      gJointsData->at(it->first).projection.constrained_velocity = m_joint_handles[gJointsData->at(it->first).id].getVelocity();
     }
     gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
     gScene->unlockWrite();
