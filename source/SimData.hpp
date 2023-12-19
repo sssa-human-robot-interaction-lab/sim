@@ -7,20 +7,31 @@ using namespace physx;
 
 namespace sim
 {
+     struct SimLinkShape
+     {
+          SimLinkShape(PxShape* shape, PxTransform origin):
+               shape(shape),
+               origin(origin)
+          {};
+          
+          PxShape* shape;
+          PxTransform origin;
+     };
+
      struct SimLinkData
      {
-          SimLinkData(std::string name, std::string parent, PxShape* shape):
+          SimLinkData(std::string name, std::string parent, PxShape* shape, PxTransform origin):
                name(name),
-               parent(parent),
-               shape(shape)
+               parent(parent)
           {
+               link_shapes.push_back(SimLinkShape(shape, origin));
                transform = PxTransform(PxIdentity);
           };
           
           std::string name;
           std::string parent;
           PxTransform transform;
-          PxShape* shape;
+          std::vector<SimLinkShape> link_shapes;
      };
 
      struct SimJointProjectionBuffer

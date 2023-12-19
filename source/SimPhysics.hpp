@@ -115,7 +115,10 @@ namespace sim{
 
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
     {
-      gSubgroupLinks->at(it->first).shape->setLocalPose(gSubgroupLinks->at(it->first).transform);
+      for(auto link_shape : it->second.link_shapes)
+      {
+        link_shape.shape->setLocalPose(it->second.transform*link_shape.origin);
+      }
     }
   }
 

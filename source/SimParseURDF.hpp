@@ -66,22 +66,41 @@ namespace sim
       shape->setRestOffset(0.002f); 
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       
-      gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape));
+      PxTransform origin(
+        PxVec3(link->collision->origin.position.x,
+        link->collision->origin.position.y,
+        link->collision->origin.position.z),
+        PxQuat(link->collision->origin.rotation.x,
+        link->collision->origin.rotation.y,
+        link->collision->origin.rotation.z,
+        link->collision->origin.rotation.w)
+      );
+
+      if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
+        gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
+      else
+        gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
     }
   }
 
   void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::vector<urdf::LinkConstSharedPtr>& chain_links)
   {
 
-    if(link_map.find(link->name) != link_map.end())
-        return;
-
-    if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertSubgroupLink(link->getParent(), link_map, chain_links);
-
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
 
-    SimInsertSubgroupLinkShape(link, link_map, parent);
+    if(link->collision_array.size())
+    {
+      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
+      for(urdf::CollisionSharedPtr it : link->collision_array)
+      {
+        link_ptr->collision = it;
+        SimInsertSubgroupLinkShape(link_ptr, link_map, parent);
+      }
+    }
+    else
+    {
+      SimInsertSubgroupLinkShape(link, link_map, parent);
+    }
 
   }
 
