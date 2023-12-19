@@ -146,14 +146,13 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
-	sceneDesc.bounceThresholdVelocity = 0.2f;
 
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	sceneDesc.gpuMaxNumPartitions = 8;
 
 	sceneDesc.limits.maxNbActors = 32;
 
-	sceneDesc.solverType = PxSolverType::eTGS;
+	sceneDesc.solverType = PxSolverType::ePGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
 	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
