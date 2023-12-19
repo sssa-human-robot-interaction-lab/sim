@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<launch>  
+
+  <arg name="gripper" default="none"/>
+
+  <group if="$(eval arg('gripper') in ['robotiq_2f_85',])">
+    <param name="gripper_description" command="$(find xacro)/xacro $(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model.xacro" />  
+    <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+      <remap from="joint_states" to="sim/joint_states" />
+      <remap from="robot_description" to="gripper_description"/>
+      <param name="rate" value="125"/>
+    </node>
+  </group>
+
+  <group if="$(eval arg('gripper') in ['mia_hand',])">
+    <param name="gripper_description" command="$(find xacro)/xacro $(find mia_hand_description)/urdf/mia_hand_launch.urdf.xacro" />
+    <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+      <remap from="joint_states" to="sim/joint_states" />
+      <remap from="robot_description" to="gripper_description"/>
+      <param name="rate" value="125"/>
+    </node>
+  </group>
+
+</launch>

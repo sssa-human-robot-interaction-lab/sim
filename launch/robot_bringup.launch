@@ -3,7 +3,7 @@
 
   <arg name="robot" default="ur10e"/>
   <arg name="bookcase" default="false"/>
-  <arg name="gripper" default="false"/>
+  <arg name="gripper" default="none"/>
 
   <group ns="sim">
 
@@ -39,14 +39,9 @@
     </group>
   </group>
 
-  <group if="$(arg gripper)">
-    <param name="gripper_description" command="$(find xacro)/xacro $(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model.xacro" />  
-    <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-      <remap from="joint_states" to="sim/joint_states"/>
-      <remap from="robot_description" to="gripper_description"/>
-      <param name="rate" value="125"/>
-    </node>
-  </group>
+  <include file="$(find sim)/launch/gripper_state_publisher.launch">
+    <arg name="gripper" value="$(arg gripper)"/> 
+  </include>
   
   <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim.rviz" required="true">
     <remap from="camera_placement" to="sim/throws" />
