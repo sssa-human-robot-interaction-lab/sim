@@ -184,7 +184,7 @@ namespace sim{
     gSeparationsFilter->filter(gSeparationInv);
     gSoftMaterial->setRestitution(-1.f);
     gSoftMaterial->setDamping(gSeparationsFilter->get());
-    gSeparation = PX_MAX_F32;
+    gSeparation = 1e3f;
 
     if(gThrowsAdd->size())
     {
