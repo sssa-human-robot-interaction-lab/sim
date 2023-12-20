@@ -22,6 +22,7 @@ namespace sim{
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
+  static PxMaterial*				gSoftMaterial	= NULL;
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
   static PxArticulationLink* gLink = NULL;
@@ -48,6 +49,7 @@ namespace sim{
   static std::queue<float>* gTimeStepMsec = NULL;
 
   static bool gRunning = true;
+  static bool gProjection = false;
 
   static std::string gRoot;
   static PxTransform* gFixedFrameTransform = NULL;
@@ -100,6 +102,11 @@ namespace sim{
     
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 
+    for(PxU32 i = 0; i < gThrows->size(); ++i)
+    {
+      gThrows->at(i)->setGlobalPose(gThrowsTransforms->at(i));
+    }
+
     *gPose = gLink->getGlobalPose();
     gTwist->linear = gLink->getLinearVelocity();
     gTwist->angular = gLink->getAngularVelocity();
@@ -136,6 +143,11 @@ namespace sim{
       gScene->simulate(gCoefficients->dt);
       gScene->fetchResults(true);
 
+      for(PxU32 i = 0; i < gThrows->size(); ++i)
+      {
+        gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
+      }
+
       for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
       {
         gJointsData->at(it->first).projection.unconstrained_position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
@@ -143,8 +155,12 @@ namespace sim{
         gJointsData->at(it->first).projection.projectPosition(gCoefficients->proj*gCoefficients->dt);
       } 
 
+      gProjection = true;
+
       gScene->simulate(gCoefficients->proj*gCoefficients->dt);
       gScene->fetchResults(true);
+
+      gProjection = false;
   }
 
   PxRigidDynamic* SimCreateThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
@@ -153,7 +169,8 @@ namespace sim{
     dynamic->setMass(0.f);
     dynamic->setAngularDamping(0.5f);
     dynamic->setLinearVelocity(velocity);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
+    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
+    shape->setContactOffset(0.2f);
     gScene->addActor(*dynamic);
     gThrows->push_back(dynamic);
     gThrowsTransforms->push_back(pose);
@@ -162,11 +179,18 @@ namespace sim{
 
   void SimThrows()
   {
+
+    gSeparationInv = 1.f/gSeparation;
+    gSeparationsFilter->filter(gSeparationInv);
+    gSoftMaterial->setRestitution(-1.f);
+    gSoftMaterial->setDamping(gSeparationsFilter->get());
+    gSeparation = PX_MAX_F32;
+
     if(gThrowsAdd->size())
     {
       float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
       float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.1f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f))/gCoefficients->proj);
+      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f)));
       gThrowsAdd->pop();
     }
 

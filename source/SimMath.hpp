@@ -33,12 +33,16 @@ namespace sim
             samples_[currentIndex_] = input;
             sum_ += input;
             currentIndex_ = (currentIndex_ + 1) % numSamples_;
-                    avg_ = sum_ / numSamples_;
+            avg_ = sum_ / numSamples_;
         }
 
-            float get() {
-                return avg_;
-            }
+        float get() {
+            return avg_;
+        }
+
+        float getGtZero() {
+            return avg_ > 0.f ? avg_ : 0.f;
+        }
 
     private:
         int numSamples_;

@@ -72,7 +72,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount)
+			if(contactCount && !gProjection)
 			{
 				contactPoints.resize(contactCount);
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
@@ -166,6 +166,10 @@ void initPhysics(bool /*interactive*/)
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
+
+	gSoftMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
+	gSoftMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gSoftMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
 
   gWrench = new PxSpatialForce();
 
