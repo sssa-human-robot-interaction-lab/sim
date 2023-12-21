@@ -6,7 +6,7 @@
 
 #include <thread>
 
-#include "SimInit.hpp"
+#include "SimAPI.h"
 
 namespace sim_hw_controller
 {

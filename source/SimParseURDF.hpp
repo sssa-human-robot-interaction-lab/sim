@@ -8,6 +8,18 @@ namespace sim
 
 {
 
+  std::vector<std::string> SimGetEndEffectors(std::string end_effector)
+  {
+    std::vector<std::string> end_effectors;
+    std::istringstream iss(end_effector);
+    std::string token;
+    while(std::getline(iss, token, ' '))
+    {
+        end_effectors.push_back(token);
+    }
+    return end_effectors;
+  }
+
   urdf::LinkConstSharedPtr SimGetParentCollisionChainLink(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>& chain_links)
   {
     auto it = std::find_if(chain_links.begin(), chain_links.end(), [&link](urdf::LinkConstSharedPtr l){return l->name == link->name;});
@@ -38,11 +50,11 @@ namespace sim
       return nullptr;
   }
 
-  void SimGetSubGroupLinks(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>& links)
+  void SimGetSubGroupLinks(urdf::LinkConstSharedPtr link, std::vector<urdf::LinkConstSharedPtr>* links)
   {
     for (unsigned int i = 0; i < link->child_links.size(); i++)
     {
-      links.push_back(link->child_links[i]);
+      links->push_back(link->child_links[i]);
       SimGetSubGroupLinks(link->child_links[i], links);
     }
   }
@@ -104,7 +116,7 @@ namespace sim
 
   }
 
-  std::vector<urdf::LinkConstSharedPtr> SimGetChainLinks(urdf::Model urdf, std::string root, std::string tip)
+  void SimGetChainLinks(std::vector<urdf::LinkConstSharedPtr>* chain_links, urdf::Model urdf, std::string root, std::string tip)
   {
     
     KDL::Tree tree;
@@ -113,16 +125,14 @@ namespace sim
     KDL::Chain chain;
     tree.getChain(root, tip, chain);
 
-    std::vector<urdf::LinkConstSharedPtr> links;
+    if(chain_links->size() == 0)
+      chain_links->push_back(urdf.getLink(root));
 
-    links.push_back(urdf.getLink(root));
-
-    for (unsigned int i = 0; i < chain.segments.size(); i++)
+    for (unsigned int i = 0; i < chain.getNrOfSegments(); i++)
     {
-      links.push_back(urdf.getLink(chain.segments[i].getName()));
+      if(std::find_if(chain_links->begin(), chain_links->end(), [&chain, &i](urdf::LinkConstSharedPtr l){return l->name == chain.getSegment(i).getName();}) == chain_links->end())
+        chain_links->push_back(urdf.getLink(chain.getSegment(i).getName()));
     }
-
-    return links;
 
   }
  
@@ -234,7 +244,13 @@ namespace sim
     }
 
     if(sMask.find(chain_links.front()->name) == sMask.end())
-      sMask[chain_links.front()->name] = sMask[std::find_if(chain_links.front()->child_links.begin(), chain_links.front()->child_links.end(), [](urdf::LinkSharedPtr l){return sMask.find(l->name) != sMask.end();})->get()->name];
+    {
+      auto it = std::find_if(chain_links.front()->child_links.begin(), chain_links.front()->child_links.end(), [](urdf::LinkSharedPtr l){return sMask.find(l->name) != sMask.end();});
+      if(it != chain_links.front()->child_links.end())
+        sMask[chain_links.front()->name] = sMask[it->get()->name];
+      else
+        sMask[chain_links.front()->name] = PX_MAX_U16;
+    }
 
     sMask[fixed_frame] = sMask[chain_links.front()->name];
 

@@ -14,10 +14,6 @@ bool SimInit(ros::NodeHandle nh)
   gScene->lockWrite();
 	gScene->lockRead();
 
-  gArticulation = gPhysics->createArticulationReducedCoordinate();
-  gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-  gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
-
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
   {
@@ -48,6 +44,12 @@ bool SimInit(ros::NodeHandle nh)
     return false;
   }
 
+  if(urdf_model.getLink(fixed_frame) == nullptr)
+  {
+    ROS_ERROR_STREAM("Fixed frame link '" << fixed_frame << "' not found in URDF");
+    return false;
+  }
+
   ROS_INFO_STREAM("Found fixed frame: " <<  fixed_frame);
 
   std::string end_effector;
@@ -57,15 +59,29 @@ bool SimInit(ros::NodeHandle nh)
     return false;
   }
 
-  ROS_INFO_STREAM("Found end-effector: " << end_effector);
+  std::vector<std::string> end_effectors = SimGetEndEffectors(end_effector);
 
-  std::vector<urdf::LinkConstSharedPtr> chain_links = SimGetChainLinks(urdf_model, fixed_frame, end_effector);
+  for( auto it = end_effectors.begin(); it != end_effectors.end(); ++it)
+  {
+    if(urdf_model.getLink(*it) == nullptr)
+    {
+      ROS_ERROR_STREAM("End effector link '" << *it << "' not found in URDF");
+      return false;
+    }
+    ROS_INFO_STREAM("Found end effector: " << *it);
+  }
 
-  std::vector<urdf::LinkConstSharedPtr> subgroup_links;
-  SimGetSubGroupLinks(chain_links.back(), subgroup_links);
+  std::vector<std::vector<urdf::LinkConstSharedPtr>> chain_links(end_effectors.size());
+  std::vector<std::vector<urdf::LinkConstSharedPtr>> subgroup_links(end_effectors.size());
+  std::vector<urdf::LinkConstSharedPtr> all_chain_links;
 
-  std::vector<urdf::LinkConstSharedPtr> all_chain_links = chain_links;
-  all_chain_links.insert(all_chain_links.end(), subgroup_links.begin(), subgroup_links.end());
+  for( unsigned int i = 0; i < end_effectors.size(); i++ )
+  {
+    SimGetChainLinks(&chain_links[i], urdf_model, fixed_frame, end_effectors[i].c_str());
+    SimGetSubGroupLinks(chain_links[i].back(), &subgroup_links[i]);
+    all_chain_links.insert(all_chain_links.end(), chain_links[i].begin(), chain_links[i].end());
+    all_chain_links.insert(all_chain_links.end(), subgroup_links[i].begin(), subgroup_links[i].end());
+  }
 
   std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links, fixed_frame);
 
@@ -79,52 +95,61 @@ bool SimInit(ros::NodeHandle nh)
     SimInsertOtherLink(other_links[i], rigid_actors_map, fixed_frame);  
   }
 
-  std::map<std::string, PxArticulationLink*> link_map;
-  if(chain_links.front()->getParent() != nullptr)
-  {
-    link_map[chain_links.front()->name] = gArticulation->createLink(NULL, 
-    rigid_actors_map[chain_links.front()->getParent()->name]->getGlobalPose()* PxTransform(
-      PxVec3(
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.x,
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.y,
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.position.z
-      ),
-      PxQuat(
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
-        chain_links.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
-      )
-    ));
-  }
-  else
-  {
-    link_map[chain_links.front()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
-  }
-  SimInsertChainLinkShape(chain_links.front(), link_map, true);
-  for (unsigned int i = 0; i < chain_links.size(); i++)
-  {
-    SimInsertChainLink(chain_links[i], link_map, fixed_frame);  
-  }
-  for (unsigned int i = 0; i < subgroup_links.size(); i++)
-  {
-    SimInsertSubgroupLink(subgroup_links[i], link_map, chain_links);  
-  }
+  gArticulationPtrBuffer.resize(end_effectors.size());
 
-  gScene->addArticulation(*gArticulation);
-  gCache = gArticulation->createCache();
-  gLink = link_map[end_effector];
-  gRoot = urdf_model.getRoot()->name;
-  *gFixedFrameTransform = link_map[fixed_frame]->getGlobalPose();
+  for (unsigned int i = 0; i < chain_links.size(); ++i)
+  {
+    
+    gArticulation = gPhysics->createArticulationReducedCoordinate();
+    gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
+    gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
+  
+    std::vector<urdf::LinkConstSharedPtr> chain = chain_links[i];
+    
+    std::map<std::string, PxArticulationLink*> link_map;
+    if(chain.front()->getParent() != nullptr)
+    {
+      link_map[chain.front()->name] = gArticulation->createLink(NULL, 
+      rigid_actors_map[chain.front()->getParent()->name]->getGlobalPose()* PxTransform(
+        PxVec3(
+          chain.front()->parent_joint->parent_to_joint_origin_transform.position.x,
+          chain.front()->parent_joint->parent_to_joint_origin_transform.position.y,
+          chain.front()->parent_joint->parent_to_joint_origin_transform.position.z
+        ),
+        PxQuat(
+          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
+          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
+          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
+          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
+        )
+      ));
+    }
+    else
+    {
+      link_map[chain.front()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
+    }
+    SimInsertChainLinkShape(chain.front(), link_map, true);
+    for (unsigned int i = 0; i < chain.size(); i++)
+    {
+      SimInsertChainLink(chain[i], link_map, fixed_frame);  
+    }
+    
+    for (unsigned int j = 0; j < subgroup_links[i].size(); j++)
+    {
+      SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
+    }
+    gScene->addArticulation(*gArticulation);
+    gArticulationPtrBuffer[i] = new SimArticulationData(gArticulation, link_map[end_effectors[i]], fixed_frame, gJointsData->size());
+  }    
 
-  gOperationalSpace = new SimOperationalSpace(gArticulation->getDofs());
-  gCoefficients = new SimCoefficients();
-  gTargetPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
-  gPose = new PxTransform(gLink->getGlobalPose().p, gLink->getGlobalPose().q);
-  gTwist = new PxSpatialVelocity();
-	gSeparationsFilter = new SimMovingAverageFilter(50);
+  gArticulationPtrBuffer[0]->target_pose->p.y -= 0.25;
+  gArticulationPtrBuffer[1]->target_pose->p.y += 0.25;                 
+
   gTimeStepMsec = new std::queue<float>();
-
+	gSeparationsFilter = new SimMovingAverageFilter(50);
+  gCoefficients = new SimCoefficients();
+  gRoot = urdf_model.getRoot()->name;
+  
   gScene->unlockRead();
   gScene->unlockWrite();
 

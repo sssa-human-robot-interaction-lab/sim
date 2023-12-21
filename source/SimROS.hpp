@@ -148,20 +148,6 @@ namespace sim
     gWrench->torque.z = msg->torque.z;
   }
 
-  void SimROSJointsCallback(const sensor_msgs::JointState::ConstPtr& msg)
-  {
-    for(int i = 0; i < msg->name.size(); ++i)
-    {
-      std::map<std::string, SimJointData>::iterator it = gJointsData->find(msg->name[i]);
-      if(it != gJointsData->end())
-      {
-        it->second.position = msg->position[i];
-        it->second.velocity = msg->velocity[i];
-        it->second.effort = msg->effort[i];
-      }
-    }
-  }
-
   void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
   {
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
@@ -198,23 +184,23 @@ namespace sim
     }
     pub->joint_states.publish(joint_state);
 
-    cartesian_control_msgs::CartesianTrajectoryPoint point;
-    point.pose.position.x = gPose->p.x;
-    point.pose.position.y = gPose->p.y;
-    point.pose.position.z = gPose->p.z;
-    point.pose.orientation.x = gPose->q.x;
-    point.pose.orientation.y = gPose->q.y;
-    point.pose.orientation.z = gPose->q.z;
-    point.pose.orientation.w = gPose->q.w;
+    // cartesian_control_msgs::CartesianTrajectoryPoint point;
+    // point.pose.position.x = gPose->p.x;
+    // point.pose.position.y = gPose->p.y;
+    // point.pose.position.z = gPose->p.z;
+    // point.pose.orientation.x = gPose->q.x;
+    // point.pose.orientation.y = gPose->q.y;
+    // point.pose.orientation.z = gPose->q.z;
+    // point.pose.orientation.w = gPose->q.w;
 
-    point.twist.linear.x = gTwist->linear.x;
-    point.twist.linear.y = gTwist->linear.y;
-    point.twist.linear.z = gTwist->linear.z;
-    point.twist.angular.x = gTwist->angular.x;
-    point.twist.angular.y = gTwist->angular.y;
-    point.twist.angular.z = gTwist->angular.z;
+    // point.twist.linear.x = gTwist->linear.x;
+    // point.twist.linear.y = gTwist->linear.y;
+    // point.twist.linear.z = gTwist->linear.z;
+    // point.twist.angular.x = gTwist->angular.x;
+    // point.twist.angular.y = gTwist->angular.y;
+    // point.twist.angular.z = gTwist->angular.z;
 
-    pub->pose.publish(point);
+    // pub->pose.publish(point);
 
     std_msgs::Float64MultiArray simulation_data;
     simulation_data.data.resize(5);

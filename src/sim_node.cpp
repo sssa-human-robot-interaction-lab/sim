@@ -2,7 +2,7 @@
 
 #include <thread>
 
-#include "../source/SimInit.hpp"
+#include "../source/SimAPI.h"
 
 int main(int argc, char ** argv)
 {

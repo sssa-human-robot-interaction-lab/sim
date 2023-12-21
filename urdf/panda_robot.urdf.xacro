@@ -18,8 +18,10 @@
     </joint>
   </xacro:unless>
 
+  <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+  
   <xacro:if value="$(arg bookcase)">
-    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <xacro:bookcase />
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.25" rpy="0 0 ${pi/2}"/>
       <parent link="robot_base"/>
@@ -29,6 +31,6 @@
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="tool0"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="panda_link8"/>
 
 </robot>

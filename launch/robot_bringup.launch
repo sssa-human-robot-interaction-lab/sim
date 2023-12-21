@@ -36,9 +36,19 @@
       <param name="fixed_frame" value="iiwa_link_0"/>
       <param name="end_effector" value="iiwa_link_ee"/>
     </group>
+
+    <group if="$(eval arg('robot') == 'yumi')">
+      <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/yumi_robot.urdf.xacro' bookcase:=$(arg bookcase)"/>
+      <include file="$(find yumi_moveit_config)/launch/planning_context.launch">
+        <arg name="load_robot_description" value="false"/>
+      </include>
+      <param name="fixed_frame" value="yumi_base_link"/>
+      <param name="end_effector" value="yumi_link_7_r yumi_link_7_l"/>
+    </group>
+
   </group>
 
-  <include file="$(find sim)/launch/gripper_state_publisher.launch">
+  <include unless="$(eval arg('robot') == 'yumi')" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
   

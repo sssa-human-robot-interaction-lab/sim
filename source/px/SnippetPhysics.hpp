@@ -198,13 +198,22 @@ void stepPhysics(bool /*interactive*/)
 	
 	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
-	SimUpdateJacobian();
-
-	SimUpdateOperationalSpace();
+	for(auto gArticulationPtr : gArticulationPtrBuffer)
+	{
+		gArticulationPtr->assign();	
+		SimUpdateJacobian();
+		SimUpdateOperationalSpace();
+	}
 
 	SimStep();
 
-  SimFetch();
+	for(auto gArticulationPtr : gArticulationPtrBuffer)
+	{
+		gArticulationPtr->assign();	
+		SimFetch();
+	}
+
+	SimConclude();
 
 	SimThrows();
 
