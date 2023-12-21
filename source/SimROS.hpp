@@ -126,16 +126,31 @@ namespace sim
     gCoefficients->pinv = SimInv(config.pinv);
   }
 
-  void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
+  void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
-    gTargetPose->p.x = msg->position.x;
-    gTargetPose->p.y = msg->position.y;
-    gTargetPose->p.z = msg->position.z;
-    gTargetPose->q.x = msg->orientation.x;
-    gTargetPose->q.y = msg->orientation.y;
-    gTargetPose->q.z = msg->orientation.z;
-    gTargetPose->q.w = msg->orientation.w;
-    *gTargetPose = (*gFixedFrameTransform)*(*gTargetPose);
+    auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
+      [&](SimArticulationData* data){return data->name == msg->child_frame_id && data->fixed_frame == msg->header.frame_id;});
+    if(it == gArticulationPtrBuffer.end())
+    {
+      it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
+      [&](SimArticulationData* data){return data->fixed_frame == msg->header.frame_id;});
+      if(it == gArticulationPtrBuffer.end())
+      {
+        ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
+        return;
+      }
+      ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
+      return;
+    }
+    PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
+    gArticulationPtrBuffer[id]->target_pose->p.x = msg->transform.translation.x;
+    gArticulationPtrBuffer[id]->target_pose->p.y = msg->transform.translation.y;
+    gArticulationPtrBuffer[id]->target_pose->p.z = msg->transform.translation.z;
+    gArticulationPtrBuffer[id]->target_pose->q.x = msg->transform.rotation.x;
+    gArticulationPtrBuffer[id]->target_pose->q.y = msg->transform.rotation.y;
+    gArticulationPtrBuffer[id]->target_pose->q.z = msg->transform.rotation.z;
+    gArticulationPtrBuffer[id]->target_pose->q.w = msg->transform.rotation.w;
+    *gArticulationPtrBuffer[id]->target_pose = (*gFixedFrameTransform)*(*gArticulationPtrBuffer[id]->target_pose);
   }
 
   void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
@@ -229,8 +244,8 @@ namespace sim
   {
     SimROSSubscribers(ros::NodeHandle& nh)
     {
-      pose = nh.subscribe<geometry_msgs::Pose>("target_pose", 1, sim::SimROSPoseCallback);
-      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
+      pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
+      // wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
     }
     ros::Subscriber pose;

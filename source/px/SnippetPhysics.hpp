@@ -81,7 +81,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
-					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
+					// if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
@@ -190,7 +190,7 @@ void initPhysics(bool /*interactive*/)
 
 Eigen::IOFormat format(3, 0, ", ", "\n");
 
-void stepPhysics(bool /*interactive*/)
+void stepPhysics(bool simple)
 {
 
 	gScene->lockWrite();
@@ -205,17 +205,19 @@ void stepPhysics(bool /*interactive*/)
 		SimUpdateOperationalSpace();
 	}
 
-	SimStep();
+	SimStep(simple);
 
 	for(auto gArticulationPtr : gArticulationPtrBuffer)
 	{
 		gArticulationPtr->assign();	
-		SimFetch();
+		SimFetch(simple);
 	}
 
-	SimConclude();
-
-	SimThrows();
+	if(!simple)
+	{
+		SimConclude();
+		SimThrows();
+	}
 
 	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 

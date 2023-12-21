@@ -62,9 +62,11 @@ namespace sim
 
   struct SimArticulationData
   {
-    SimArticulationData(PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
+    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
+      id(id),
       articulation(articulation),
-      effector(effector)
+      effector(effector),
+      fixed_frame(fixed_frame)
     {
       joint_data_offset = scene_joints - articulation->getDofs();
       name = effector->getName();
@@ -74,6 +76,9 @@ namespace sim
       target_pose = new PxTransform(*pose);
       twist = new PxSpatialVelocity();
       fixed_root_transform = new PxTransform(articulation->getRootGlobalPose());
+      wrench = new PxSpatialForce();
+      wrench->force = PxVec3(0);
+      wrench->torque = PxVec3(0);
     };
 
     void assign()
@@ -87,9 +92,12 @@ namespace sim
       gTwist = twist;
       gOperationalSpace = op;
       gFixedFrameTransform = fixed_root_transform;
+      gWrench = wrench;
     }
 
+    PxU8 id;
     std::string name;
+    std::string fixed_frame;
     PxU8 joint_data_offset;
     PxArticulationReducedCoordinate* articulation;
     PxArticulationCache* cache;
@@ -99,6 +107,7 @@ namespace sim
     PxTransform* target_pose;
     PxSpatialVelocity* twist;
     PxTransform* fixed_root_transform;
+    PxSpatialForce* wrench;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;
@@ -148,10 +157,12 @@ namespace sim
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
   }
 
-  void SimStep()
+  void SimStep(bool simple = true)
   {
       gScene->simulate(gCoefficients->dt);
       gScene->fetchResults(true);
+
+      if(simple) return;
 
       for(PxU32 i = 0; i < gThrows->size(); ++i)
       {
@@ -173,18 +184,31 @@ namespace sim
       gProjection = false;
   }
 
-  void SimFetch()
+  void SimFetch(bool simple = true)
   {
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    if(simple)
     {
-      gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
-      gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
-      gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
-      gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_position;
-      gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_velocity;
+      for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+      {
+        gJointsData->at(it->first).position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+        gJointsData->at(it->first).velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+      }
+    }
+    else
+    {
+      for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+      {
+        gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
+        gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
+        gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
+        gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_position;
+        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_velocity;
+      }
+
+      gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
     }
 
-    gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+    
 
   }
 
