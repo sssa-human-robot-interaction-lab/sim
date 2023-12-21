@@ -142,17 +142,6 @@ bool SimInit(ros::NodeHandle nh)
     gArticulationPtrBuffer[i] = new SimArticulationData(i, gArticulation, link_map[end_effectors[i]], fixed_frame, gJointsData->size());
   }   
 
-  gJoints->at("yumi_joint_1_l")->setJointPosition(PxArticulationAxis::eSWING2, 0.7);
-  gJoints->at("yumi_joint_1_r")->setJointPosition(PxArticulationAxis::eSWING2, -0.7);
-  gArticulationPtrBuffer[0]->articulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
-  gArticulationPtrBuffer[1]->articulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
-  *gArticulationPtrBuffer[0]->target_pose = gArticulationPtrBuffer[0]->effector->getGlobalPose();
-  *gArticulationPtrBuffer[1]->target_pose = gArticulationPtrBuffer[1]->effector->getGlobalPose();
-  *gArticulationPtrBuffer[0]->pose = gArticulationPtrBuffer[0]->effector->getGlobalPose();
-  *gArticulationPtrBuffer[1]->pose = gArticulationPtrBuffer[1]->effector->getGlobalPose();
-  gJointsData->at("yumi_joint_1_l").position = 0.7;
-  gJointsData->at("yumi_joint_1_r").position = -0.7;
-
   gTimeStepMsec = new std::queue<float>();
 	gSeparationsFilter = new SimMovingAverageFilter(50);
   gCoefficients = new SimCoefficients();
