@@ -81,7 +81,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
-					// if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
+					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
@@ -202,19 +202,19 @@ void stepPhysics(bool simple)
 	{
 		gArticulationPtr->assign();	
 		SimUpdateJacobian();
-		SimUpdateOperationalSpace();
+		SimPrepareStep();
 	}
 
 	SimStep(simple);
-
-	for(auto gArticulationPtr : gArticulationPtrBuffer)
-	{
-		gArticulationPtr->assign();	
-		SimFetch(simple);
-	}
+	SimFetch(simple);
 
 	if(!simple)
 	{
+		for(auto gArticulationPtr : gArticulationPtrBuffer)
+		{
+			gArticulationPtr->assign();	
+			SimPrepareConclude();
+		}
 		SimConclude();
 		SimThrows();
 	}

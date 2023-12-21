@@ -7,7 +7,6 @@
 namespace sim 
 
 {
-
   std::vector<std::string> SimGetEndEffectors(std::string end_effector)
   {
     std::vector<std::string> end_effectors;

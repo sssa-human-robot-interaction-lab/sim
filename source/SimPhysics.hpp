@@ -59,6 +59,7 @@ namespace sim
   static SimMovingAverageFilter* gSeparationsFilter = NULL;
 
   static PxU8 jOff = 0;
+  static PxU8 jDofs = 0;
 
   struct SimArticulationData
   {
@@ -68,7 +69,8 @@ namespace sim
       effector(effector),
       fixed_frame(fixed_frame)
     {
-      joint_data_offset = scene_joints - articulation->getDofs();
+      dofs = articulation->getDofs();
+      joint_data_offset = scene_joints - dofs;
       name = effector->getName();
       cache = articulation->createCache();
       op = new SimOperationalSpace(articulation->getDofs());
@@ -83,11 +85,12 @@ namespace sim
 
     void assign()
     {
+      jOff = joint_data_offset;
+      jDofs = dofs;
       gArticulation = articulation;
       gLink = effector;
       gCache = cache;
       gPose = pose;
-      jOff = joint_data_offset;
       gTargetPose = target_pose;
       gTwist = twist;
       gOperationalSpace = op;
@@ -96,6 +99,7 @@ namespace sim
     }
 
     PxU8 id;
+    PxU8 dofs;
     std::string name;
     std::string fixed_frame;
     PxU8 joint_data_offset;
@@ -130,7 +134,7 @@ namespace sim
     }
   }
 
-  void SimUpdateOperationalSpace()
+  void SimPrepareStep()
   {
     gPose->p = gLink->getGlobalPose().p;
     gPose->q = gLink->getGlobalPose().q;
@@ -150,9 +154,12 @@ namespace sim
     gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
     gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
+    PxU8 id;
     for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
     {
-      gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = SimClamp(gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff), -it->second->getMaxJointVelocity(), it->second->getMaxJointVelocity());
+      id = gJointsData->at(it->first).id - jOff;
+      if(id >= 0 && id < jDofs)
+        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = SimClamp(gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff), -it->second->getMaxJointVelocity(), it->second->getMaxJointVelocity());
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
   }
@@ -182,6 +189,7 @@ namespace sim
       gScene->fetchResults(true);
 
       gProjection = false;
+
   }
 
   void SimFetch(bool simple = true)
@@ -193,23 +201,30 @@ namespace sim
         gJointsData->at(it->first).position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
         gJointsData->at(it->first).velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
       }
+      return;
     }
-    else
+    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
     {
-      for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+      gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
+      gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
+      gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
+    }
+  }
+
+  void SimPrepareConclude()
+  {
+    PxU8 id;
+    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    {
+      id = gJointsData->at(it->first).id - jOff;
+      if(id >= 0 && id < jDofs)
       {
-        gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
-        gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
-        gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
         gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_position;
         gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_velocity;
       }
-
-      gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
     }
 
-    
-
+    gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
   }
 
   void SimConclude()

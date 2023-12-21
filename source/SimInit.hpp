@@ -140,7 +140,7 @@ bool SimInit(ros::NodeHandle nh)
     }
     gScene->addArticulation(*gArticulation);
     gArticulationPtrBuffer[i] = new SimArticulationData(i, gArticulation, link_map[end_effectors[i]], fixed_frame, gJointsData->size());
-  }    
+  }   
 
   gJoints->at("yumi_joint_1_l")->setJointPosition(PxArticulationAxis::eSWING2, 0.7);
   gJoints->at("yumi_joint_1_r")->setJointPosition(PxArticulationAxis::eSWING2, -0.7);
