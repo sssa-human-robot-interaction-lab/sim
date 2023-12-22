@@ -42,7 +42,7 @@ namespace sim
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
-  static std::deque<PxVec3>* gThrowsContacts = NULL;
+  static std::deque<PxVec3>* gContacts = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
   static PxTransform* gThrowPose = NULL;
 
@@ -141,11 +141,12 @@ namespace sim
     gTwist->linear = gLink->getLinearVelocity();
     gTwist->angular = gLink->getAngularVelocity();
 
-    gOperationalSpace->dp = gTargetPose->p - gPose->p;
+    gOperationalSpace->dp = SimClamp(gTargetPose->p - gPose->p, 0.5);
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
     if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
     gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-    gOperationalSpace->dr = gPose->rotate(gOperationalSpace->angle*gOperationalSpace->axis);
+    gOperationalSpace->dr = gPose->rotate(SimClamp(gOperationalSpace->angle, 0.7)*gOperationalSpace->axis);
+
 
     SimPseudoInverse(&gCoefficients->pinv, gOperationalSpace, gCoefficients->lambda);
 
@@ -159,7 +160,7 @@ namespace sim
     {
       id = gJointsData->at(it->first).id - jOff;
       if(id >= 0 && id < jDofs)
-        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = SimClamp(gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff), -it->second->getMaxJointVelocity(), it->second->getMaxJointVelocity());
+        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
   }
@@ -304,7 +305,8 @@ namespace sim
       }
     }
 
-    if(gThrowsContacts->size())gThrowsContacts->pop_front();
+    while(gContacts->size() > 50)gContacts->pop_front();
+    if(gContacts->size())gContacts->pop_front();
   }
 
 } // namespace sim

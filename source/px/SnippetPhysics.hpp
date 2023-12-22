@@ -81,7 +81,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
-					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
+					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
@@ -180,7 +180,7 @@ void initPhysics(bool /*interactive*/)
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
-	gThrowsContacts = new std::deque<PxVec3>();
+	gContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
 

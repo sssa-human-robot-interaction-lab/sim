@@ -61,7 +61,8 @@ namespace sim
   {
     int i = 0;
     std::deque<PxTransform> throws = *gThrowsTransforms;
-    std::deque<PxVec3> contacts = *gThrowsContacts;
+    std::deque<PxVec3> contacts;
+    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
     visualization_msgs::MarkerArray markers;
     while(throws.size() > 50) throws.pop_front();
     while(throws.size())
@@ -89,7 +90,7 @@ namespace sim
       throws.pop_front();
       i++;
     }
-    while(contacts.size() > 50) contacts.pop_front();
+    i = 0;
     while(contacts.size())
     {
       visualization_msgs::Marker marker;

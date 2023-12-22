@@ -73,7 +73,10 @@ namespace sim
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
       }
-      sMask[link->name] = sMask[parent];
+      if(sMask.find(link->name) == sMask.end())
+      {
+        sMask[link->name] = sMask[parent];
+      }
       shape->setRestOffset(0.002f); 
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       
