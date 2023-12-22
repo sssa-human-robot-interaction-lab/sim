@@ -15,7 +15,7 @@
     <xacro:property name="origin_rpy" value="0 0 0"/>
   </xacro:unless>
 
-  <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+  <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
 
   <xacro:if value="$(arg bookcase)">
     <xacro:bookcase />
