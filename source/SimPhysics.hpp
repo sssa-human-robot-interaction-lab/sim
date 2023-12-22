@@ -46,9 +46,6 @@ namespace sim
   static std::queue<PxTransform>* gThrowsAdd = NULL;
   static PxTransform* gThrowPose = NULL;
 
-  static std::queue<float>* gTimeStepMsec = NULL;
-  static SimTimes* gTimes = NULL;
-
   static bool gRunning = true;
   static bool gContactLocked = false;
 
@@ -58,6 +55,7 @@ namespace sim
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
   static SimMovingAverageFilter* gSeparationsFilter = NULL;
+  static SimTimes* gTimes = NULL;
 
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
@@ -204,10 +202,10 @@ namespace sim
   void SimStep()
   {
     SimContactLock();
-
+    
     gScene->simulate(gCoefficients->proj*gCoefficients->dt);
     gScene->fetchResults(true);
-
+    
     SimContactRelease();
 
     for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)

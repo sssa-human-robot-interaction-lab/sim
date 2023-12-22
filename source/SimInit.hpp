@@ -142,9 +142,6 @@ bool SimInit(ros::NodeHandle nh)
     gArticulationPtrBuffer[i] = new SimArticulationData(i, gArticulation, link_map[end_effectors[i]], fixed_frame, gJointsData->size());
   }   
 
-  gTimeStepMsec = new std::queue<float>();
-	gSeparationsFilter = new SimMovingAverageFilter(50);
-  gCoefficients = new SimCoefficients();
   gRoot = urdf_model.getRoot()->name;
   
   gScene->unlockRead();
