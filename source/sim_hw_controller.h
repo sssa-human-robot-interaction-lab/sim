@@ -5,6 +5,7 @@
 #include <hardware_interface/joint_command_interface.h>
 
 #include <thread>
+#include <future>
 
 #include "SimAPI.h"
 
@@ -32,18 +33,17 @@ namespace sim_hw_controller
       virtual void reset();
 
       virtual void sync();
-      virtual void sync(const ros::TimerEvent& event);
+      
+      virtual void step(const ros::TimerEvent& event);
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
       
-      std::thread m_sim_thread;
-
       sim::SimROSDynamicReconfigure* m_reconfigure;
       sim::SimROSSubscribers* m_sub;
       sim::SimROSPublishers* m_pub;
       sim::SimROSTimers* m_timers;
 
-      ros::Timer m_sync_timer;
+      ros::Timer m_loop_timer;
 
   };
 

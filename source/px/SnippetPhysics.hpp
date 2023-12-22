@@ -72,7 +72,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount && !SimContactLock())
+			if(contactCount && !gContactLocked)
 			{
 				contactPoints.resize(contactCount);
 				pairs[i].extractContacts(&contactPoints[0], contactCount);

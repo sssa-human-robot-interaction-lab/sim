@@ -115,13 +115,12 @@ namespace sim
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;
 
-  bool SimContactLock()
+  void SimContactLock()
   {
-    if (gContactLocked) return true;
     gContactLocked = true;
   }
 
-  bool SimContactRelease()
+  void SimContactRelease()
   {
     gContactLocked = false;
   }
