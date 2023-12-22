@@ -90,7 +90,6 @@ namespace sim
       throws.pop_front();
       i++;
     }
-    i = 0;
     while(contacts.size())
     {
       visualization_msgs::Marker marker;
