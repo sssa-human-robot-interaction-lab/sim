@@ -7,6 +7,23 @@ using namespace physx;
 
 namespace sim
 {
+     struct SimTimes
+     {
+          void time(std::function<void()> f, PxReal* total)
+          {
+               std::chrono::high_resolution_clock::time_point tic = std::chrono::high_resolution_clock::now();
+               f();
+               *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
+          }
+
+          PxReal ik_prep;
+          PxReal ik;
+          PxReal step_prep;
+          PxReal step;
+          PxReal conclude;
+          PxReal throws;
+          PxReal total;
+     };
      
      struct SimLinkShape
      {

@@ -218,13 +218,18 @@ namespace sim
     // pub->pose.publish(point);
 
     std_msgs::Float64MultiArray simulation_data;
-    simulation_data.data.resize(5);
-    if(gTimeStepMsec->size() > 0)
-      simulation_data.data[0] = gTimeStepMsec->back();
-    simulation_data.data[1] = gSeparationInv;
-    simulation_data.data[2] = gSeparationsFilter->get();
-    simulation_data.data[3] = -gMaterial->getRestitution();
-    simulation_data.data[4] = gMaterial->getDamping();
+    simulation_data.data.resize(11);
+    simulation_data.data[0] = gSeparationInv;
+    simulation_data.data[1] = gSeparationsFilter->get();
+    simulation_data.data[2] = -gMaterial->getRestitution();
+    simulation_data.data[3] = gMaterial->getDamping();
+    simulation_data.data[4] = gTimes->ik_prep;
+    simulation_data.data[5] = gTimes->ik;
+    simulation_data.data[6] = gTimes->step_prep;
+    simulation_data.data[7] = gTimes->step;
+    simulation_data.data[8] = gTimes->conclude;
+    simulation_data.data[9] = gTimes->throws;
+    simulation_data.data[10] = gTimes->total;
 
     pub->simulation_data.publish(simulation_data);
     

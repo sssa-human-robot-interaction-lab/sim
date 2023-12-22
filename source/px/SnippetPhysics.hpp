@@ -72,7 +72,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount && !gProjection)
+			if(contactCount && !SimContactLock())
 			{
 				contactPoints.resize(contactCount);
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
@@ -186,48 +186,40 @@ void initPhysics(bool /*interactive*/)
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 
+	gTimes = new SimTimes();
+
 }
 
 Eigen::IOFormat format(3, 0, ", ", "\n");
 
-void stepPhysics(bool simple)
+void stepPhysics()
 {
 
 	gScene->lockWrite();
 	gScene->lockRead();
-	
-	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
 	for(auto gArticulationPtr : gArticulationPtrBuffer)
 	{
 		gArticulationPtr->assign();	
-		SimUpdateJacobian();
-		SimPrepareStep();
+		gTimes->time(SimIkPrepare, &gTimes->ik_prep);
+		gTimes->time(SimIkStep, &gTimes->ik);
 	}
 
-	SimStep(simple);
-	SimFetch(simple);
+	gTimes->time(SimStepPrepare, &gTimes->step_prep);
+	gTimes->time(SimStep, &gTimes->step);
 
-	if(!simple)
+	for(auto gArticulationPtr : gArticulationPtrBuffer)
 	{
-		for(auto gArticulationPtr : gArticulationPtrBuffer)
-		{
-			gArticulationPtr->assign();	
-			SimPrepareConclude();
-		}
-		SimConclude();
-		SimThrows();
+		gArticulationPtr->assign();	
+		gTimes->time(SimConclude, &gTimes->conclude);
 	}
 
-	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
-
-	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
-	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+	gTimes->time(SimThrows, &gTimes->throws);
 
 	gScene->unlockRead();
 	gScene->unlockWrite();
 
-  usleep(1000);
+  usleep(100);
 }
 
 void keyPress(unsigned char key, const PxTransform& camera)
@@ -266,7 +258,7 @@ int snippetMain(int, const char*const*)
 #else
   while(gRunning)
   {
-		stepPhysics(false);
+		gTimes->time(stepPhysics, &gTimes->total);
   }
 	cleanupPhysics(false);
 #endif
