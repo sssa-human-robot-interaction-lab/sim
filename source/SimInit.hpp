@@ -85,6 +85,8 @@ bool SimInit(ros::NodeHandle nh)
 
   std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links, fixed_frame);
 
+  ROS_INFO_STREAM("Building simulation scene, this may take a while...");
+
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   if(urdf_model.getRoot()->name != fixed_frame)
   {
@@ -147,7 +149,7 @@ bool SimInit(ros::NodeHandle nh)
   gScene->unlockRead();
   gScene->unlockWrite();
 
-  ROS_INFO_STREAM("Initialized simulation");
+  ROS_INFO_STREAM("Initialized simulation!");
 
   return true;
 }

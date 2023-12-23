@@ -34,8 +34,14 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::step(const ros::TimerEvent& event)
   {
+    step();
+  }
+
+  template <class HardwareInterface>
+  void SimHwController<HardwareInterface>::step()
+  {
     sync();
-    stepPhysics();
+    gTimes->time(stepPhysics, &gTimes->total);
   }
 
   template <class HardwareInterface>

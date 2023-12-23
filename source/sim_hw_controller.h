@@ -5,7 +5,6 @@
 #include <hardware_interface/joint_command_interface.h>
 
 #include <thread>
-#include <future>
 
 #include "SimAPI.h"
 
@@ -34,6 +33,8 @@ namespace sim_hw_controller
 
       virtual void sync();
       
+      virtual void step();
+
       virtual void step(const ros::TimerEvent& event);
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;

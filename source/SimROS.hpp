@@ -41,6 +41,10 @@ namespace sim
     gRunning = false;
   }
 
+  void SimStepPhysics(const ros::TimerEvent& event){
+    stepPhysics();
+  }
+
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
     PxTransform pose;
@@ -250,7 +254,7 @@ namespace sim
     SimROSSubscribers(ros::NodeHandle& nh)
     {
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
-      // wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
+      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
     }
     ros::Subscriber pose;
