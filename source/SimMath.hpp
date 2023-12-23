@@ -8,9 +8,21 @@ using namespace Eigen;
 
 namespace sim
 {
+    PxVec3 SimClamp (PxVec3 x, float norm)
+    {
+        return PxVec3(std::max(-norm, std::min(x.x, norm)),
+                      std::max(-norm, std::min(x.y, norm)),
+                      std::max(-norm, std::min(x.z, norm)));
+    }
+
     float SimClamp(float x, float lo, float hi)
     {
         return std::max(lo, std::min(x, hi));
+    }
+
+    float SimClamp(float x, float norm)
+    {
+        return std::max(-norm, std::min(x, norm));
     }
 
     float SimQuaternionDistance(PxQuat q0, PxQuat q1)

@@ -32,9 +32,16 @@ namespace sim_hw_controller
   }
 
   template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync(const ros::TimerEvent& event)
+  void SimHwController<HardwareInterface>::step(const ros::TimerEvent& event)
+  {
+    step();
+  }
+
+  template <class HardwareInterface>
+  void SimHwController<HardwareInterface>::step()
   {
     sync();
+    gTimes->time(stepPhysics, &gTimes->total);
   }
 
   template <class HardwareInterface>
@@ -57,6 +64,13 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
+    float m_loop_hz;
+    if(!nh.getParam("loop_hz", m_loop_hz))
+    {
+      ROS_ERROR_STREAM("Failed to retrieve loop_hz");
+      return false;
+    }
+
     if(!SimInit(nh)) return false;
 
     m_joint_handles.resize(gJointsData->size());
@@ -70,17 +84,9 @@ namespace sim_hw_controller
     m_pub = new sim::SimROSPublishers(nh);
     m_timers = new sim::SimROSTimers(nh, m_pub);
 
-    float m_sync_rate;
-    if(!nh.getParam("sync_rate", m_sync_rate))
-    {
-      ROS_ERROR_STREAM("Failed to retrieve sync_rate");
-      return false;
-    }
+    gArticulationPtrBuffer[0]->assign();
 
-    m_sync_timer = nh.createTimer(ros::Duration(1.f/m_sync_rate), &SimHwController<HardwareInterface>::sync, this);
-    
-    m_sim_thread = std::thread(snippetMain, 0, nullptr);
-    m_sim_thread.detach();
+    m_loop_timer = nh.createTimer(ros::Duration(1.f/m_loop_hz), &SimHwController<HardwareInterface>::step, this);
 
     return true;
   }

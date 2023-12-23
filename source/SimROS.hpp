@@ -41,6 +41,10 @@ namespace sim
     gRunning = false;
   }
 
+  void SimStepPhysics(const ros::TimerEvent& event){
+    stepPhysics();
+  }
+
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
     PxTransform pose;
@@ -61,7 +65,8 @@ namespace sim
   {
     int i = 0;
     std::deque<PxTransform> throws = *gThrowsTransforms;
-    std::deque<PxVec3> contacts = *gThrowsContacts;
+    std::deque<PxVec3> contacts;
+    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
     visualization_msgs::MarkerArray markers;
     while(throws.size() > 50) throws.pop_front();
     while(throws.size())
@@ -89,7 +94,6 @@ namespace sim
       throws.pop_front();
       i++;
     }
-    while(contacts.size() > 50) contacts.pop_front();
     while(contacts.size())
     {
       visualization_msgs::Marker marker;
@@ -126,16 +130,31 @@ namespace sim
     gCoefficients->pinv = SimInv(config.pinv);
   }
 
-  void SimROSPoseCallback(const geometry_msgs::Pose::ConstPtr& msg)
+  void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
-    gTargetPose->p.x = msg->position.x;
-    gTargetPose->p.y = msg->position.y;
-    gTargetPose->p.z = msg->position.z;
-    gTargetPose->q.x = msg->orientation.x;
-    gTargetPose->q.y = msg->orientation.y;
-    gTargetPose->q.z = msg->orientation.z;
-    gTargetPose->q.w = msg->orientation.w;
-    *gTargetPose = (*gFixedFrameTransform)*(*gTargetPose);
+    auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
+      [&](SimArticulationData* data){return data->name == msg->child_frame_id && data->fixed_frame == msg->header.frame_id;});
+    if(it == gArticulationPtrBuffer.end())
+    {
+      it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
+      [&](SimArticulationData* data){return data->fixed_frame == msg->header.frame_id;});
+      if(it == gArticulationPtrBuffer.end())
+      {
+        ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
+        return;
+      }
+      ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
+      return;
+    }
+    PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
+    gArticulationPtrBuffer[id]->target_pose->p.x = msg->transform.translation.x;
+    gArticulationPtrBuffer[id]->target_pose->p.y = msg->transform.translation.y;
+    gArticulationPtrBuffer[id]->target_pose->p.z = msg->transform.translation.z;
+    gArticulationPtrBuffer[id]->target_pose->q.x = msg->transform.rotation.x;
+    gArticulationPtrBuffer[id]->target_pose->q.y = msg->transform.rotation.y;
+    gArticulationPtrBuffer[id]->target_pose->q.z = msg->transform.rotation.z;
+    gArticulationPtrBuffer[id]->target_pose->q.w = msg->transform.rotation.w;
+    *gArticulationPtrBuffer[id]->target_pose = (*gFixedFrameTransform)*(*gArticulationPtrBuffer[id]->target_pose);
   }
 
   void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
@@ -146,20 +165,6 @@ namespace sim
     gWrench->torque.x = msg->torque.x;
     gWrench->torque.y = msg->torque.y;
     gWrench->torque.z = msg->torque.z;
-  }
-
-  void SimROSJointsCallback(const sensor_msgs::JointState::ConstPtr& msg)
-  {
-    for(int i = 0; i < msg->name.size(); ++i)
-    {
-      std::map<std::string, SimJointData>::iterator it = gJointsData->find(msg->name[i]);
-      if(it != gJointsData->end())
-      {
-        it->second.position = msg->position[i];
-        it->second.velocity = msg->velocity[i];
-        it->second.effort = msg->effort[i];
-      }
-    }
   }
 
   void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
@@ -198,32 +203,37 @@ namespace sim
     }
     pub->joint_states.publish(joint_state);
 
-    cartesian_control_msgs::CartesianTrajectoryPoint point;
-    point.pose.position.x = gPose->p.x;
-    point.pose.position.y = gPose->p.y;
-    point.pose.position.z = gPose->p.z;
-    point.pose.orientation.x = gPose->q.x;
-    point.pose.orientation.y = gPose->q.y;
-    point.pose.orientation.z = gPose->q.z;
-    point.pose.orientation.w = gPose->q.w;
+    // cartesian_control_msgs::CartesianTrajectoryPoint point;
+    // point.pose.position.x = gPose->p.x;
+    // point.pose.position.y = gPose->p.y;
+    // point.pose.position.z = gPose->p.z;
+    // point.pose.orientation.x = gPose->q.x;
+    // point.pose.orientation.y = gPose->q.y;
+    // point.pose.orientation.z = gPose->q.z;
+    // point.pose.orientation.w = gPose->q.w;
 
-    point.twist.linear.x = gTwist->linear.x;
-    point.twist.linear.y = gTwist->linear.y;
-    point.twist.linear.z = gTwist->linear.z;
-    point.twist.angular.x = gTwist->angular.x;
-    point.twist.angular.y = gTwist->angular.y;
-    point.twist.angular.z = gTwist->angular.z;
+    // point.twist.linear.x = gTwist->linear.x;
+    // point.twist.linear.y = gTwist->linear.y;
+    // point.twist.linear.z = gTwist->linear.z;
+    // point.twist.angular.x = gTwist->angular.x;
+    // point.twist.angular.y = gTwist->angular.y;
+    // point.twist.angular.z = gTwist->angular.z;
 
-    pub->pose.publish(point);
+    // pub->pose.publish(point);
 
     std_msgs::Float64MultiArray simulation_data;
-    simulation_data.data.resize(5);
-    if(gTimeStepMsec->size() > 0)
-      simulation_data.data[0] = gTimeStepMsec->back();
-    simulation_data.data[1] = gSeparationInv;
-    simulation_data.data[2] = gSeparationsFilter->get();
-    simulation_data.data[3] = -gMaterial->getRestitution();
-    simulation_data.data[4] = gMaterial->getDamping();
+    simulation_data.data.resize(11);
+    simulation_data.data[0] = gSeparationInv;
+    simulation_data.data[1] = gSeparationsFilter->get();
+    simulation_data.data[2] = -gMaterial->getRestitution();
+    simulation_data.data[3] = gMaterial->getDamping();
+    simulation_data.data[4] = gTimes->ik_prep;
+    simulation_data.data[5] = gTimes->ik;
+    simulation_data.data[6] = gTimes->step_prep;
+    simulation_data.data[7] = gTimes->step;
+    simulation_data.data[8] = gTimes->conclude;
+    simulation_data.data[9] = gTimes->throws;
+    simulation_data.data[10] = gTimes->total;
 
     pub->simulation_data.publish(simulation_data);
     
@@ -243,7 +253,7 @@ namespace sim
   {
     SimROSSubscribers(ros::NodeHandle& nh)
     {
-      pose = nh.subscribe<geometry_msgs::Pose>("target_pose", 1, sim::SimROSPoseCallback);
+      pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
       wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
     }

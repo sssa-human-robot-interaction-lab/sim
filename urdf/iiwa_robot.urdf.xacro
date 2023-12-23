@@ -15,8 +15,10 @@
     <xacro:property name="origin_rpy" value="0 0 0"/>
   </xacro:unless>
 
+  <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+
   <xacro:if value="$(arg bookcase)">
-    <xacro:include filename="$(find sim)/urdf/bookcase.urdf"/>
+    <xacro:bookcase />
     <xacro:property name="parent" value="robot_base"/>
     <xacro:property name="origin_xyz" value="0 0 0.25"/>
     <xacro:property name="origin_rpy" value="0 0 0"/>
@@ -40,6 +42,6 @@
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="tool0"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="iiwa_link_ee"/>
 
 </robot>

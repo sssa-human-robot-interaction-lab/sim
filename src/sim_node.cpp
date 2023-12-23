@@ -2,7 +2,7 @@
 
 #include <thread>
 
-#include "../source/SimInit.hpp"
+#include "../source/SimAPI.h"
 
 int main(int argc, char ** argv)
 {
@@ -17,14 +17,21 @@ int main(int argc, char ** argv)
   sim::SimROSPublishers pub(nh);
   sim::SimROSTimers timers(nh, &pub);
 
-  ros::AsyncSpinner spinner(4);
+  ros::AsyncSpinner spinner(1);
   spinner.start();
 
-  std::thread th(sim::SimROSOk);
+  int loop_hz = 200;
+  if(nh.hasParam("loop_hz"))
+  {
+    nh.getParam("loop_hz", loop_hz);
+  }
 
-  snippetMain(argc, argv);
-
-  th.join();
+  ros::Rate rate(loop_hz);
+  while (ros::ok())
+  {
+    gTimes->time(stepPhysics, &gTimes->total);
+    rate.sleep();
+  }
 
   return 0;
 

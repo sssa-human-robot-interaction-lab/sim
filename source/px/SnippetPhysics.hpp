@@ -72,7 +72,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount && !gProjection)
+			if(contactCount && !gContactLocked)
 			{
 				contactPoints.resize(contactCount);
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
@@ -81,7 +81,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
-					if(contactPoints[j].separation < 0) gThrowsContacts->push_back(contactPoints[j].position);
+					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
@@ -140,8 +140,7 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
 	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
-	PxU32 numCores = PxThread::getNbPhysicalCores();
-	gDispatcher = PxDefaultCpuDispatcherCreate(numCores == 0 ? 0 : numCores - 1);
+	gDispatcher = PxDefaultCpuDispatcherCreate(1);
 	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
@@ -180,43 +179,48 @@ void initPhysics(bool /*interactive*/)
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
-	gThrowsContacts = new std::deque<PxVec3>();
+	gContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
+	gSeparationsFilter = new SimMovingAverageFilter(50);
+  gCoefficients = new SimCoefficients();
+
+	gTimes = new SimTimes();
 
 }
 
 Eigen::IOFormat format(3, 0, ", ", "\n");
 
-void stepPhysics(bool /*interactive*/)
+void stepPhysics()
 {
 
 	gScene->lockWrite();
 	gScene->lockRead();
-	
-	std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
 
-	SimUpdateJacobian();
+	for(auto gArticulationPtr : gArticulationPtrBuffer)
+	{
+		gArticulationPtr->assign();	
+		gTimes->time(SimIkPrepare, &gTimes->ik_prep);
+		gTimes->time(SimIkStep, &gTimes->ik);
+	}
 
-	SimUpdateOperationalSpace();
+	gTimes->time(SimStepPrepare, &gTimes->step_prep);
+	gTimes->time(SimStep, &gTimes->step);
 
-	SimStep();
+	for(auto gArticulationPtr : gArticulationPtrBuffer)
+	{
+		gArticulationPtr->assign();	
+		gTimes->time(SimConclude, &gTimes->conclude);
+	}
 
-  SimFetch();
-
-	SimThrows();
-
-	std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
-
-	gTimeStepMsec->push(std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count()/1000.f);
-	if (gTimeStepMsec->size() > 100) gTimeStepMsec->pop();
+	gTimes->time(SimThrows, &gTimes->throws);
 
 	gScene->unlockRead();
 	gScene->unlockWrite();
 
-  usleep(1000);
+  usleep(100);
 }
 
 void keyPress(unsigned char key, const PxTransform& camera)
@@ -255,7 +259,7 @@ int snippetMain(int, const char*const*)
 #else
   while(gRunning)
   {
-		stepPhysics(false);
+		gTimes->time(stepPhysics, &gTimes->total);
   }
 	cleanupPhysics(false);
 #endif

@@ -36,6 +36,7 @@
       <param name="fixed_frame" value="iiwa_link_0"/>
       <param name="end_effector" value="iiwa_link_ee"/>
     </group>
+
   </group>
 
   <include file="$(find sim)/launch/gripper_state_publisher.launch">
