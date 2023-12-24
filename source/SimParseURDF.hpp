@@ -176,7 +176,7 @@ namespace sim
 
     link_map[link->name]->setName(link->name.c_str());
 
-    link_map[link->name]->setMaxDepenetrationVelocity(0.05f);
+    // link_map[link->name]->setMaxDepenetrationVelocity(0.05f);
 
     SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
