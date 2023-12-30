@@ -2,26 +2,37 @@
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg robot)">
   
   <xacro:arg name="robot" default="iiwa7"/>
-  <xacro:arg name="bookcase" default="false" />
+  <xacro:arg name="scene" default="none" />
   <xacro:arg name="gripper" default="none" />
   
   <xacro:include filename="$(find iiwa_description)/urdf/materials.xacro"/>
   
   <link name="world"/>
 
-  <xacro:unless value="$(arg bookcase)">
+  <xacro:if value="${'$(arg scene)' == 'none'}">
     <xacro:property name="parent" value="world"/>
     <xacro:property name="origin_xyz" value="0 0 0"/>
     <xacro:property name="origin_rpy" value="0 0 0"/>
-  </xacro:unless>
+  </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
 
-  <xacro:if value="$(arg bookcase)">
-    <xacro:bookcase />
+  <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes']}">
+
+    <xacro:if value="${'$(arg scene)' == 'bookcase'}">
+      <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+      <xacro:bookcase />
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' == 'cubes'}">
+      <xacro:include filename="$(find sim)/urdf/cubes.xacro"/>
+      <xacro:cubes />
+    </xacro:if>
+ 
     <xacro:property name="parent" value="robot_base"/>
     <xacro:property name="origin_xyz" value="0 0 0.25"/>
     <xacro:property name="origin_rpy" value="0 0 0"/>
+
   </xacro:if>
 
   <xacro:property name="hardware_interface" value="PositionJointInterface"/>

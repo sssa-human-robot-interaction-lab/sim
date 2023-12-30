@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
 
-  <xacro:arg name="bookcase" default="false" />
+  <xacro:arg name="scene" default="none" />
   <xacro:arg name="gripper" default="none" />
 
   <link name="world"/>
@@ -10,23 +10,32 @@
 
   <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
-  <xacro:unless value="$(arg bookcase)">
+  <xacro:if value="${'$(arg scene)' == 'none'}">
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
       <child link="panda_link0"/>
     </joint>
-  </xacro:unless>
+  </xacro:if>
 
-  <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+  <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes']}">
+
+    <xacro:if value="${'$(arg scene)' == 'bookcase'}">
+      <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+      <xacro:bookcase />
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' == 'cubes'}">
+      <xacro:include filename="$(find sim)/urdf/cubes.xacro"/>
+      <xacro:cubes />
+    </xacro:if>
   
-  <xacro:if value="$(arg bookcase)">
-    <xacro:bookcase />
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.25" rpy="0 0 ${pi/2}"/>
       <parent link="robot_base"/>
       <child link="panda_link0"/>
     </joint>
+
   </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>

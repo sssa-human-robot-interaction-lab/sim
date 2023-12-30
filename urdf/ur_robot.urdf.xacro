@@ -2,7 +2,7 @@
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg robot)_robot">
   
   <xacro:arg name="robot" default="ur10e"/>
-  <xacro:arg name="bookcase" default="false" />
+  <xacro:arg name="scene" default="none" />
   <xacro:arg name="gripper" default="none" />
   
   <xacro:include filename="$(find ur_description)/urdf/inc/ur_macro.xacro"/>
@@ -20,23 +20,34 @@
 
   <link name="world"/>
 
-  <xacro:unless value="$(arg bookcase)">
+  <xacro:if value="${'$(arg scene)' == 'none'}">
+    
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
       <child link="base_link"/>
     </joint>
-  </xacro:unless>
+    
+  </xacro:if>
 
-  <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+  <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes']}">
 
-  <xacro:if value="$(arg bookcase)">
-    <xacro:bookcase />
+    <xacro:if value="${'$(arg scene)' == 'bookcase'}">
+      <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
+      <xacro:bookcase />
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' == 'cubes'}">
+      <xacro:include filename="$(find sim)/urdf/cubes.xacro"/>
+      <xacro:cubes />
+    </xacro:if>
+
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.25" rpy="0 0 0"/>
       <parent link="robot_base"/>
       <child link="base_link"/>
     </joint>
+  
   </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>

@@ -2,12 +2,12 @@
 <launch>
 
   <arg name="robot" default="ur10e"/>
-  <arg name="bookcase" default="false"/>
+  <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
 
   <include file="$(find sim)/launch/robot_bringup.launch">
     <arg name="robot" value="$(arg robot)"/>
-    <arg name="bookcase" value="$(arg bookcase)"/>
+    <arg name="scene" value="$(arg scene)"/>
     <arg name="gripper" value="$(arg gripper)"/>
   </include>
   
