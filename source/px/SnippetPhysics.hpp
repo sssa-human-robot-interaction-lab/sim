@@ -72,7 +72,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount && !gContactLocked)
+			if(contactCount)
 			{
 				contactPoints.resize(contactCount);
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
@@ -80,7 +80,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation < 0) gSeparation = 1e-6f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 1e-3f;					
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}

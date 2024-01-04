@@ -47,7 +47,6 @@ namespace sim
   static PxTransform* gThrowPose = NULL;
 
   static bool gRunning = true;
-  static bool gContactLocked = false;
 
   static std::string gRoot;
   static PxTransform* gFixedFrameTransform = NULL;
@@ -114,16 +113,6 @@ namespace sim
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;
-
-  void SimContactLock()
-  {
-    gContactLocked = true;
-  }
-
-  void SimContactRelease()
-  {
-    gContactLocked = false;
-  }
 
   void SimIkPrepare()
   {
@@ -200,12 +189,9 @@ namespace sim
 
   void SimStep()
   {
-    SimContactLock();
     
     gScene->simulate(gCoefficients->proj*gCoefficients->dt);
     gScene->fetchResults(true);
-    
-    SimContactRelease();
 
     for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
     {
