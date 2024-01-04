@@ -134,7 +134,8 @@ namespace sim
     
     gThrowsCoefficients->prec = config.prec;
     gThrowsCoefficients->speed = config.speed;
-    gThrowsCoefficients->damping = config.damping*1e3f;
+    gThrowsCoefficients->restitution = config.restitution;
+    gThrowsCoefficients->damping = config.damping;
     gThrowsCoefficients->offset = config.offset;
   }
 

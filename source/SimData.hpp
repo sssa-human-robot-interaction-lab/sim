@@ -148,6 +148,7 @@ namespace sim
      {
           PxReal prec = 1.f;
           PxReal speed = 1.f;
+          PxReal restitution = 1.f;
           PxReal damping = 1.f;
           PxReal offset = 0.1f;
      };

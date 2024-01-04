@@ -247,7 +247,7 @@ namespace sim
 
     gSeparationInv = 1.f/gSeparation;
     gSeparationsFilter->filter(gSeparationInv);
-    gSoftMaterial->setRestitution(-1.f);
+    gSoftMaterial->setRestitution(-gThrowsCoefficients->restitution*gSeparationsFilter->get());
     gSoftMaterial->setDamping(gThrowsCoefficients->damping*gSeparationsFilter->get());
     gSeparation = 1e3f;
 
