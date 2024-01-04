@@ -224,7 +224,7 @@ namespace sim
     dynamic->setAngularDamping(0.5f);
     dynamic->setLinearVelocity(velocity);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
-    shape->setContactOffset(0.2f);
+    shape->setContactOffset(0.1f);
     gScene->addActor(*dynamic);
     gThrows->push_back(dynamic);
     gThrowsTransforms->push_back(pose);
