@@ -13,6 +13,7 @@
 #include <visualization_msgs/MarkerArray.h>
 
 #include <sim/SimControlConfig.h>
+#include <sim/SimThrowsConfig.h>
 
 #include "SimMath.hpp"
 
@@ -126,8 +127,15 @@ namespace sim
     gCoefficients->proj = config.proj;
     gCoefficients->dt = config.dt;
     gCoefficients->scale = config.scale;
-    gCoefficients->prec = config.prec;
     gCoefficients->pinv = SimInv(config.pinv);
+  }
+
+  void SimThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) {
+    
+    gThrowsCoefficients->prec = config.prec;
+    gThrowsCoefficients->speed = config.speed;
+    gThrowsCoefficients->damping = config.damping*1e3f;
+    gThrowsCoefficients->offset = config.offset;
   }
 
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
@@ -243,11 +251,17 @@ namespace sim
   {
     SimROSDynamicReconfigure(ros::NodeHandle& nh)
     {
-      dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f;
-      f = boost::bind(&sim::SimROSConfigCallback, _1, _2);
-      server.setCallback(f);
+      dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f1;
+      f1 = boost::bind(&sim::SimROSConfigCallback, _1, _2);
+      control_server = new dynamic_reconfigure::Server<sim::SimControlConfig>(ros::NodeHandle(nh, "sim_control"));
+      control_server->setCallback(f1);
+      dynamic_reconfigure::Server<sim::SimThrowsConfig>::CallbackType f2;
+      f2 = boost::bind(&sim::SimThrowsConfigCallback, _1, _2);
+      throws_server = new dynamic_reconfigure::Server<sim::SimThrowsConfig>(ros::NodeHandle(nh, "sim_throws"));
+      throws_server->setCallback(f2);
     }
-    dynamic_reconfigure::Server<sim::SimControlConfig> server;
+    dynamic_reconfigure::Server<sim::SimControlConfig>* control_server;
+    dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
   };
   struct SimROSSubscribers
   {

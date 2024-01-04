@@ -26,6 +26,7 @@ find_package(assimp REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
+  cfg/SimThrows.cfg
 )
 
 include_directories(

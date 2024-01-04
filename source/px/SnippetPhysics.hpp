@@ -186,6 +186,7 @@ void initPhysics(bool /*interactive*/)
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	gSeparationsFilter = new SimMovingAverageFilter(50);
   gCoefficients = new SimCoefficients();
+	gThrowsCoefficients = new SimThrowsCoefficients();
 
 	gTimes = new SimTimes();
 

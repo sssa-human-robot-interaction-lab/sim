@@ -53,6 +53,7 @@ namespace sim
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
+  static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimMovingAverageFilter* gSeparationsFilter = NULL;
   static SimTimes* gTimes = NULL;
 
@@ -224,7 +225,7 @@ namespace sim
     dynamic->setAngularDamping(0.5f);
     dynamic->setLinearVelocity(velocity);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
-    shape->setContactOffset(0.1f);
+    shape->setContactOffset(gThrowsCoefficients->offset);
     gScene->addActor(*dynamic);
     gThrows->push_back(dynamic);
     gThrowsTransforms->push_back(pose);
@@ -247,14 +248,14 @@ namespace sim
     gSeparationInv = 1.f/gSeparation;
     gSeparationsFilter->filter(gSeparationInv);
     gSoftMaterial->setRestitution(-1.f);
-    gSoftMaterial->setDamping(gSeparationsFilter->get());
+    gSoftMaterial->setDamping(gThrowsCoefficients->damping*gSeparationsFilter->get());
     gSeparation = 1e3f;
 
     if(gThrowsAdd->size())
     {
-      float x = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      float y = (1.f -gCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(PxVec3(x,y,-1.f)));
+      float x = (1.f -gThrowsCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+      float y = (1.f -gThrowsCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
+      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
       gThrowsAdd->pop();
     }
 

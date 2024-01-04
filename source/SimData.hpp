@@ -141,8 +141,15 @@ namespace sim
           PxReal proj = 10.f;
           PxReal dt = 0.01f;
           PxReal scale = 0.f;
-          PxReal prec = 1.f;
           SimInv pinv = SimInv::eTAN;
+     };
+
+     struct SimThrowsCoefficients
+     {
+          PxReal prec = 1.f;
+          PxReal speed = 1.f;
+          PxReal damping = 1.f;
+          PxReal offset = 0.1f;
      };
 
      struct SimOperationalSpace
