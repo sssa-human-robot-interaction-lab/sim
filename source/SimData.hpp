@@ -146,6 +146,8 @@ namespace sim
 
      struct SimThrowsCoefficients
      {
+          PxU8 num = 1;
+          PxReal separation = 0.1f;
           PxReal prec = 1.f;
           PxReal speed = 1.f;
           PxReal restitution = 1.f;

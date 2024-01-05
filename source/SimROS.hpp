@@ -48,6 +48,9 @@ namespace sim
 
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
+    float lo = -gThrowsCoefficients->separation;
+    float hi = gThrowsCoefficients->separation;
+
     PxTransform pose;
     pose.p.x = msg->pose.position.x;
     pose.p.y = msg->pose.position.y;
@@ -56,8 +59,15 @@ namespace sim
     pose.q.y = msg->pose.orientation.y;
     pose.q.z = msg->pose.orientation.z;
     pose.q.w = msg->pose.orientation.w;
-    pose.p = pose.p + pose.q.rotate(PxVec3(0.f,0.f,-0.5f));
-    gThrowsAdd->push(pose);
+    for(float i = 0; i < gThrowsCoefficients->num; i = i + 1.f)
+    {
+      PxTransform add_pose = pose;
+      float x = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      float y = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      float z = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      add_pose.p += pose.q.rotate(PxVec3(x,y,-0.5f - z));
+      gThrowsAdd->push(add_pose);
+    }
 
     ros::Duration(0.3f).sleep();
   }
@@ -130,8 +140,10 @@ namespace sim
     gCoefficients->pinv = SimInv(config.pinv);
   }
 
-  void SimThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) {
-    
+  void SimThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
+  {  
+    gThrowsCoefficients->num = config.num;
+    gThrowsCoefficients->separation = config.separation;
     gThrowsCoefficients->prec = config.prec;
     gThrowsCoefficients->speed = config.speed;
     gThrowsCoefficients->restitution = config.restitution;
