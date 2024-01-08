@@ -11,6 +11,8 @@
 
 #include "SimMath.hpp"
 
+#include <cllin_ocp.h>
+
 namespace sim
 {
   static PxDefaultAllocator		gAllocator;
@@ -59,6 +61,8 @@ namespace sim
 
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
+
+  static OCPController gOcp;
 
   struct SimArticulationData
   {
@@ -137,11 +141,11 @@ namespace sim
     gTwist->linear = gLink->getLinearVelocity();
     gTwist->angular = gLink->getAngularVelocity();
 
-    gOperationalSpace->dp = SimClamp(gTargetPose->p - gPose->p, 0.2);
+    gOperationalSpace->dp = SimClamp(gTargetPose->p - gPose->p, 0.1);
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
     if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
     gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-    gOperationalSpace->dr = gPose->rotate(SimClamp(gOperationalSpace->angle, 0.7)*gOperationalSpace->axis);
+    gOperationalSpace->dr = gPose->rotate(SimClamp(gOperationalSpace->angle, 0.3)*gOperationalSpace->axis);
 
   }
 
@@ -167,13 +171,6 @@ namespace sim
 
   void SimStepPrepare()
   {
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
-    {
-      gJointsData->at(it->first).projection.unconstrained_position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-      gJointsData->at(it->first).projection.unconstrained_velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-      gJointsData->at(it->first).projection.projectPosition(gCoefficients->proj*gCoefficients->dt);
-    }
-
     for(PxU32 i = 0; i < gThrows->size(); ++i)
     {
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
@@ -194,12 +191,26 @@ namespace sim
     gScene->simulate(gCoefficients->proj*gCoefficients->dt);
     gScene->fetchResults(true);
 
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    std::vector<double> e(28);
+    e.assign(e.size(), 0.0);
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      gJointsData->at(it->first).projection.correctPosition(gCoefficients->dt, gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2));
-      gJointsData->at(it->first).position = gJointsData->at(it->first).projection.constrained_position;
-      gJointsData->at(it->first).velocity = gJointsData->at(it->first).projection.constrained_velocity;
+      e[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2) - it->second.position;
+      e[it->second.id + 14] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2) - it->second.velocity;
     }
+
+    gOcp.set_initial_state(e);
+
+    std::vector<double> u(14);
+    u.assign(u.size(), 0.0);
+    u = gOcp.solve( );
+
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      it->second.velocity -= u[it->second.id];
+      it->second.position += it->second.velocity*gCoefficients->dt;
+    }
+
   }
 
   void SimConclude()
@@ -210,8 +221,8 @@ namespace sim
       id = gJointsData->at(it->first).id - jOff;
       if(id >= 0 && id < jDofs)
       {
-        gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_position;
-        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).projection.constrained_velocity;
+        gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).position;
+        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).velocity;
       }
     }
 

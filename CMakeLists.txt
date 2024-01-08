@@ -23,6 +23,12 @@ find_package(catkin REQUIRED
 find_package(Threads REQUIRED)
 find_package(VTK REQUIRED)
 find_package(assimp REQUIRED)
+find_package(cllin_ocp REQUIRED)
+
+# find_library(cllin_ocp REQUIRED libcllin_ocp.so)
+
+message(cllin_ocp_INCLUDE_DIRS: ${cllin_ocp_INCLUDE_DIRS})
+message(cllin_ocp_LIBRARIES: ${cllin_ocp_LIBRARIES})
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
@@ -35,6 +41,7 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
   ${VTK_INCLUDE_DIRS}
+  ${cllin_ocp_INCLUDE_DIRS}
   )
 
 add_library(px
@@ -48,8 +55,12 @@ target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
 
 target_compile_options(px PRIVATE -Wno-unknown-warning-option)
 
-set(${PROJECT_NAME}_LIBRARIES
-  px ${catkin_LIBRARIES} ${VTK_LIBRARIES} Threads::Threads dl glut GL GLU GLEW assimp
+set(${PROJECT_NAME}_LIBRARIES px 
+  ${catkin_LIBRARIES} 
+  ${VTK_LIBRARIES}
+  ${cllin_ocp_LIBRARIES} 
+  Threads::Threads 
+  dl glut GL GLU GLEW assimp
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a
@@ -91,3 +102,4 @@ install(FILES
   sim_hw_controller_plugin.xml
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )
+

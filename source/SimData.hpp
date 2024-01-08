@@ -63,12 +63,11 @@ namespace sim
                expected_projected_position = unconstrained_position + unconstrained_velocity * dt;
           }
 
-          void correctPosition(PxReal dt, PxReal position)
+          void correctPosition(PxReal dt, PxReal u)
           {
-               constrained_velocity = unconstrained_velocity * (position - unconstrained_position) / (expected_projected_position - unconstrained_position);
-               if(!std::isfinite(constrained_velocity))
-                    constrained_velocity = unconstrained_velocity;
-               constrained_position += constrained_velocity * dt;
+               constrained_velocity = unconstrained_velocity + u;
+               constrained_position = unconstrained_position + constrained_velocity * dt;
+               return;
           }
 
           std::string name;

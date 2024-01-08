@@ -145,6 +145,26 @@ bool SimInit(ros::NodeHandle nh)
   }   
 
   gRoot = urdf_model.getRoot()->name;
+
+  gOcp.initialize(20);
+
+  std::vector<double> x_lo(28);
+  std::vector<double> x_up(28);
+  std::vector<double> u_lo(28);
+  std::vector<double> u_up(28);
+
+  for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  {
+    x_lo[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
+    x_up[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
+    u_lo[it->second.id] = -gJoints->at(it->first)->getMaxJointVelocity();
+    u_up[it->second.id] = gJoints->at(it->first)->getMaxJointVelocity();
+    x_lo[it->second.id+14] = -gJoints->at(it->first)->getMaxJointVelocity();
+    x_up[it->second.id+14] = gJoints->at(it->first)->getMaxJointVelocity();
+  }
+
+  gOcp.set_state_bounds(x_lo, x_up);
+  gOcp.set_control_bounds(u_lo, u_up);
   
   gScene->unlockRead();
   gScene->unlockWrite();
