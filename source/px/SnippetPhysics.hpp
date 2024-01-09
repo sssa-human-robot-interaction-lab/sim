@@ -140,7 +140,7 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
 	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
-	gDispatcher = PxDefaultCpuDispatcherCreate(0);
+	gDispatcher = PxDefaultCpuDispatcherCreate(1);
 	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
