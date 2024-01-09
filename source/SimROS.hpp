@@ -134,8 +134,6 @@ namespace sim
     
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->proj = config.proj;
-    gCoefficients->dt = config.dt;
     gCoefficients->scale = config.scale;
     gCoefficients->pinv = SimInv(config.pinv);
   }

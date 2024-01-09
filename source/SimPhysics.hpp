@@ -64,6 +64,8 @@ namespace sim
 
   static OCPController gOcp;
 
+  PxReal gDt = 0.0;
+
   struct SimArticulationData
   {
     SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
@@ -164,7 +166,7 @@ namespace sim
       id = gJointsData->at(it->first).id - jOff;
       if(id >= 0 && id < jDofs)
         gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
-        gCache->jointPosition[gJointsData->at(it->first).id - jOff] += gCoefficients->dt*gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
+        gCache->jointPosition[gJointsData->at(it->first).id - jOff] += gDt*gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
   }
@@ -188,7 +190,7 @@ namespace sim
   void SimStep()
   {
     
-    gScene->simulate(gCoefficients->proj*gCoefficients->dt);
+    gScene->simulate(gOcp.horizon());
     gScene->fetchResults(true);
 
     std::vector<double> e(28);
@@ -208,7 +210,7 @@ namespace sim
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       it->second.velocity -= u[it->second.id];
-      it->second.position += it->second.velocity*gCoefficients->dt;
+      it->second.position += it->second.velocity*gDt;
     }
 
   }
@@ -249,11 +251,10 @@ namespace sim
     {
       for(PxU32 i = 0; i < gThrows->size(); ++i)
       {
-        gThrows->at(i)->setGlobalPose(gThrowsTransforms->at(i));
+        PxTransform pose = gThrowsTransforms->at(i);
+        pose.p += gThrows->at(i)->getLinearVelocity()*gDt;
+        gThrows->at(i)->setGlobalPose(pose);
       }
-
-      gScene->simulate(gCoefficients->dt);
-      gScene->fetchResults(true);
     }
 
     gSeparationInv = 1.f/gSeparation;

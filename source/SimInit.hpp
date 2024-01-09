@@ -6,8 +6,10 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh)
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz)
 {
+
+  gDt = 1.f/rate_hz;
   
   initPhysics(true);
 
@@ -146,7 +148,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gRoot = urdf_model.getRoot()->name;
 
-  gOcp.initialize(20);
+  gOcp.initialize();
 
   std::vector<double> x_lo(28);
   std::vector<double> x_up(28);
@@ -169,7 +171,7 @@ bool SimInit(ros::NodeHandle nh)
   gScene->unlockRead();
   gScene->unlockWrite();
 
-  ROS_INFO_STREAM("Initialized simulation!");
+  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s");
 
   return true;
 }
