@@ -80,7 +80,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<contactCount;j++)
 				{
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation < 0) gSeparation = 1e-3f;					
+					else if (contactPoints[j].separation < 0) gSeparation = 1e-3f;
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}
@@ -138,7 +138,6 @@ void initPhysics(bool /*interactive*/)
 
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
-	sceneDesc.flags |= PxSceneFlag::eREQUIRE_RW_LOCK;
 
 	gDispatcher = PxDefaultCpuDispatcherCreate(1);
 	sceneDesc.cpuDispatcher	= gDispatcher;
@@ -178,7 +177,7 @@ void initPhysics(bool /*interactive*/)
 
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
-	gThrowsRemove = new std::deque<PxRigidDynamic*>(); 
+	gThrowsRemove = new std::deque<PxRigidDynamic*>();
 	gContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
@@ -196,39 +195,17 @@ Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics()
 {
-
-	gScene->lockWrite();
-	gScene->lockRead();
-
-	for(auto gArticulationPtr : gArticulationPtrBuffer)
-	{
-		gArticulationPtr->assign();	
-		gTimes->time(SimIkPrepare, &gTimes->ik_prep);
-		gTimes->time(SimIkStep, &gTimes->ik);
-	}
-
-	gTimes->time(SimStepPrepare, &gTimes->step_prep);
-	gTimes->time(SimStep, &gTimes->step);
-
-	for(auto gArticulationPtr : gArticulationPtrBuffer)
-	{
-		gArticulationPtr->assign();	
-		gTimes->time(SimConclude, &gTimes->conclude);
-	}
-
-	gTimes->time(SimThrows, &gTimes->throws);
-
-	gScene->unlockRead();
-	gScene->unlockWrite();
-
-  usleep(100);
+	gTimes->time(SimStepIk, &gTimes->ik);
+	gTimes->time(SimStepPhysics, &gTimes->step);
+	gTimes->time(SimStepOcp, &gTimes->ocp);
+	gTimes->time(SimStepFk, &gTimes->fk);	
 }
 
 void keyPress(unsigned char key, const PxTransform& camera)
 {
 	switch(toupper(key))
 	{
-		case ' ':	
+		case ' ':
 			float x = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
 			float y = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
 			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1.f))*1.f);

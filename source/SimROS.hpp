@@ -42,10 +42,6 @@ namespace sim
     gRunning = false;
   }
 
-  void SimStepPhysics(const ros::TimerEvent& event){
-    stepPhysics();
-  }
-
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
     float lo = -gThrowsCoefficients->separation;
@@ -134,9 +130,9 @@ namespace sim
     
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->proj = config.proj;
-    gCoefficients->dt = config.dt;
-    gCoefficients->scale = config.scale;
+    gCoefficients->wrench_ff = config.wrench_ff;
+    gCoefficients->velocity_ff = config.velocity_ff;
+    gCoefficients->position_ff = config.position_ff;
     gCoefficients->pinv = SimInv(config.pinv);
   }
 
@@ -243,18 +239,20 @@ namespace sim
     // pub->pose.publish(point);
 
     std_msgs::Float64MultiArray simulation_data;
-    simulation_data.data.resize(11);
-    simulation_data.data[0] = gSeparationInv;
-    simulation_data.data[1] = gSeparationsFilter->get();
-    simulation_data.data[2] = -gMaterial->getRestitution();
-    simulation_data.data[3] = gMaterial->getDamping();
-    simulation_data.data[4] = gTimes->ik_prep;
-    simulation_data.data[5] = gTimes->ik;
-    simulation_data.data[6] = gTimes->step_prep;
-    simulation_data.data[7] = gTimes->step;
-    simulation_data.data[8] = gTimes->conclude;
-    simulation_data.data[9] = gTimes->throws;
-    simulation_data.data[10] = gTimes->total;
+    simulation_data.data = 
+    {
+      gSeparationInv,
+      gSeparationsFilter->get(),
+      -gMaterial->getRestitution(),
+      gMaterial->getDamping(),
+      gTimes->ik,
+      gTimes->step_prep,
+      gTimes->step,
+      gTimes->ocp,
+      gTimes->throws,
+      gTimes->fk,
+      gTimes->total
+    };
 
     pub->simulation_data.publish(simulation_data);
     
@@ -291,12 +289,12 @@ namespace sim
 
   struct SimROSTimers
   {
-    SimROSTimers(ros::NodeHandle& nh, const SimROSPublishers* pub)
+    SimROSTimers(ros::NodeHandle& nh, const SimROSPublishers* pub, float rate_hz = 30.f)
     {
       listener = new tf::TransformListener();
-      update = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      throws = nh.createTimer(ros::Duration(0.03), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
-      tf = nh.createTimer(ros::Duration(0.01), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
+      update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
+      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
+      tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;
     ros::Timer throws;
