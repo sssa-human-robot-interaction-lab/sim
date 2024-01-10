@@ -13,9 +13,6 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz)
   
   initPhysics(true);
 
-  gScene->lockWrite();
-	gScene->lockRead();
-
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
   {
@@ -167,11 +164,8 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz)
 
   gOcp.set_state_bounds(x_lo, x_up);
   gOcp.set_control_bounds(u_lo, u_up);
-  
-  gScene->unlockRead();
-  gScene->unlockWrite();
 
-  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s");
+  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp.horizon() << " s)");
 
   return true;
 }

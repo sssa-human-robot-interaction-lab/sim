@@ -16,12 +16,12 @@ namespace sim
                *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
           }
 
-          PxReal ik_prep;
           PxReal ik;
           PxReal step_prep;
           PxReal step;
-          PxReal conclude;
+          PxReal ocp;
           PxReal throws;
+          PxReal fk;
           PxReal total;
      };
      
@@ -105,9 +105,11 @@ namespace sim
 
      struct SimCoefficients
      {
-          PxReal gain = 1.f;
-          PxReal lambda = 30.f;
-          PxReal scale = 0.f;
+          PxReal gain = 5.f;
+          PxReal lambda = 25.f;
+          PxReal wrench_ff = 0.f;
+          PxReal velocity_ff = 1.f;
+          PxReal position_ff = 1.f;
           SimInv pinv = SimInv::eTAN;
      };
 

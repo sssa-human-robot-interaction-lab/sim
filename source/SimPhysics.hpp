@@ -157,8 +157,8 @@ namespace sim
 
     gOperationalSpace->update(gCoefficients->gain);
 
-    gLink->addTorque(gCoefficients->scale*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
-    gLink->addForce(gCoefficients->scale*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
+    gLink->addTorque(gCoefficients->wrench_ff*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
+    gLink->addForce(gCoefficients->wrench_ff*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
     PxU8 id;
     for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
@@ -193,6 +193,11 @@ namespace sim
     gScene->simulate(gOcp.horizon());
     gScene->fetchResults(true);
 
+  }
+
+  void SimStepOcp()
+  {
+    
     std::vector<double> e(28);
     e.assign(e.size(), 0.0);
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -215,7 +220,7 @@ namespace sim
 
   }
 
-  void SimConclude()
+  void SimFkStep()
   {
     PxU8 id;
     for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
@@ -294,6 +299,32 @@ namespace sim
 
     while(gContacts->size() > 50)gContacts->pop_front();
     if(gContacts->size())gContacts->pop_front();
+  }
+
+  void SimStepIk()
+  {
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      SimIkPrepare();
+      SimIkStep();
+    }
+  }
+
+  void SimStepPhysics()
+  {
+    gTimes->time(SimStepPrepare, &gTimes->step_prep);
+    gTimes->time(SimStep, &gTimes->step);
+    gTimes->time(SimThrows, &gTimes->throws);
+  }
+
+  void SimStepFk()
+  {
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      SimFkStep();
+    }
   }
 
 } // namespace sim
