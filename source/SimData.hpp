@@ -64,6 +64,7 @@ namespace sim
           PxReal velocity = 0.f;
           PxReal acceleration = 0.f;
           PxReal effort = 0.f;
+          PxReal* position_ptr = nullptr;
      };
 
      struct SimTriangleMeshData

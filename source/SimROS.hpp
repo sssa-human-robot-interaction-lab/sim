@@ -184,6 +184,18 @@ namespace sim
     gWrench->torque.z = msg->torque.z;
   }
 
+  void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  {
+    for(int i = 0; i < msg->name.size(); i++)
+    {
+      auto it = gJointsData->find(msg->name[i]);
+      if(it != gJointsData->end())
+      {
+        gJointsData->at(it->first).position_ptr = new PxReal(msg->position[i]);
+      }
+    }
+  }
+
   void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
   {
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
@@ -281,10 +293,12 @@ namespace sim
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
       wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
+      state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 1, sim::SimROSSetJointStateCallback);
     }
     ros::Subscriber pose;
     ros::Subscriber wrench;
     ros::Subscriber throws;
+    ros::Subscriber state;
   };
 
   struct SimROSTimers

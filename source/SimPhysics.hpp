@@ -189,7 +189,7 @@ namespace sim
 
   void SimStep()
   {
-    
+
     gScene->simulate(gOcp.horizon());
     gScene->fetchResults(true);
 
@@ -222,18 +222,33 @@ namespace sim
 
   void SimFkStep()
   {
+    bool update_pose = false;
+
     PxU8 id;
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      id = gJointsData->at(it->first).id - jOff;
+      id = it->second.id - jOff;
       if(id >= 0 && id < jDofs)
       {
-        gCache->jointPosition[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).position;
-        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gJointsData->at(it->first).velocity;
+        if (it->second.position_ptr != nullptr)
+        {
+          it->second.position = *it->second.position_ptr;
+          it->second.velocity = 0.0;
+          it->second.position_ptr = nullptr;
+          update_pose = true;
+        }
+        gCache->jointPosition[it->second.id - jOff] = it->second.position;
+        gCache->jointVelocity[it->second.id - jOff] = it->second.velocity;
       }
     }
 
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+    
+    if (update_pose)
+    {
+      gTargetPose->p = gLink->getGlobalPose().p;
+      gTargetPose->q = gLink->getGlobalPose().q;
+    }
   }
 
   PxRigidDynamic* SimCreateThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
