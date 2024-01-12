@@ -7,7 +7,7 @@
 #include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/WrenchStamped.h>
 #include <sensor_msgs/JointState.h>
-#include <cartesian_control_msgs/CartesianTrajectoryPoint.h>
+#include <cartesian_control_msgs/CartesianTrajectory.h>
 #include <dynamic_reconfigure/server.h>
 #include <visualization_msgs/Marker.h>
 #include <visualization_msgs/MarkerArray.h>
@@ -24,14 +24,19 @@ namespace sim
     SimROSPublishers(ros::NodeHandle& nh)
     {
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
-      pose = nh.advertise<cartesian_control_msgs::CartesianTrajectoryPoint>("pose", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       throw_markers = nh.advertise<visualization_msgs::MarkerArray>("throw_markers", 10, true);
+      pose = new ros::Publisher[gArticulationPtrBuffer.size()];
+      for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
+      {
+        std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
+        pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
+      }
     }
     ros::Publisher joint_states;
-    ros::Publisher pose;
     ros::Publisher simulation_data;
     ros::Publisher throw_markers;
+    ros::Publisher* pose;
   };
 
   void SimROSOk()
@@ -232,23 +237,29 @@ namespace sim
     }
     pub->joint_states.publish(joint_state);
 
-    // cartesian_control_msgs::CartesianTrajectoryPoint point;
-    // point.pose.position.x = gPose->p.x;
-    // point.pose.position.y = gPose->p.y;
-    // point.pose.position.z = gPose->p.z;
-    // point.pose.orientation.x = gPose->q.x;
-    // point.pose.orientation.y = gPose->q.y;
-    // point.pose.orientation.z = gPose->q.z;
-    // point.pose.orientation.w = gPose->q.w;
-
-    // point.twist.linear.x = gTwist->linear.x;
-    // point.twist.linear.y = gTwist->linear.y;
-    // point.twist.linear.z = gTwist->linear.z;
-    // point.twist.angular.x = gTwist->angular.x;
-    // point.twist.angular.y = gTwist->angular.y;
-    // point.twist.angular.z = gTwist->angular.z;
-
-    // pub->pose.publish(point);
+    for(auto it : gArticulationPtrBuffer)
+    {
+      cartesian_control_msgs::CartesianTrajectoryPoint point;
+      point.pose.position.x = it->pose->p.x;
+      point.pose.position.y = it->pose->p.y;
+      point.pose.position.z = it->pose->p.z;
+      point.pose.orientation.x = it->pose->q.x;
+      point.pose.orientation.y = it->pose->q.y;
+      point.pose.orientation.z = it->pose->q.z;
+      point.pose.orientation.w = it->pose->q.w;
+      point.twist.linear.x = it->twist->linear.x;
+      point.twist.linear.y = it->twist->linear.y;
+      point.twist.linear.z = it->twist->linear.z;
+      point.twist.angular.x = it->twist->angular.x;
+      point.twist.angular.y = it->twist->angular.y;
+      point.twist.angular.z = it->twist->angular.z;
+      cartesian_control_msgs::CartesianTrajectory trajectory;
+      trajectory.header.stamp = ros::Time::now();
+      trajectory.header.frame_id = gRoot;
+      trajectory.controlled_frame = it->name;
+      trajectory.points.push_back(point);
+      pub->pose[it->id].publish(trajectory);
+    }
 
     std_msgs::Float64MultiArray simulation_data;
     simulation_data.data = 

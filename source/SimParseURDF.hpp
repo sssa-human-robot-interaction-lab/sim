@@ -79,7 +79,7 @@ namespace sim
       }
       shape->setRestOffset(0.002f); 
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-      
+            
       PxTransform origin(
         PxVec3(link->collision->origin.position.x,
         link->collision->origin.position.y,
@@ -312,6 +312,16 @@ namespace sim
       {
         shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
       }
+
+      shape->setLocalPose(PxTransform(
+        PxVec3(link->collision->origin.position.x,
+        link->collision->origin.position.y,
+        link->collision->origin.position.z),
+        PxQuat(link->collision->origin.rotation.x,
+        link->collision->origin.rotation.y,
+        link->collision->origin.rotation.z,
+        link->collision->origin.rotation.w)
+      ));
 
     }
 

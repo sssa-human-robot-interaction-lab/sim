@@ -5,49 +5,41 @@
   <arg name="joint_state_publisher" default="false"/>
   <arg name="interactive" default="true"/>
 
-  <group ns="sim">
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
-    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
+  <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/yumi_robot.urdf.xacro' scene:=$(arg scene)"/>
+  <include file="$(find yumi_moveit_config)/launch/planning_context.launch">
+    <arg name="load_robot_description" value="false"/>
+  </include>
+  <param name="fixed_frame" value="yumi_body"/>
+  <param name="end_effector" value="yumi_link_7_r yumi_link_7_l"/>
 
-    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/yumi_robot.urdf.xacro' scene:=$(arg scene)"/>
-    <include file="$(find yumi_moveit_config)/launch/planning_context.launch">
-      <arg name="load_robot_description" value="false"/>
-    </include>
-    <param name="fixed_frame" value="yumi_body"/>
-    <param name="end_effector" value="yumi_link_7_r yumi_link_7_l"/>
+  <group unless="$(arg joint_state_publisher)">
 
-    <group unless="$(arg joint_state_publisher)">
+    <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
 
-      <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
+    <node if="$(arg interactive)" name="six_dof_right_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
+        <remap from="filtered_pose" to="target_pose"/>
+        <param name="end_effector" value="yumi_link_7_r"/>
+    </node>
 
-      <node if="$(arg interactive)" name="six_dof_right_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
-          <remap from="filtered_pose" to="target_pose"/>
-          <param name="end_effector" value="yumi_link_7_r"/>
-      </node>
+    <node if="$(arg interactive)" name="six_dof_left_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
+        <remap from="filtered_pose" to="target_pose"/>
+        <param name="end_effector" value="yumi_link_7_l"/>
+    </node>
 
-      <node if="$(arg interactive)" name="six_dof_left_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
-          <remap from="filtered_pose" to="target_pose"/>
-          <param name="end_effector" value="yumi_link_7_l"/>
-      </node>
+    </group>
 
-     </group>
-
-  </group>
-
-  <node if="$(arg joint_state_publisher)" name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-    <remap from="joint_states" to="sim/joint_states" />
-    <remap from="robot_description" to="sim/robot_description" />
-  </node>
+  <node if="$(arg joint_state_publisher)" name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>
     
   <param unless="$(arg joint_state_publisher)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/yumi_gripper_joints.urdf.xacro" />
   <node unless="$(arg joint_state_publisher)" name="gripper_joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-    <remap from="joint_states" to="sim/joint_states" />
     <remap from="robot_description" to="gripper_description"/>
     <param name="rate" value="125"/>
   </node>
 
   <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/yumi_sim.rviz" required="true">
-    <remap from="camera_placement" to="sim/throws" />
+    <remap from="camera_placement" to="throws" />
   </node>
 
 </launch>
