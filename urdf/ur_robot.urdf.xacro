@@ -7,14 +7,15 @@
   <xacro:arg name="prefix" default=""/>
 
   <xacro:arg name="kinematics_config" default="$(find ur_description)/config/$(arg robot)/default_kinematics.yaml" />
-  
+  <xacro:arg name="visual_parameters_file" default="$(find ur_description)/config/$(arg robot)/visual_parameters.yaml" />
+
   <xacro:include filename="$(find ur_description)/urdf/inc/ur_macro.xacro"/>
   <xacro:ur_robot
     prefix="$(arg prefix)"
     kinematics_parameters_file="$(arg kinematics_config)"
+    visual_parameters_file="$(arg visual_parameters_file)"
     joint_limits_parameters_file="$(find ur_description)/config/$(arg robot)/joint_limits.yaml"
     physical_parameters_file="$(find ur_description)/config/$(arg robot)/physical_parameters.yaml"
-    visual_parameters_file="$(find ur_description)/config/$(arg robot)/visual_parameters.yaml"
     transmission_hw_interface="hardware_interface/PositionJointInterface"
     safety_limits="false"
     safety_pos_margin="0.15"
