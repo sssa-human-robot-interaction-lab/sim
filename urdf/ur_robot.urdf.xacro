@@ -34,7 +34,7 @@
     
   </xacro:if>
 
-  <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes']}">
+  <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes', 'demo']}">
 
     <xacro:if value="${'$(arg scene)' == 'bookcase'}">
       <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
@@ -44,6 +44,11 @@
     <xacro:if value="${'$(arg scene)' == 'cubes'}">
       <xacro:include filename="$(find sim)/urdf/cubes.xacro"/>
       <xacro:cubes />
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' == 'demo'}">
+      <xacro:include filename="$(find sim)/urdf/demo.xacro"/>
+      <xacro:demo />
     </xacro:if>
 
     <joint name="robot_attachment" type="fixed">
