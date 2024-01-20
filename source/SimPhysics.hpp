@@ -36,6 +36,7 @@ namespace sim
   static PxArticulationCache* gCache = NULL;
   static PxSpatialForce* gWrench = NULL;
   static PxReal gSeparation = PX_MAX_F32;
+  static PxReal gSeparationRaw = 0.0;
   static PxReal gSeparationInv = 0.0;
   static PxShape** gShapes = NULL;
 
@@ -142,8 +143,6 @@ namespace sim
 
     gPose->p = gLink->getGlobalPose().p;
     gPose->q = gLink->getGlobalPose().q;
-    gTwist->linear = gLink->getLinearVelocity();
-    gTwist->angular = gLink->getAngularVelocity();
 
     gOperationalSpace->dp = SimClamp(gCoefficients->gain*(gTargetPose->p - gPose->p),gCoefficients->clamp);
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
@@ -254,6 +253,10 @@ namespace sim
       gTargetPose->p = gLink->getGlobalPose().p;
       gTargetPose->q = gLink->getGlobalPose().q;
     }
+
+    gTwist->linear = gLink->getLinearVelocity();
+    gTwist->angular = gLink->getAngularVelocity();
+
   }
 
   PxRigidDynamic* SimCreateThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
@@ -282,6 +285,7 @@ namespace sim
       }
     }
 
+    gSeparationRaw = gSeparation;
     gSeparationInv = 1.f/gSeparation;
     gSeparationsFilter->filter(gSeparationInv);
     gSoftMaterial->setRestitution(-gThrowsCoefficients->restitution*gSeparationsFilter->get());

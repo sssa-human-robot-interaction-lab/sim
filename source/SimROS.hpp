@@ -265,6 +265,7 @@ namespace sim
     std_msgs::Float64MultiArray simulation_data;
     simulation_data.data = 
     {
+      gSeparationRaw,
       gSeparationInv,
       gSeparationsFilter->get(),
       -gMaterial->getRestitution(),

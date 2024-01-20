@@ -45,6 +45,8 @@ namespace sim_hw_controller
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
+    gTwist->linear = gLink->getLinearVelocity();
+    gTwist->angular = gLink->getAngularVelocity();
     gTimes->toc();
   }
 
@@ -93,7 +95,7 @@ namespace sim_hw_controller
 
     gArticulationPtrBuffer[0]->assign();
 
-    m_loop_timer = nh.createTimer(ros::Duration(1.f/m_loop_hz), &SimHwController<HardwareInterface>::step, this);
+    m_loop_timer = nh.createTimer(ros::Duration(1.f/m_loop_hz), &SimHwController<HardwareInterface>::step, this, false, false);
 
     return true;
   }
@@ -103,16 +105,19 @@ namespace sim_hw_controller
   {
     reset();
     *gTargetPose = gLink->getGlobalPose();
+    m_loop_timer.start();
   }
 
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::stopping(const ros::Time& time)
   {
+    m_loop_timer.stop();
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::stopping(const ros::Time& time)
   {
+    m_loop_timer.stop();
     for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
       it->setCommand(0.0);
