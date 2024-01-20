@@ -6,6 +6,8 @@
 #include <queue>
 #include <vector>
 
+#define SUBSTEPS 5.f
+
 #define LO -0.1f
 #define HI 0.1f
 
@@ -143,11 +145,11 @@ namespace sim
     gTwist->linear = gLink->getLinearVelocity();
     gTwist->angular = gLink->getAngularVelocity();
 
-    gOperationalSpace->dp = SimClamp(gTargetPose->p - gPose->p, 0.1);
+    gOperationalSpace->dp = SimClamp(gCoefficients->gain*(gTargetPose->p - gPose->p),gCoefficients->clamp);
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
     if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
     gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-    gOperationalSpace->dr = gPose->rotate(SimClamp(gOperationalSpace->angle, 0.3)*gOperationalSpace->axis);
+    gOperationalSpace->dr = gPose->rotate(SimClamp(gCoefficients->gain*gOperationalSpace->angle,gCoefficients->clamp)*gOperationalSpace->axis);
 
   }
 
@@ -155,18 +157,20 @@ namespace sim
   {
     SimPseudoInverse(&gCoefficients->pinv, gOperationalSpace, gCoefficients->lambda);
 
-    gOperationalSpace->update(gCoefficients->gain);
+    gOperationalSpace->update();
 
     gLink->addTorque(gCoefficients->wrench_ff*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
     gLink->addForce(gCoefficients->wrench_ff*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
 
     PxU8 id;
-    for(std::map<std::string, PxArticulationJointReducedCoordinate*>::iterator it = gJoints->begin(); it != gJoints->end(); ++it)
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      id = gJointsData->at(it->first).id - jOff;
+      id = it->second.id - jOff;
       if(id >= 0 && id < jDofs)
-        gCache->jointVelocity[gJointsData->at(it->first).id - jOff] = gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
-        gCache->jointPosition[gJointsData->at(it->first).id - jOff] += gDt*gOperationalSpace->qvec(gJointsData->at(it->first).id - jOff);
+      {
+        gCache->jointVelocity[it->second.id - jOff] = SimClamp(gOperationalSpace->qvec(it->second.id - jOff), 
+          -gJoints->at(it->first)->getMaxJointVelocity(), gJoints->at(it->first)->getMaxJointVelocity());
+      }
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
   }
@@ -189,10 +193,11 @@ namespace sim
 
   void SimStep()
   {
-
-    gScene->simulate(gOcp.horizon());
-    gScene->fetchResults(true);
-
+    for(float n = 1; n <= SUBSTEPS; ++n)
+    {
+      gScene->simulate(gOcp.horizon()/SUBSTEPS);
+      gScene->fetchResults(true);
+    }
   }
 
   void SimStepOcp()

@@ -16,6 +16,17 @@ namespace sim
                *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
           }
 
+          void tic()
+          {
+               tic_ = std::chrono::high_resolution_clock::now();
+          }
+
+          void toc()
+          {
+               toc_ = std::chrono::high_resolution_clock::now();
+               total = std::chrono::duration_cast<std::chrono::microseconds>(toc_ - tic_).count() / 1000.f;
+          }
+
           PxReal ik;
           PxReal step_prep;
           PxReal step;
@@ -23,6 +34,8 @@ namespace sim
           PxReal throws;
           PxReal fk;
           PxReal total;
+          std::chrono::high_resolution_clock::time_point tic_;
+          std::chrono::high_resolution_clock::time_point toc_;
      };
      
      struct SimLinkShape
@@ -107,6 +120,7 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal clamp = 0.5f;
           PxReal lambda = 25.f;
           PxReal wrench_ff = 0.f;
           PxReal velocity_ff = 1.f;
@@ -130,7 +144,7 @@ namespace sim
           SimOperationalSpace(PxU32 dofs)
           {
                qvec.resize(dofs);
-               e.resize(6);
+               xddot.resize(6);
                jac.resize(6, dofs);
                jacinv.resize(dofs, 6);
                dp = PxVec3(0.f);
@@ -140,16 +154,15 @@ namespace sim
                dr = PxVec3(0.f);
           }
           
-          void update(PxReal gain)
+          void update()
           {
-               e(0) = dp.x;
-               e(1) = dp.y;
-               e(2) = dp.z;
-               e(3) = dr.x;
-               e(4) = dr.y;
-               e(5) = dr.z;
-               e *= gain;
-               qvec = jacinv * e;
+               xddot(0) = dp.x;
+               xddot(1) = dp.y;
+               xddot(2) = dp.z;
+               xddot(3) = dr.x;
+               xddot(4) = dr.y;
+               xddot(5) = dr.z;
+               qvec = jacinv * xddot;
           }
           
           Eigen::MatrixXf jac;
@@ -159,7 +172,7 @@ namespace sim
           PxVec3 axis;
           PxReal angle;
           PxVec3 dr;
-          Eigen::VectorXf e;
+          Eigen::VectorXf xddot;
           Eigen::VectorXf qvec;
           Eigen::JacobiSVD<Eigen::MatrixXf> svd;
      };

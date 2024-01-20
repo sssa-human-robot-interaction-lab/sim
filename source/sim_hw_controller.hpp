@@ -40,10 +40,12 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::step()
   {
+    gTimes->tic();
     sync();
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
+    gTimes->toc();
   }
 
   template <class HardwareInterface>

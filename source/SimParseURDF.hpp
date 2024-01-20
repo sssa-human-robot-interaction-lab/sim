@@ -195,8 +195,8 @@ namespace sim
     {
         link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
     }
-    link_map[link->name]->setMass(1e-32f);
-    link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-32f));
+    link_map[link->name]->setMass(1e-3f);
+    link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-3f));
     
     PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
