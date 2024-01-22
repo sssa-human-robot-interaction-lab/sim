@@ -278,6 +278,7 @@ namespace sim
       gTimes->fk,
       gTimes->total
     };
+    gSeparationRaw = 1.f;
 
     pub->simulation_data.publish(simulation_data);
     

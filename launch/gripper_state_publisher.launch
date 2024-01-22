@@ -19,7 +19,7 @@
       <param name="rate" value="125"/>
     </node>
 
-    <node name="joint_state_filter" pkg="six_dof_nav" type="js_filter_node.py" respawn="true" output="screen">
+    <node name="joint_state_filter" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
       <remap from="filtered" to="joint_states" />
     </node>
 

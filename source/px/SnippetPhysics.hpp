@@ -79,8 +79,9 @@ class PxContactReportCallback: public PxSimulationEventCallback
 
 				for(PxU32 j=0;j<contactCount;j++)
 				{
+					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation <= 1e-3f) gSeparation = 1e-3f;
+					else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}

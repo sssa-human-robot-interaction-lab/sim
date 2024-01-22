@@ -148,7 +148,7 @@ namespace sim
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
     if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
     gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-    gOperationalSpace->dr = gPose->rotate(SimClamp(gCoefficients->gain*gOperationalSpace->angle,gCoefficients->clamp)*gOperationalSpace->axis);
+    gOperationalSpace->dr = SimClamp(gPose->rotate(gCoefficients->gain*gOperationalSpace->angle*gOperationalSpace->axis),gCoefficients->clamp);
 
   }
 
@@ -285,7 +285,6 @@ namespace sim
       }
     }
 
-    gSeparationRaw = gSeparation;
     gSeparationInv = 1.f/gSeparation;
     gSeparationsFilter->filter(gSeparationInv);
     gSoftMaterial->setRestitution(-gThrowsCoefficients->restitution*gSeparationsFilter->get());
