@@ -15,7 +15,7 @@ int main(int argc, char ** argv)
   CPU_SET(0, &cpu_set);
   CPU_SET(1, &cpu_set);
 
-  if (sched_setaffinity(0, sizeof(cpu_set_t), &cpu_set) == -1) {
+  if (sched_setaffinity(getpid(), sizeof(cpu_set_t), &cpu_set) == -1) {
       ROS_WARN("Could not set CPU affinity for simulation");
   }
 

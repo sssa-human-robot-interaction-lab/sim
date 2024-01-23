@@ -139,8 +139,11 @@ void initPhysics(bool /*interactive*/)
 
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
-
-	gDispatcher = PxDefaultCpuDispatcherCreate(1);
+	
+	physx::PxU32 affinityMasks[1];
+	affinityMasks[0] = 2;
+	
+	gDispatcher = PxDefaultCpuDispatcherCreate(1, affinityMasks);
 	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;
