@@ -6,9 +6,11 @@
   <arg name="gripper" default="none"/>
 
   <include file="$(find sim)/launch/robot_bringup.launch">
+    <arg name="rviz" value="true"/>
     <arg name="robot" value="$(arg robot)"/>
     <arg name="scene" value="$(arg scene)"/>
     <arg name="gripper" value="$(arg gripper)"/>
+    <arg name="autostart" value="false"/>
   </include>
   
   <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>

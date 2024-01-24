@@ -1,9 +1,12 @@
 <?xml version="1.0"?>
 <launch>
 
+  <arg name="rviz" default="true"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
+  <arg name="autostart" default="true"/>
+  <arg name="interactive" default="true"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
@@ -39,8 +42,12 @@
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
 
-  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim.rviz" required="true">
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim.rviz" required="true">
     <remap from="camera_placement" to="throws" />
   </node>
+
+  <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
+    <arg name="interactive" value="$(arg interactive)"/>
+  </include>
 
 </launch>
