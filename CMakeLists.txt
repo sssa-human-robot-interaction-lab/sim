@@ -3,7 +3,7 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE checked)
+set(PX_BUILD_TYPE release)
 
 add_compile_definitions(NDEBUG)
 
@@ -24,11 +24,6 @@ find_package(Threads REQUIRED)
 find_package(VTK REQUIRED)
 find_package(assimp REQUIRED)
 find_package(cllin_ocp REQUIRED)
-
-# find_library(cllin_ocp REQUIRED libcllin_ocp.so)
-
-message(cllin_ocp_INCLUDE_DIRS: ${cllin_ocp_INCLUDE_DIRS})
-message(cllin_ocp_LIBRARIES: ${cllin_ocp_LIBRARIES})
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
