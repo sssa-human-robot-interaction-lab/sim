@@ -1,36 +1,46 @@
 // #define RENDER_SNIPPET
 
-#include <thread>
-#include <sched.h>
-
 #include "../source/SimAPI.h"
 
 int main(int argc, char ** argv)
 {
   ros::init(argc, argv, "sim");
   ros::NodeHandle nh;
-
-  cpu_set_t cpu_set;
-  CPU_ZERO(&cpu_set);
-  CPU_SET(0, &cpu_set);
-  CPU_SET(1, &cpu_set);
-
-  if (sched_setaffinity(getpid(), sizeof(cpu_set_t), &cpu_set) == -1) {
-      ROS_WARN("Could not set CPU affinity for simulation");
-  }
+  ros::NodeHandle nh_private("~");
 
   int loop_hz = 100;
-  if(nh.hasParam("loop_hz"))
+  if(nh_private.hasParam("loop_hz"))
   {
-    nh.getParam("loop_hz", loop_hz);
+    nh_private.getParam("loop_hz", loop_hz);
   }
 
-  SimInit(nh, loop_hz);
+  std::vector<int> cpus;
+  if(nh_private.hasParam("affinity_mask"))
+  {
+    std::string cpus_string;
+    nh_private.getParam("affinity_mask", cpus_string);
+    cpus = SimParseArgList<int>(cpus_string);
+    if(!SimScheduleCPUs(cpus))
+    {
+      ROS_ERROR_STREAM("Failed to set CPU affinity");
+      return -1;
+    }
+  }
+  else
+  {
+    ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
+  }
+
+  if(!SimInit(nh, loop_hz, cpus))
+  {
+    ROS_ERROR_STREAM("Failed to initialize simulation");
+    return -1;
+  }
 
   sim::SimROSDynamicReconfigure reconfigure(nh);
   sim::SimROSSubscribers sub(nh);
   sim::SimROSPublishers pub(nh);
-  sim::SimROSTimers timers(nh, &pub);
+  sim::SimROSTimers timers(nh, &pub, loop_hz);
 
   ros::AsyncSpinner spinner(4);
   spinner.start();

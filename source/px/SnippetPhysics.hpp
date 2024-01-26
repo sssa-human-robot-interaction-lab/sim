@@ -105,7 +105,7 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	return PxFilterFlag::eDEFAULT;
 }
 
-void initPhysics(bool /*interactive*/)
+void initPhysics(bool /*interactive*/, std::vector<int> cpus)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 	gPvd = PxCreatePvd(*gFoundation);
@@ -140,10 +140,20 @@ void initPhysics(bool /*interactive*/)
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
 	
-	physx::PxU32 affinityMasks[1];
-	affinityMasks[0] = 2;
-	
-	gDispatcher = PxDefaultCpuDispatcherCreate(1, affinityMasks);
+	if(cpus.size() > 1)
+	{
+		physx::PxU32 affinityMasks[cpus.size() - 1];
+		for (int i = 0; i < cpus.size() - 1; i++)
+		{
+			affinityMasks[i] = 1 << cpus[i + 1];
+		}
+		gDispatcher = PxDefaultCpuDispatcherCreate(cpus.size() - 1, affinityMasks);
+	}
+	else
+	{
+		gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
+	}
+
 	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.contactModifyCallback = new PxContactModification;

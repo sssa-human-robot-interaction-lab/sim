@@ -16,7 +16,9 @@
 
   <group unless="$(arg joint_state_publisher)">
 
-    <node name="sim" type="sim_node" pkg="sim" output="screen" required="true"/>
+    <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
+        <param name="affinity_mask" value="0,1"/>
+    </node>
 
     <node if="$(arg interactive)" name="six_dof_right_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
         <remap from="filtered_pose" to="target_pose"/>

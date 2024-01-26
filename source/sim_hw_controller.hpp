@@ -64,14 +64,6 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
-    cpu_set_t cpu_set;
-    CPU_ZERO(&cpu_set);
-    CPU_SET(0, &cpu_set);
-    CPU_SET(1, &cpu_set);
-
-    if (sched_setaffinity(0, sizeof(cpu_set_t), &cpu_set) == -1) {
-        ROS_WARN("Could not set CPU affinity for simulation");
-    }
 
     float m_loop_hz;
     if(!nh.getParam("loop_hz", m_loop_hz))
@@ -80,7 +72,22 @@ namespace sim_hw_controller
       return false;
     }
 
-    if(!SimInit(nh, m_loop_hz)) return false;
+    std::vector<int> cpus;
+    if(nh.hasParam("affinity_mask"))
+    {
+      nh.getParam("affinity_mask", cpus);
+      if(!SimScheduleCPUs(cpus))
+      {
+        ROS_ERROR_STREAM("Failed to set CPU affinity");
+        return false;
+      }
+    }
+    else
+    {
+      ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
+    }
+
+    if(!SimInit(nh, m_loop_hz, cpus)) return false;
 
     m_joint_handles.resize(gJointsData->size());
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -91,7 +98,7 @@ namespace sim_hw_controller
     m_reconfigure = new sim::SimROSDynamicReconfigure(nh);
     m_sub = new sim::SimROSSubscribers(nh);
     m_pub = new sim::SimROSPublishers(nh);
-    m_timers = new sim::SimROSTimers(nh, m_pub);
+    m_timers = new sim::SimROSTimers(nh, m_pub, m_loop_hz);
 
     gArticulationPtrBuffer[0]->assign();
 

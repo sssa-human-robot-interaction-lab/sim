@@ -1,6 +1,8 @@
 #ifndef SIM_DATA_H
 #define SIM_DATA_H
 
+#include <chrono>
+
 #include "PxPhysicsAPI.h"
 
 using namespace physx;

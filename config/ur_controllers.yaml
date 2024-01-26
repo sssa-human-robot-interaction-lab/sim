@@ -23,9 +23,11 @@ sim_hw_position_controller:
    fixed_frame: base_link
    end_effector: tool0
    loop_hz: *loop_hz
+   affinity_mask: &affinity_mask [0,1]
 
 sim_hw_velocity_controller:
    type: velocity_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
    loop_hz: *loop_hz
+   affinity_mask: *affinity_mask
