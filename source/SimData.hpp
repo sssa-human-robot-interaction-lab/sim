@@ -125,6 +125,7 @@ namespace sim
           PxReal clamp = 0.5f;
           PxReal lambda = 25.f;
           PxReal wrench_ff = 0.f;
+          PxReal wrench_fb = 0.f;
           PxReal velocity_ff = 1.f;
           PxReal position_ff = 1.f;
           SimInv pinv = SimInv::eTAN;

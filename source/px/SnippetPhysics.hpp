@@ -69,6 +69,8 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		PX_UNUSED((pairHeader));
 		std::vector<PxContactPairPoint> contactPoints;
 
+		PxVec3 contactCompenetration;
+
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
@@ -78,14 +80,30 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
 
 				for(PxU32 j=0;j<contactCount;j++)
-				{
+				{	
+					
+					// store minimum separation (also negative, i.e. compenetration)
 					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
+					
+					// store minimum separation (lower bounded)
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
+					
+					// store contact points (only if actual compenetration occurs)
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
+
+					// store contact normals (weighted by compenetration)
+					// if(contactPoints[j].separation < CONTACT_REST_OFFSET)
+					// {
+					// 	contactCompenetration += contactPoints[j].separation / contactCount * contactPoints[j].normal;
+					// }
+
 				}
 			}
 		}
+
+		// filter weighted compenetrations
+		// gCompenetrationFilter->filter(contactCompenetration);
 	}
 };
 
@@ -198,6 +216,7 @@ void initPhysics(bool /*interactive*/, std::vector<int> cpus)
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	gSeparationsFilter = new SimMovingAverageFilter(50);
+	gCompenetrationFilter = new SimVector3MovingAverageFilter(50);
   gCoefficients = new SimCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 

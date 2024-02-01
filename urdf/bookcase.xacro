@@ -58,7 +58,7 @@
           <mesh filename="package://sim/meshes/ikea_forniture_kallax.stl"/>
         </geometry>
         <material name="bookcase">
-          <color rgba="${247/255} ${225/255} ${159/255} 1"/>
+          <color rgba="${247/255} ${225/255} ${159/255} 0.7"/>
         </material>
       </visual>
       <collision>

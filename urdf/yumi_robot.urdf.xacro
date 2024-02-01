@@ -17,17 +17,9 @@
 
   </xacro:if>
 
-   <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes']}">
+  <xacro:if value="${'$(arg scene)' != 'none'}">
 
-    <xacro:if value="${'$(arg scene)' == 'bookcase'}">
-      <xacro:include filename="$(find sim)/urdf/bookcase.xacro"/>
-      <xacro:bookcase robot_base="false"/>
-    </xacro:if>
-
-    <xacro:if value="${'$(arg scene)' == 'cubes'}">
-      <xacro:include filename="$(find sim)/urdf/cubes.xacro"/>
-      <xacro:cubes robot_base="false"/>
-    </xacro:if>
+    <xacro:include filename="$(find sim)/urdf/robot_scene.xacro"/>
   
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0.1" rpy="0 0 ${pi/2}"/>

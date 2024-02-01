@@ -64,6 +64,35 @@ namespace sim
             float avg_;
     };
 
+    class SimVector3MovingAverageFilter {
+        
+        public:
+            SimVector3MovingAverageFilter(int numSamples) {
+                x_ = new SimMovingAverageFilter(numSamples);
+                y_ = new SimMovingAverageFilter(numSamples);
+                z_ = new SimMovingAverageFilter(numSamples);
+            }
+
+            void filter(PxVec3 input) {
+                x_->filter(input.x);
+                y_->filter(input.y);
+                z_->filter(input.z);
+            }
+
+            PxVec3 get() {
+                return PxVec3(x_->get(), y_->get(), z_->get());
+            }
+
+            PxVec3 getGtZero() {
+                return PxVec3(x_->getGtZero(), y_->getGtZero(), z_->getGtZero());
+            }
+
+        private:
+            SimMovingAverageFilter* x_;
+            SimMovingAverageFilter* y_;
+            SimMovingAverageFilter* z_;
+    };
+
     void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
     {
 

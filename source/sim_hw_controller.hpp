@@ -110,6 +110,11 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
+    if(m_loop_timer.hasPending())
+    {
+      ROS_WARN_STREAM("Control callback still pending, cannot start controller");
+      return;
+    }    
     reset();
     *gTargetPose = gLink->getGlobalPose();
     m_loop_timer.start();

@@ -77,7 +77,7 @@ namespace sim
       {
         sMask[link->name] = sMask[parent];
       }
-      shape->setRestOffset(0.002f); 
+      shape->setRestOffset(CONTACT_REST_OFFSET);
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
             
       PxTransform origin(
@@ -146,7 +146,7 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-        shape->setRestOffset(0.002f); 
+        shape->setRestOffset(CONTACT_REST_OFFSET);
         if(sMask.find(link->name) == sMask.end())
         {
           sMask[link->name] = PX_MAX_U8;
@@ -299,7 +299,7 @@ namespace sim
       {
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
-      shape->setRestOffset(0.002f);  
+      shape->setRestOffset(CONTACT_REST_OFFSET);
       if(sMask.find(link->name) == sMask.end())
       {
         sMask[link->name] = PX_MAX_U16;

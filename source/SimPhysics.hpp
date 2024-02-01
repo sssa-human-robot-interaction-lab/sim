@@ -6,7 +6,13 @@
 #include <queue>
 #include <vector>
 
-#define SUBSTEPS 5.f
+#ifndef CONTACT_REST_OFFSET
+  #define CONTACT_REST_OFFSET 0.002f
+#endif
+
+#ifndef SUBSTEPS
+  #define SUBSTEPS 5.f
+#endif
 
 #define LO -0.1f
 #define HI 0.1f
@@ -61,6 +67,8 @@ namespace sim
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimMovingAverageFilter* gSeparationsFilter = NULL;
   static SimTimes* gTimes = NULL;
+
+  static SimVector3MovingAverageFilter* gCompenetrationFilter = NULL;
 
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
