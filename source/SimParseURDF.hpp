@@ -39,7 +39,7 @@ namespace sim
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f - cylinder->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {
@@ -89,6 +89,11 @@ namespace sim
         link->collision->origin.rotation.z,
         link->collision->origin.rotation.w)
       );
+      
+      if (geom->type == urdf::Geometry::CYLINDER)
+      {
+        origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
+      }
 
       if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
         gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
