@@ -134,6 +134,7 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
     
     gCoefficients->gain = config.gain;
+    gCoefficients->damp = config.damping;
     gCoefficients->clamp = config.clamp;
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench_ff = config.wrench_ff;

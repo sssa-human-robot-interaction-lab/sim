@@ -122,6 +122,7 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal damp = 0.5f;
           PxReal clamp = 0.5f;
           PxReal lambda = 25.f;
           PxReal wrench_ff = 0.f;

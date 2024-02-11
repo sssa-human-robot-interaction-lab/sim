@@ -151,13 +151,17 @@ namespace sim
 
     gPose->p = gLink->getGlobalPose().p;
     gPose->q = gLink->getGlobalPose().q;
+    gTwist->linear = gLink->getLinearVelocity();
+    gTwist->angular = gLink->getAngularVelocity();
 
     gOperationalSpace->dp = SimClamp(gCoefficients->gain*(gTargetPose->p - gPose->p),gCoefficients->clamp);
     gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
     if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
     gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
     gOperationalSpace->dr = SimClamp(gPose->rotate(gCoefficients->gain*gOperationalSpace->angle*gOperationalSpace->axis),gCoefficients->clamp);
-
+    
+    gOperationalSpace->dp -= gCoefficients->damp * gTwist->linear;
+    gOperationalSpace->dr -= gCoefficients->damp * gTwist->angular;
   }
 
   void SimIkStep()
@@ -227,7 +231,6 @@ namespace sim
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       it->second.velocity -= u[it->second.id];
-      it->second.position += it->second.velocity*gDt;
     }
 
   }
@@ -248,6 +251,10 @@ namespace sim
           it->second.velocity = 0.0;
           it->second.position_ptr = nullptr;
           update_pose = true;
+        }
+        else
+        {
+          it->second.position += it->second.velocity*gDt;
         }
         gCache->jointPosition[it->second.id - jOff] = it->second.position;
         gCache->jointVelocity[it->second.id - jOff] = it->second.velocity;
