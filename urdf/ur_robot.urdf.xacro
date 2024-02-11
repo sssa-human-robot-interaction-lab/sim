@@ -49,6 +49,6 @@
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="tool0"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="$(arg prefix)tool0"/>
 
 </robot>
