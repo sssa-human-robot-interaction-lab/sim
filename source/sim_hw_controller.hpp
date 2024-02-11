@@ -15,6 +15,7 @@ namespace sim_hw_controller
   void SimHwController<hardware_interface::PositionJointInterface>::reset()
   {
     sync();
+    *gTargetPose = gLink->getGlobalPose();
     for(auto it : m_joint_handles)
     {
       it.setCommand(it.getPosition());
@@ -25,6 +26,7 @@ namespace sim_hw_controller
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
     sync();
+    *gTargetPose = gLink->getGlobalPose();
     for(auto it : m_joint_handles)
     {
       it.setCommand(0.0);
@@ -41,12 +43,11 @@ namespace sim_hw_controller
   void SimHwController<HardwareInterface>::step()
   {
     gTimes->tic();
-    sync();
+    // sync();
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
-    gTwist->linear = gLink->getLinearVelocity();
-    gTwist->angular = gLink->getAngularVelocity();
+    gTimes->time(SimStepFk, &gTimes->fk);
     gTimes->toc();
   }
 
@@ -55,8 +56,9 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[gJointsData->at(it->first).id].getPosition());
-      gJointsData->at(it->first).position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getPosition());
+      gJoints->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getVelocity());
+      it->second.position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
     }
     gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
   }
@@ -115,8 +117,6 @@ namespace sim_hw_controller
       ROS_WARN_STREAM("Control callback still pending, cannot start controller");
       return;
     }    
-    reset();
-    *gTargetPose = gLink->getGlobalPose();
     m_loop_timer.start();
   }
 
@@ -141,7 +141,8 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second.id].setCommand(m_joint_handles[it->second.id].getPosition() + gCoefficients->position_ff*it->second.velocity*period.toSec());
+      // m_joint_handles[it->second.id].setCommand(m_joint_handles[it->second.id].getPosition() + gCoefficients->position_ff*it->second.velocity*period.toSec());
+      m_joint_handles[it->second.id].setCommand(it->second.position);
     }
   }
 
@@ -150,7 +151,8 @@ namespace sim_hw_controller
   {
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second.id].setCommand(gCoefficients->velocity_ff*it->second.velocity);
+      // m_joint_handles[it->second.id].setCommand(gCoefficients->velocity_ff*it->second.velocity);
+      m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()));
     }
   }
 
