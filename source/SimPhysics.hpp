@@ -228,10 +228,13 @@ namespace sim
     u.assign(u.size(), 0.0);
     u = gOcp.solve( );
 
+    gScene->lockWrite();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       it->second.velocity -= u[it->second.id];
+      it->second.position += it->second.velocity*gDt;
     }
+    gScene->unlockWrite();
 
   }
 
@@ -251,10 +254,6 @@ namespace sim
           it->second.velocity = 0.0;
           it->second.position_ptr = nullptr;
           update_pose = true;
-        }
-        else
-        {
-          it->second.position += it->second.velocity*gDt;
         }
         gCache->jointPosition[it->second.id - jOff] = it->second.position;
         gCache->jointVelocity[it->second.id - jOff] = it->second.velocity;

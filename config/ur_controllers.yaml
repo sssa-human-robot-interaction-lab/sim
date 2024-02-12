@@ -1,5 +1,5 @@
 hardware_control_loop:
-   loop_hz: &loop_hz 100
+   loop_hz: &loop_hz 50
 
 ur_hardware_interface:
    joints: &robot_joints
@@ -22,12 +22,12 @@ sim_hw_position_controller:
    type: position_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
-   loop_hz: *loop_hz
+   loop_hz: &m_loop_hz 100
    affinity_mask: &affinity_mask [0,1]
 
 sim_hw_velocity_controller:
    type: velocity_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
-   loop_hz: *loop_hz
+   loop_hz: *m_loop_hz
    affinity_mask: *affinity_mask

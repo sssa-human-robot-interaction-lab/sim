@@ -43,7 +43,6 @@ namespace sim_hw_controller
   void SimHwController<HardwareInterface>::step()
   {
     gTimes->tic();
-    // sync();
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
@@ -54,13 +53,14 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::sync()
   {
+    gScene->lockWrite();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getPosition());
-      gJoints->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getVelocity());
       it->second.position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
     }
     gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
+    gScene->unlockWrite();
   }
 
   template <class HardwareInterface>
@@ -112,6 +112,7 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
+    reset();
     if(m_loop_timer.hasPending())
     {
       ROS_WARN_STREAM("Control callback still pending, cannot start controller");
@@ -139,21 +140,23 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::PositionJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
+    gScene->lockRead();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      // m_joint_handles[it->second.id].setCommand(m_joint_handles[it->second.id].getPosition() + gCoefficients->position_ff*it->second.velocity*period.toSec());
       m_joint_handles[it->second.id].setCommand(it->second.position);
     }
+    gScene->unlockRead();
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
+    gScene->lockRead();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      // m_joint_handles[it->second.id].setCommand(gCoefficients->velocity_ff*it->second.velocity);
-      m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()));
+      m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()) + gCoefficients->velocity_ff*it->second.velocity);
     }
+    gScene->unlockRead();
   }
 
 } // namespace sim_hw_controller
