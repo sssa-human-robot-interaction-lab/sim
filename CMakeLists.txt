@@ -48,8 +48,6 @@ add_library(px
 
 target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
 
-target_compile_options(px PRIVATE -Wno-unknown-warning-option)
-
 set(${PROJECT_NAME}_LIBRARIES px 
   ${catkin_LIBRARIES} 
   ${VTK_LIBRARIES}
@@ -70,8 +68,6 @@ set(${PROJECT_NAME}_LIBRARIES px
 add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 
 target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES} -pg)
-
-target_compile_options(${PROJECT_NAME}_node PRIVATE -pg -Wno-unknown-warning-option -Wno-inconsistent-missing-override)
 
 add_library(${PROJECT_NAME}_hw_controller
   src/sim_hw_controller.cpp

@@ -57,6 +57,10 @@ namespace sim
   static std::queue<PxTransform>* gThrowsAdd = NULL;
   static PxTransform* gThrowPose = NULL;
 
+  static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
+  static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
+  static std::queue<std::string>* gObstaclesAdd = NULL;
+
   static bool gRunning = true;
 
   static std::string gRoot;
@@ -289,6 +293,14 @@ namespace sim
 
   void SimThrows()
   {
+    if(gObstaclesAdd->size())
+    {
+      gScene->addActor(*gObstacles->at(gObstaclesAdd->front()));
+      gObstaclesAdd->pop();
+    }
+
+    for(auto it : *gObstacles)it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+
     if(gThrows->size())
     {
       for(PxU32 i = 0; i < gThrows->size(); ++i)

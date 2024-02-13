@@ -220,6 +220,10 @@ void initPhysics(bool /*interactive*/, std::vector<int> cpus)
   gCoefficients = new SimCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
+	gObstacles = new std::map<std::string, PxRigidDynamic*>();
+	gObstaclesTransforms = new std::map<std::string, PxTransform>();
+	gObstaclesAdd = new std::queue<std::string>();
+
 	gTimes = new SimTimes();
 
 }
