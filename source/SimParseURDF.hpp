@@ -267,30 +267,8 @@ namespace sim
     return links;
   }  
 
-  void SimInsertOtherLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
+  void SimInsertOtherLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
   {
-
-    if(link_map.find(link->name) != link_map.end())
-        return;
-
-    if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertOtherLink(link->getParent(), link_map, fixed_frame);
-
-    PxTransform parent_transform = link_map[link->getParent()->name]->getGlobalPose();
-
-    PxTransform link_transform = parent_transform*PxTransform(
-      PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
-      link->parent_joint->parent_to_joint_origin_transform.position.y,
-      link->parent_joint->parent_to_joint_origin_transform.position.z),
-      PxQuat(link->parent_joint->parent_to_joint_origin_transform.rotation.x,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.y,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.z,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.w)
-    );
-
-    link_map[link->name] = gPhysics->createRigidStatic(link_transform);
-
-    link_map[link->name]->setName(link->name.c_str());
 
     if(link->collision != nullptr)
     {
@@ -329,6 +307,46 @@ namespace sim
       ));
 
     }
+  }
+
+  void SimInsertOtherLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
+  {
+
+    if(link_map.find(link->name) != link_map.end())
+        return;
+
+    if(link_map.find(link->getParent()->name) == link_map.end())
+      SimInsertOtherLink(link->getParent(), link_map, fixed_frame);
+
+    PxTransform parent_transform = link_map[link->getParent()->name]->getGlobalPose();
+
+    PxTransform link_transform = parent_transform*PxTransform(
+      PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
+      link->parent_joint->parent_to_joint_origin_transform.position.y,
+      link->parent_joint->parent_to_joint_origin_transform.position.z),
+      PxQuat(link->parent_joint->parent_to_joint_origin_transform.rotation.x,
+      link->parent_joint->parent_to_joint_origin_transform.rotation.y,
+      link->parent_joint->parent_to_joint_origin_transform.rotation.z,
+      link->parent_joint->parent_to_joint_origin_transform.rotation.w)
+    );
+
+    link_map[link->name] = gPhysics->createRigidStatic(link_transform);
+
+    link_map[link->name]->setName(link->name.c_str());
+
+    if (link->collision_array.size())
+    {
+      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
+      for(urdf::CollisionSharedPtr it : link->collision_array)
+      {
+        link_ptr->collision = it;
+        SimInsertOtherLinkShape(link_ptr, link_map, fixed_frame);
+      }
+    }
+    else
+    {
+      SimInsertOtherLinkShape(link, link_map, fixed_frame);
+    }    
 
     gScene->addActor(*link_map[link->name]);
 
