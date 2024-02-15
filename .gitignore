@@ -1,3 +1,4 @@
 .vscode
 .etc
 build
+urdf/external.urdf.xacro

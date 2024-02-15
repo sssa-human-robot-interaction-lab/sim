@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="robot_base">
+
+  <link name="robot_base">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.25 0.25 0.5"/>
+      </geometry>
+      <material name="robot_base">
+        <color rgba="${231/255} ${227/255} ${215/255} 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.25 0.25 0.5"/>
+      </geometry>
+      <material name="robot_base"/>
+    </collision>
+  </link>
+
+  <joint name="world_to_robot_base" type="fixed">
+    <origin xyz="0 0 0.25" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="robot_base"/>
+  </joint>
+
+  <link name="ground">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="2 2 0.01"/>
+      </geometry>
+      <material name="ground">
+        <color rgba="${231/255} ${227/255} ${215/255} 0.3"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="2 2 0.01"/>
+      </geometry>
+      <material name="ground"/>
+    </collision>
+  </link>
+
+  <joint name="world_to_ground" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="ground"/>
+  </joint>
+
+</robot>

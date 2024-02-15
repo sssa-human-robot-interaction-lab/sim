@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cubes">
+
+  <xacro:include filename="$(find sim)/urdf/eket.xacro"/>
+
+  <xacro:eket parent="world" id="1" xyz="0.35 0.8 0.7" rpy="0 0 0"/>
+  <xacro:eket parent="world" id="2" xyz="0.0 0.8 1.05" rpy="0 0 0"/>
+  <xacro:eket parent="world" id="3" xyz="-0.35 0.8 0.7" rpy="${-pi/4} 0 0"/>
+  <xacro:eket parent="world" id="4" xyz="0.0 -0.8 0.7" rpy="0 0 ${-pi}"/>
+
+</robot>
