@@ -112,12 +112,13 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
-    reset();
     if(m_loop_timer.hasPending())
     {
       ROS_WARN_STREAM("Control callback still pending, cannot start controller");
       return;
     }    
+    m_loop_timer.stop();
+    reset();
     m_loop_timer.start();
   }
 
