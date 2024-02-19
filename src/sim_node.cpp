@@ -14,6 +14,12 @@ int main(int argc, char ** argv)
     nh_private.getParam("loop_hz", loop_hz);
   }
 
+  float horizon = 0.2f;
+  if(nh_private.hasParam("horizon"))
+  {
+    nh_private.getParam("horizon", horizon);
+  }
+
   std::vector<int> cpus;
   if(nh_private.hasParam("affinity_mask"))
   {
@@ -31,7 +37,7 @@ int main(int argc, char ** argv)
     ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
   }
 
-  if(!SimInit(nh, loop_hz, cpus))
+  if(!SimInit(nh, loop_hz, horizon, cpus))
   {
     ROS_ERROR_STREAM("Failed to initialize simulation");
     return -1;

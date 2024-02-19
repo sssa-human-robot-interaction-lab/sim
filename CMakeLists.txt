@@ -3,7 +3,9 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE release)
+set(PX_BUILD_TYPE release) 
+
+include(source/acados_ocp/cmake/acados_ocpConfig.cmake)
 
 add_compile_definitions(NDEBUG)
 
@@ -23,7 +25,6 @@ find_package(catkin REQUIRED
 find_package(Threads REQUIRED)
 find_package(VTK REQUIRED)
 find_package(assimp REQUIRED)
-find_package(cllin_ocp REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
@@ -32,11 +33,10 @@ generate_dynamic_reconfigure_options(
 
 include_directories(
   source
-  # include
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
   ${VTK_INCLUDE_DIRS}
-  ${cllin_ocp_INCLUDE_DIRS}
+  ${acados_ocp_INCLUDE_DIRS}
   )
 
 add_library(px
@@ -51,7 +51,7 @@ target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
 set(${PROJECT_NAME}_LIBRARIES px 
   ${catkin_LIBRARIES} 
   ${VTK_LIBRARIES}
-  ${cllin_ocp_LIBRARIES} 
+  ${acados_ocp_LIBRARIES} 
   Threads::Threads 
   dl glut GL GLU GLEW assimp
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a

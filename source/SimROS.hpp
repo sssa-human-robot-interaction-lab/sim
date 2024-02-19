@@ -123,16 +123,16 @@ namespace sim
     }
   }
 
-  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
-    
+  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
+  {  
     gCoefficients->gain = config.gain;
-    gCoefficients->damp = config.damping;
-    gCoefficients->clamp = config.clamp;
+    gCoefficients->damp = (config.damping + 1.f)*(2.f*sqrtf(config.gain));
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench_ff = config.wrench_ff;
     gCoefficients->velocity_ff = config.velocity_ff;
     gCoefficients->position_ff = config.position_ff;
     gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->task = SimTask(config.task);
   }
 
   void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
@@ -159,7 +159,7 @@ namespace sim
       joint_state.name[it->second.id] = it->first;
       joint_state.position[it->second.id] = it->second.position;
       joint_state.velocity[it->second.id] = it->second.velocity;
-      joint_state.effort[it->second.id] = it->second.effort;
+      joint_state.effort[it->second.id] = it->second.acceleration;
     }
     pub->joint_states.publish(joint_state);
 

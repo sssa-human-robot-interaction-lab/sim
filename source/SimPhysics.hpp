@@ -17,9 +17,11 @@
 #define LO -0.1f
 #define HI 0.1f
 
+#define OCP
+
 #include "SimMath.hpp"
 
-#include <cllin_ocp.h>
+#include "../source/acados_ocp/include/linear_mass_controller.hpp"
 
 namespace sim
 {
@@ -77,9 +79,9 @@ namespace sim
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
 
-  static OCPController gOcp;
+  static LinearMassController* gOcp;
 
-  PxReal gDt = 0.0;
+  PxReal gDt = 0.f;
 
   struct SimArticulationData
   {
@@ -155,24 +157,32 @@ namespace sim
 
     gPose->p = gLink->getGlobalPose().p;
     gPose->q = gLink->getGlobalPose().q;
+
     gTwist->linear = gLink->getLinearVelocity();
     gTwist->angular = gLink->getAngularVelocity();
 
-    gOperationalSpace->dp = SimClamp(gCoefficients->gain*(gTargetPose->p - gPose->p),gCoefficients->clamp);
-    gOperationalSpace->dq = gPose->q.getConjugate()*gTargetPose->q;
-    if(gOperationalSpace->dq.w < 0) gOperationalSpace->dq*=-1.f;
-    gOperationalSpace->dq.toRadiansAndUnitAxis(gOperationalSpace->angle, gOperationalSpace->axis);
-    gOperationalSpace->dr = SimClamp(gPose->rotate(gCoefficients->gain*gOperationalSpace->angle*gOperationalSpace->axis),gCoefficients->clamp);
+    gOperationalSpace->p.update(gPose->p, gTargetPose->p, gTwist->linear);
+    gOperationalSpace->o.update(gPose->q, gTargetPose->q, gTwist->angular);
     
-    gOperationalSpace->dp -= gCoefficients->damp * gTwist->linear;
-    gOperationalSpace->dr -= gCoefficients->damp * gTwist->angular;
   }
 
   void SimIkStep()
   {
     SimPseudoInverse(&gCoefficients->pinv, gOperationalSpace, gCoefficients->lambda);
 
-    gOperationalSpace->update();
+    switch(gCoefficients->task)
+    {
+      case SimTask::eVELOCITY:
+      {
+        gOperationalSpace->update(gCoefficients->gain);
+        break;
+      }
+      case SimTask::eACCELERATION:
+      {
+        gOperationalSpace->update(gCoefficients->gain, gCoefficients->damp);
+        break;
+      }
+    }
 
     gLink->addTorque(gCoefficients->wrench_ff*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
     gLink->addForce(gCoefficients->wrench_ff*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
@@ -183,8 +193,19 @@ namespace sim
       id = it->second.id - jOff;
       if(id >= 0 && id < jDofs)
       {
-        gCache->jointVelocity[it->second.id - jOff] = SimClamp(gOperationalSpace->qvec(it->second.id - jOff), 
-          -gJoints->at(it->first)->getMaxJointVelocity(), gJoints->at(it->first)->getMaxJointVelocity());
+        switch(gCoefficients->task)
+        {
+          case SimTask::eVELOCITY:
+          {
+            gCache->jointVelocity[it->second.id - jOff] = gOperationalSpace->q_dot(it->second.id - jOff);
+            break;
+          }
+          case SimTask::eACCELERATION:
+          {
+            gCache->jointVelocity[it->second.id - jOff] = it->second.velocity + gDt*gOperationalSpace->q_ddot(it->second.id - jOff);
+            break;
+          }
+        }
       }
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
@@ -208,9 +229,13 @@ namespace sim
 
   void SimStep()
   {
+#ifdef OCP
     for(float n = 1; n <= SUBSTEPS; ++n)
     {
-      gScene->simulate(gOcp.horizon()/SUBSTEPS);
+#else
+    {
+#endif
+      gScene->simulate(gOcp->horizon()/SUBSTEPS);
       gScene->fetchResults(true);
     }
   }
@@ -218,24 +243,35 @@ namespace sim
   void SimStepOcp()
   {
     
-    std::vector<double> e(28);
-    e.assign(e.size(), 0.0);
+    std::vector<double> x_init(LINEAR_MASS_NX);
+    std::vector<double> u_init(LINEAR_MASS_NU);
+    std::vector<double> x_goal(LINEAR_MASS_NX);
+    std::vector<double> u(LINEAR_MASS_NU);
+
+    x_init.assign(x_init.size(), 0.0);
+    u_init.assign(u_init.size(), 0.0);
+    x_goal.assign(x_goal.size(), 0.0);
+    u.assign(u.size(), 0.0);
+
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      e[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2) - it->second.position;
-      e[it->second.id + 14] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2) - it->second.velocity;
+      x_init[it->second.id] = it->second.position;
+      x_init[it->second.id+LINEAR_MASS_NU] = it->second.velocity;
+      u_init[it->second.id] = 0.0;
+      x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+      x_goal[it->second.id+LINEAR_MASS_NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
     }
 
-    gOcp.set_initial_state(e);
+    gOcp->set_initial_state(x_init, u_init);
+    gOcp->set_goal_state(x_goal);
 
-    std::vector<double> u(14);
-    u.assign(u.size(), 0.0);
-    u = gOcp.solve( );
+    u = gOcp->solve();
 
     gScene->lockWrite();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      it->second.velocity -= u[it->second.id];
+      it->second.acceleration = u[it->second.id];
+      it->second.velocity += gDt*it->second.acceleration;
       it->second.position += it->second.velocity*gDt;
     }
     gScene->unlockWrite();
@@ -259,21 +295,25 @@ namespace sim
           it->second.position_ptr = nullptr;
           update_pose = true;
         }
+#ifdef OCP
         gCache->jointPosition[it->second.id - jOff] = it->second.position;
         gCache->jointVelocity[it->second.id - jOff] = it->second.velocity;
+#else
+        it->second.velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+        it->second.position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+#endif
       }
     }
 
+#ifdef OCP
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
-    
+#endif
+
     if (update_pose)
     {
       gTargetPose->p = gLink->getGlobalPose().p;
       gTargetPose->q = gLink->getGlobalPose().q;
     }
-
-    gTwist->linear = gLink->getLinearVelocity();
-    gTwist->angular = gLink->getAngularVelocity();
 
   }
 

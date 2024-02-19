@@ -225,7 +225,7 @@ void initPhysics(bool /*interactive*/, std::vector<int> cpus)
 	gObstaclesAdd = new std::queue<std::string>();
 
 	gTimes = new SimTimes();
-
+	
 }
 
 Eigen::IOFormat format(3, 0, ", ", "\n");
@@ -234,7 +234,9 @@ void stepPhysics()
 {
 	gTimes->time(SimStepIk, &gTimes->ik);
 	gTimes->time(SimStepPhysics, &gTimes->step);
+#ifdef OCP
 	gTimes->time(SimStepOcp, &gTimes->ocp);
+#endif
 	gTimes->time(SimStepFk, &gTimes->fk);	
 }
 

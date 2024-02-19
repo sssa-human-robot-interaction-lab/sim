@@ -43,10 +43,11 @@ namespace sim_hw_controller
   void SimHwController<HardwareInterface>::step()
   {
     gTimes->tic();
+    sync();
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
-    gTimes->time(SimStepFk, &gTimes->fk);
+    // gTimes->time(SimStepFk, &gTimes->fk);
     gTimes->toc();
   }
 
@@ -74,6 +75,13 @@ namespace sim_hw_controller
       return false;
     }
 
+    float m_horizon;
+    if(!nh.getParam("horizon", m_horizon))
+    {
+      ROS_ERROR_STREAM("Failed to retrieve horizon");
+      return false;
+    }
+
     std::vector<int> cpus;
     if(nh.hasParam("affinity_mask"))
     {
@@ -89,7 +97,7 @@ namespace sim_hw_controller
       ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
     }
 
-    if(!SimInit(nh, m_loop_hz, cpus)) return false;
+    if(!SimInit(nh, m_loop_hz, m_horizon, cpus)) return false;
 
     m_joint_handles.resize(gJointsData->size());
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -155,7 +163,8 @@ namespace sim_hw_controller
     gScene->lockRead();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()) + gCoefficients->velocity_ff*it->second.velocity);
+      // m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()) + gCoefficients->velocity_ff*it->second.velocity);
+      m_joint_handles[it->second.id].setCommand(gCoefficients->velocity_ff*it->second.velocity);
     }
     gScene->unlockRead();
   }
