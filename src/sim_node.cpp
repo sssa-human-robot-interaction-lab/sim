@@ -58,6 +58,8 @@ int main(int argc, char ** argv)
     rate.sleep();
   }
 
+  cleanupPhysics();
+
   return 0;
 
 }

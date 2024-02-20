@@ -1,8 +1,7 @@
 #ifndef SIM_INIT_H
 #define SIM_INIT_H
 
-#include "px/SnippetPhysicsRender.hpp"
-
+#include "SimInitPhysics.hpp"
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
@@ -15,7 +14,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
 	gOcp = new LinearMassController(horizon, N);
   
-  initPhysics(true, cpus);
+  initPhysics(cpus);
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))

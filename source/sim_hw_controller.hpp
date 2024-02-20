@@ -47,7 +47,6 @@ namespace sim_hw_controller
     gTimes->time(SimStepIk, &gTimes->ik);
     gTimes->time(SimStepPhysics, &gTimes->step);
     gTimes->time(SimStepOcp, &gTimes->ocp);
-    // gTimes->time(SimStepFk, &gTimes->fk);
     gTimes->toc();
   }
 
@@ -58,7 +57,9 @@ namespace sim_hw_controller
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       gJoints->at(it->first)->setJointPosition(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getPosition());
+      gJoints->at(it->first)->setJointVelocity(PxArticulationAxis::eSWING2, m_joint_handles[it->second.id].getVelocity());
       it->second.position = m_joint_handles[gJointsData->at(it->first).id].getPosition();
+      it->second.velocity = m_joint_handles[gJointsData->at(it->first).id].getVelocity();
     }
     gArticulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
     gScene->unlockWrite();
@@ -112,34 +113,23 @@ namespace sim_hw_controller
 
     gArticulationPtrBuffer[0]->assign();
 
-    m_loop_timer = nh.createTimer(ros::Duration(1.f/m_loop_hz), &SimHwController<HardwareInterface>::step, this, false, false);
-
     return true;
   }
 
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
-    if(m_loop_timer.hasPending())
-    {
-      ROS_WARN_STREAM("Control callback still pending, cannot start controller");
-      return;
-    }    
-    m_loop_timer.stop();
     reset();
-    m_loop_timer.start();
   }
 
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::stopping(const ros::Time& time)
   {
-    m_loop_timer.stop();
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::stopping(const ros::Time& time)
   {
-    m_loop_timer.stop();
     for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
       it->setCommand(0.0);
@@ -149,24 +139,21 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::PositionJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    gScene->lockRead();
+    step();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       m_joint_handles[it->second.id].setCommand(it->second.position);
     }
-    gScene->unlockRead();
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    gScene->lockRead();
+    step();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      // m_joint_handles[it->second.id].setCommand(gCoefficients->position_ff*(it->second.position - m_joint_handles[it->second.id].getPosition()) + gCoefficients->velocity_ff*it->second.velocity);
-      m_joint_handles[it->second.id].setCommand(gCoefficients->velocity_ff*it->second.velocity);
+      m_joint_handles[it->second.id].setCommand(it->second.velocity);
     }
-    gScene->unlockRead();
   }
 
 } // namespace sim_hw_controller

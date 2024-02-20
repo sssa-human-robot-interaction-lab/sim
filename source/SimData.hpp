@@ -2,6 +2,11 @@
 #define SIM_DATA_H
 
 #include <chrono>
+#include <ctype.h>
+#include <unistd.h>
+#include <time.h>
+#include <iostream>
+#include <Eigen/Dense>
 
 #include "PxPhysicsAPI.h"
 
@@ -127,13 +132,10 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
-          PxReal damp = 0.5f;
           PxReal lambda = 25.f;
           PxReal wrench_ff = 0.f;
-          PxReal velocity_ff = 1.f;
-          PxReal position_ff = 1.f;
+          PxReal velocity_ff = 0.5f;
           SimInv pinv = SimInv::eTAN;
-          SimTask task = SimTask::eVELOCITY;
      };
 
      struct SimThrowsCoefficients

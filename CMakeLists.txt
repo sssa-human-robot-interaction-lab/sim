@@ -22,7 +22,6 @@ find_package(catkin REQUIRED
   pluginlib
 )
 
-find_package(Threads REQUIRED)
 find_package(VTK REQUIRED)
 find_package(assimp REQUIRED)
 
@@ -39,21 +38,10 @@ include_directories(
   ${acados_ocp_INCLUDE_DIRS}
   )
 
-add_library(px
-  source/px/SnippetCamera.cpp
-  source/px/SnippetFontRenderer.cpp
-  source/px/SnippetPhysicsRender.hpp
-  source/px/SnippetRender.cpp
-)
-
-target_link_libraries(px Threads::Threads dl cuda glut GL GLU GLEW)
-
-set(${PROJECT_NAME}_LIBRARIES px 
+set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 
   ${VTK_LIBRARIES}
-  ${acados_ocp_LIBRARIES} 
-  Threads::Threads 
-  dl glut GL GLU GLEW assimp
+  ${acados_ocp_LIBRARIES} assimp
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a

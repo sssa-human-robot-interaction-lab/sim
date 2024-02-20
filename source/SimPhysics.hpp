@@ -14,14 +14,17 @@
   #define SUBSTEPS 5.f
 #endif
 
-#define LO -0.1f
-#define HI 0.1f
+#ifndef SIGMA
+  #define SIGMA 0.1f
+#endif
 
 #define OCP
 
 #include "SimMath.hpp"
 
 #include "../source/acados_ocp/include/linear_mass_controller.hpp"
+
+extern void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity);
 
 namespace sim
 {
@@ -47,41 +50,35 @@ namespace sim
   static PxReal gSeparationRaw = 0.0;
   static PxReal gSeparationInv = 0.0;
   static PxShape** gShapes = NULL;
+  static PxTransform* gThrowPose = NULL;
+  static PxTransform* gFixedFrameTransform = NULL;
+  static PxReal gDt = 0.f;
+  static PxU8 jOff = 0;
+  static PxU8 jDofs = 0;
 
   static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
-
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::deque<PxVec3>* gContacts = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
-  static PxTransform* gThrowPose = NULL;
-
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
-
-  static bool gRunning = true;
-
   static std::string gRoot;
-  static PxTransform* gFixedFrameTransform = NULL;
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimMovingAverageFilter* gSeparationsFilter = NULL;
   static SimTimes* gTimes = NULL;
-
   static SimVector3MovingAverageFilter* gCompenetrationFilter = NULL;
 
-  static PxU8 jOff = 0;
-  static PxU8 jDofs = 0;
-
   static LinearMassController* gOcp;
-
-  PxReal gDt = 0.f;
+  
+  static bool gRunning = true;
 
   struct SimArticulationData
   {
@@ -169,20 +166,7 @@ namespace sim
   void SimIkStep()
   {
     SimPseudoInverse(&gCoefficients->pinv, gOperationalSpace, gCoefficients->lambda);
-
-    switch(gCoefficients->task)
-    {
-      case SimTask::eVELOCITY:
-      {
-        gOperationalSpace->update(gCoefficients->gain);
-        break;
-      }
-      case SimTask::eACCELERATION:
-      {
-        gOperationalSpace->update(gCoefficients->gain, gCoefficients->damp);
-        break;
-      }
-    }
+    gOperationalSpace->update(gCoefficients->gain);
 
     gLink->addTorque(gCoefficients->wrench_ff*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
     gLink->addForce(gCoefficients->wrench_ff*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
@@ -193,19 +177,7 @@ namespace sim
       id = it->second.id - jOff;
       if(id >= 0 && id < jDofs)
       {
-        switch(gCoefficients->task)
-        {
-          case SimTask::eVELOCITY:
-          {
-            gCache->jointVelocity[it->second.id - jOff] = gOperationalSpace->q_dot(it->second.id - jOff);
-            break;
-          }
-          case SimTask::eACCELERATION:
-          {
-            gCache->jointVelocity[it->second.id - jOff] = it->second.velocity + gDt*gOperationalSpace->q_ddot(it->second.id - jOff);
-            break;
-          }
-        }
+        gCache->jointVelocity[it->second.id - jOff] = gOperationalSpace->q_dot(it->second.id - jOff);
       }
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
@@ -317,21 +289,7 @@ namespace sim
 
   }
 
-  PxRigidDynamic* SimCreateThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
-  {
-    PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
-    dynamic->setMass(0.f);
-    dynamic->setAngularDamping(0.5f);
-    dynamic->setLinearVelocity(velocity);
-    PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
-    shape->setContactOffset(gThrowsCoefficients->offset);
-    gScene->addActor(*dynamic);
-    gThrows->push_back(dynamic);
-    gThrowsTransforms->push_back(pose);
-    return dynamic;
-  }
-
-  void SimThrows()
+  void SimStepThrows()
   {
     if(gObstaclesAdd->size())
     {
@@ -359,9 +317,9 @@ namespace sim
 
     if(gThrowsAdd->size())
     {
-      float x = (1.f -gThrowsCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      float y = (1.f -gThrowsCoefficients->prec)*(LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO))));
-      SimCreateThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
+      float x = (1.f -gThrowsCoefficients->prec)*(-SIGMA + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*SIGMA))));
+      float y = (1.f -gThrowsCoefficients->prec)*(-SIGMA + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*SIGMA))));
+      createThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
       gThrowsAdd->pop();
     }
 
@@ -404,7 +362,7 @@ namespace sim
   {
     gTimes->time(SimStepPrepare, &gTimes->step_prep);
     gTimes->time(SimStep, &gTimes->step);
-    gTimes->time(SimThrows, &gTimes->throws);
+    gTimes->time(SimStepThrows, &gTimes->throws);
   }
 
   void SimStepFk()

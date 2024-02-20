@@ -40,7 +40,6 @@ import sys
 script_directory = os.path.dirname(os.path.abspath(sys.argv[0]))
 
 ## SETTINGS:
-SOFTEN_TERMINAL = False
 INITIALIZE = True
 PLOT = False
 COMBO = 0
@@ -113,10 +112,6 @@ def solve_marathos_ocp(setting):
     ocp.cost.yref = np.zeros((ny, ))
 
     # set constraints
-    # Fmax = 5
-    # ocp.constraints.lbu = -Fmax * np.ones((nu,))
-    # ocp.constraints.ubu = +Fmax * np.ones((nu,))
-    # ocp.constraints.idxbu = np.array(range(nu))
     x0 = np.array(np.ones(nx))
     ocp.constraints.x0 = x0
 
@@ -126,19 +121,13 @@ def solve_marathos_ocp(setting):
     ocp.constraints.lbx_e = x_goal
     ocp.constraints.ubx_e = x_goal
 
-    if SOFTEN_TERMINAL:
-        ocp.constraints.idxsbx_e = np.array(range(nx))
-        ocp.cost.zl_e = 1e1 * np.ones(nx)
-        ocp.cost.zu_e = 1e1 * np.ones(nx)
-        ocp.cost.Zl_e = 1e2 * np.ones(nx)
-        ocp.cost.Zu_e = 1e2 * np.ones(nx)
-
     # set options
     ocp.solver_options.qp_solver = qp_solver # FULL_CONDENSING_QPOASES
     # PARTIAL_CONDENSING_HPIPM, FULL_CONDENSING_QPOASES, FULL_CONDENSING_HPIPM,
     # PARTIAL_CONDENSING_QPDUNES, PARTIAL_CONDENSING_OSQP
     ocp.solver_options.hessian_approx = 'GAUSS_NEWTON'
     ocp.solver_options.integrator_type = 'ERK'
+    ocp.solver_options.sim_method_num_stages = 1
     # ocp.solver_options.print_level = 1
     ocp.solver_options.nlp_solver_type = 'SQP' # SQP_RTI, SQP
     ocp.solver_options.globalization = globalization

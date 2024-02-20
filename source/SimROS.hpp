@@ -2,12 +2,16 @@
 #define SIM_ROS_HPP
 
 #include <ros/ros.h>
+
 #include <tf/transform_listener.h>
+
+#include <sensor_msgs/JointState.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/WrenchStamped.h>
-#include <sensor_msgs/JointState.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
+
 #include <dynamic_reconfigure/server.h>
+
 #include <visualization_msgs/Marker.h>
 #include <visualization_msgs/MarkerArray.h>
 
@@ -126,13 +130,10 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
-    gCoefficients->damp = (config.damping + 1.f)*(2.f*sqrtf(config.gain));
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench_ff = config.wrench_ff;
     gCoefficients->velocity_ff = config.velocity_ff;
-    gCoefficients->position_ff = config.position_ff;
     gCoefficients->pinv = SimInv(config.pinv);
-    gCoefficients->task = SimTask(config.task);
   }
 
   void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 

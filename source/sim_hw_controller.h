@@ -43,9 +43,7 @@ namespace sim_hw_controller
       sim::SimROSSubscribers* m_sub;
       sim::SimROSPublishers* m_pub;
       sim::SimROSTimers* m_timers;
-
-      ros::Timer m_loop_timer;
-
+      
   };
 
 } // namespace sim_hw_controller
