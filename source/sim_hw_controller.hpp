@@ -44,8 +44,6 @@ namespace sim_hw_controller
       step();
       rate.sleep();
     }
-
-    cleanupPhysics();
   }
   #else
   template <class HardwareInterface>
@@ -132,6 +130,7 @@ namespace sim_hw_controller
     gArticulationPtrBuffer[0]->assign();
 
 #ifdef ASYNC
+    reset();
   #ifdef THREAD
     m_thread = std::thread(&SimHwController::exec, this);
   #else
@@ -145,11 +144,9 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
-#ifndef THREAD
-    reset();
-#endif
 #ifdef ASYNC
   #ifndef THREAD
+    reset();
     m_loop_timer.start();
   #endif
 #endif
@@ -204,5 +201,5 @@ namespace sim_hw_controller
   }
 
 } // namespace sim_hw_controller
- 
+
 #endif // SIM_HW_CONTROLLER_HPP

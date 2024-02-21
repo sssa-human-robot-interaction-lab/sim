@@ -6,9 +6,9 @@
 
 #include "SimAPI.h"
 
-// #define ASYNC
+#define ASYNC
 
-#define THREAD
+// #define THREAD
 
 #ifdef THREAD
   #include <thread>

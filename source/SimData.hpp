@@ -133,6 +133,8 @@ namespace sim
           PxReal gain = 5.f;
           PxReal lambda = 25.f;
           PxReal wrench = 0.f;
+
+#warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
      };
 
