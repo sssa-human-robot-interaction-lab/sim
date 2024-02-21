@@ -39,7 +39,7 @@ namespace sim
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f - cylinder->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {
@@ -77,7 +77,7 @@ namespace sim
       {
         sMask[link->name] = sMask[parent];
       }
-      shape->setRestOffset(0.002f); 
+      shape->setRestOffset(CONTACT_REST_OFFSET);
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
             
       PxTransform origin(
@@ -89,6 +89,11 @@ namespace sim
         link->collision->origin.rotation.z,
         link->collision->origin.rotation.w)
       );
+      
+      if (geom->type == urdf::Geometry::CYLINDER)
+      {
+        origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
+      }
 
       if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
         gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
@@ -146,7 +151,7 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-        shape->setRestOffset(0.002f); 
+        shape->setRestOffset(CONTACT_REST_OFFSET);
         if(sMask.find(link->name) == sMask.end())
         {
           sMask[link->name] = PX_MAX_U8;
@@ -262,6 +267,48 @@ namespace sim
     return links;
   }  
 
+  void SimInsertOtherLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
+  {
+
+    if(link->collision != nullptr)
+    {
+      urdf::GeometrySharedPtr geom = link->collision->geometry;
+      PxShape* shape;
+      if (geom->type == urdf::Geometry::MESH)
+      {
+        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map); 
+      }
+      else 
+      {
+        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
+      }
+      shape->setRestOffset(CONTACT_REST_OFFSET);
+      if(sMask.find(link->name) == sMask.end())
+      {
+        sMask[link->name] = PX_MAX_U16;
+      }
+      if(std::find_if(link->child_links.begin(), link->child_links.end(), [&fixed_frame](urdf::LinkSharedPtr l){return l->name == fixed_frame;}) != link->child_links.end())
+      {
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],PX_MAX_U8));
+      }
+      else
+      {
+        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
+      }
+
+      shape->setLocalPose(PxTransform(
+        PxVec3(link->collision->origin.position.x,
+        link->collision->origin.position.y,
+        link->collision->origin.position.z),
+        PxQuat(link->collision->origin.rotation.x,
+        link->collision->origin.rotation.y,
+        link->collision->origin.rotation.z,
+        link->collision->origin.rotation.w)
+      ));
+
+    }
+  }
+
   void SimInsertOtherLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, std::string fixed_frame)
   {
 
@@ -287,43 +334,19 @@ namespace sim
 
     link_map[link->name]->setName(link->name.c_str());
 
-    if(link->collision != nullptr)
+    if (link->collision_array.size())
     {
-      urdf::GeometrySharedPtr geom = link->collision->geometry;
-      PxShape* shape;
-      if (geom->type == urdf::Geometry::MESH)
+      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
+      for(urdf::CollisionSharedPtr it : link->collision_array)
       {
-        shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map); 
+        link_ptr->collision = it;
+        SimInsertOtherLinkShape(link_ptr, link_map, fixed_frame);
       }
-      else 
-      {
-        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
-      }
-      shape->setRestOffset(0.002f);  
-      if(sMask.find(link->name) == sMask.end())
-      {
-        sMask[link->name] = PX_MAX_U16;
-      }
-      if(std::find_if(link->child_links.begin(), link->child_links.end(), [&fixed_frame](urdf::LinkSharedPtr l){return l->name == fixed_frame;}) != link->child_links.end())
-      {
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],PX_MAX_U8));
-      }
-      else
-      {
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-      }
-
-      shape->setLocalPose(PxTransform(
-        PxVec3(link->collision->origin.position.x,
-        link->collision->origin.position.y,
-        link->collision->origin.position.z),
-        PxQuat(link->collision->origin.rotation.x,
-        link->collision->origin.rotation.y,
-        link->collision->origin.rotation.z,
-        link->collision->origin.rotation.w)
-      ));
-
     }
+    else
+    {
+      SimInsertOtherLinkShape(link, link_map, fixed_frame);
+    }    
 
     gScene->addActor(*link_map[link->name]);
 

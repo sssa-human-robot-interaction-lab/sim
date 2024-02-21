@@ -1,3 +1,8 @@
 .vscode
 .etc
 build
+urdf/external.urdf.xacro
+*ocp.json
+c_generated_code
+__pycache__
+```

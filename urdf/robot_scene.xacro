@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="robot_scene">
+
+  <xacro:macro name="robot_scene" params="scene robot_base:=true">
+
+    <xacro:if value="${scene in ['bookcase', 'cubes', 'demo', 'dobby', 'external']}">
+
+      <xacro:if value="${robot_base}">
+        <xacro:include filename="$(find sim)/urdf/robot_base.urdf.xacro"/>
+      </xacro:if>
+
+      <xacro:include filename="$(find sim)/urdf/${scene}.urdf.xacro"/>
+    
+    </xacro:if>
+
+  </xacro:macro>
+
+</robot>

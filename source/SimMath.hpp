@@ -25,43 +25,21 @@ namespace sim
         return std::max(-norm, std::min(x, norm));
     }
 
+    template <typename T>
+    std::vector<T> SimClamp(std::vector<T> x, float norm)
+    {
+        std::vector<T> y;
+        for (auto i : x)
+        {
+            y.push_back(SimClamp(i, norm));
+        }
+        return y;
+    }
+
     float SimQuaternionDistance(PxQuat q0, PxQuat q1)
     {
         PxQuat q = q1*q0.getConjugate();
         return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
-    };
-
-    class SimMovingAverageFilter {
-    public:
-        SimMovingAverageFilter(int numSamples) {
-            numSamples_ = numSamples;
-            samples_.resize(numSamples_);
-            sum_ = 0.0;
-                    avg_ = 0.0;
-        }
-
-        void filter(float input) {
-            sum_ -= samples_[currentIndex_];
-            samples_[currentIndex_] = input;
-            sum_ += input;
-            currentIndex_ = (currentIndex_ + 1) % numSamples_;
-            avg_ = sum_ / numSamples_;
-        }
-
-        float get() {
-            return avg_;
-        }
-
-        float getGtZero() {
-            return avg_ > 0.f ? avg_ : 0.f;
-        }
-
-    private:
-        int numSamples_;
-        std::vector<float> samples_;
-        int currentIndex_ = 0;
-        float sum_;
-            float avg_;
     };
 
     void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
@@ -107,6 +85,69 @@ namespace sim
         op->jacinv = op->svd.matrixV()*sigmainv*op->svd.matrixU().transpose();
 
     }
+
+    class SimMovingAverageFilter 
+    {
+        public:
+            SimMovingAverageFilter(int numSamples) {
+                numSamples_ = numSamples;
+                samples_.resize(numSamples_);
+                sum_ = 0.0;
+                        avg_ = 0.0;
+            }
+
+            void filter(float input) {
+                sum_ -= samples_[currentIndex_];
+                samples_[currentIndex_] = input;
+                sum_ += input;
+                currentIndex_ = (currentIndex_ + 1) % numSamples_;
+                avg_ = sum_ / numSamples_;
+            }
+
+            float get() {
+                return avg_;
+            }
+
+            float getGtZero() {
+                return avg_ > 0.f ? avg_ : 0.f;
+            }
+
+        private:
+            int numSamples_;
+            std::vector<float> samples_;
+            int currentIndex_ = 0;
+            float sum_;
+                float avg_;
+    };
+
+    class SimVector3MovingAverageFilter {
+        
+        public:
+            SimVector3MovingAverageFilter(int numSamples) {
+                x_ = new SimMovingAverageFilter(numSamples);
+                y_ = new SimMovingAverageFilter(numSamples);
+                z_ = new SimMovingAverageFilter(numSamples);
+            }
+
+            void filter(PxVec3 input) {
+                x_->filter(input.x);
+                y_->filter(input.y);
+                z_->filter(input.z);
+            }
+
+            PxVec3 get() {
+                return PxVec3(x_->get(), y_->get(), z_->get());
+            }
+
+            PxVec3 getGtZero() {
+                return PxVec3(x_->getGtZero(), y_->getGtZero(), z_->getGtZero());
+            }
+
+        private:
+            SimMovingAverageFilter* x_;
+            SimMovingAverageFilter* y_;
+            SimMovingAverageFilter* z_;
+    };
 
 } // namespace sim
 

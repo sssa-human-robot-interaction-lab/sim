@@ -1,17 +1,20 @@
 #ifndef SIM_INIT_H
 #define SIM_INIT_H
 
-#include "px/SnippetPhysicsRender.hpp"
-
+#include "SimInitPhysics.hpp"
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, std::vector<int> cpus)
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int> cpus)
 {
 
   gDt = 1.f/rate_hz;
+
+  int N = horizon/gDt;
+
+	gOcp = new LinearMassController(horizon, N);
   
-  initPhysics(true, cpus);
+  initPhysics(cpus);
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
@@ -145,27 +148,25 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, std::vector<int> cpus)
 
   gRoot = urdf_model.getRoot()->name;
 
-  gOcp.initialize();
-
-  std::vector<double> x_lo(28);
-  std::vector<double> x_up(28);
-  std::vector<double> u_lo(28);
-  std::vector<double> u_up(28);
+  double x_lo[NX] = {0.0};
+  double x_up[NX] = {0.0};
+  double u_lo[NU] = {0.0};
+  double u_up[NU] = {0.0};
 
   for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
   {
     x_lo[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
     x_up[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
-    u_lo[it->second.id] = -gJoints->at(it->first)->getMaxJointVelocity();
-    u_up[it->second.id] = gJoints->at(it->first)->getMaxJointVelocity();
-    x_lo[it->second.id+14] = -gJoints->at(it->first)->getMaxJointVelocity();
-    x_up[it->second.id+14] = gJoints->at(it->first)->getMaxJointVelocity();
+    x_lo[it->second.id+LINEAR_MASS_NU] = -gJoints->at(it->first)->getMaxJointVelocity();
+    x_up[it->second.id+LINEAR_MASS_NU] = gJoints->at(it->first)->getMaxJointVelocity();
+    u_lo[it->second.id] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+    u_up[it->second.id] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
   }
 
-  gOcp.set_state_bounds(x_lo, x_up);
-  gOcp.set_control_bounds(u_lo, u_up);
+  gOcp->set_state_bounds(x_lo, x_up);
+  gOcp->set_control_bounds(u_lo, u_up);
 
-  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp.horizon() << " s)");
+  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp->horizon() << " s)");
 
   return true;
 }

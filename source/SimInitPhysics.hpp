@@ -26,28 +26,17 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
-// ****************************************************************************
-// This snippet demonstrates how to setup triangle meshes with SDFs.
-// ****************************************************************************
-
 #include <ctype.h>
 #include <unistd.h>
 #include <time.h>
 #include <iostream>
 
-#include <Eigen/Eigenvalues>
-
 #include <PxPhysicsAPI.h>
 
-#include "../SimPhysics.hpp"
+#include "SimPhysics.hpp"
 
 using namespace physx;
 using namespace sim;
-
-static PxRigidDynamic* createDynamic(const PxTransform& t, const PxGeometry& geometry, const PxVec3& velocity=PxVec3(0))
-{
-	return SimCreateThrow(t, geometry, velocity);
-}
 
 class PxContactModification : public PxContactModifyCallback
 {
@@ -69,6 +58,8 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		PX_UNUSED((pairHeader));
 		std::vector<PxContactPairPoint> contactPoints;
 
+		PxVec3 contactCompenetration;
+
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
@@ -78,14 +69,30 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
 
 				for(PxU32 j=0;j<contactCount;j++)
-				{
+				{	
+					
+					// store minimum separation (also negative, i.e. compenetration)
 					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
+					
+					// store minimum separation (lower bounded)
 					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
 					else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
+					
+					// store contact points (only if actual compenetration occurs)
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
+
+					// store contact normals (weighted by compenetration)
+					// if(contactPoints[j].separation < CONTACT_REST_OFFSET)
+					// {
+					// 	contactCompenetration += contactPoints[j].separation / contactCount * contactPoints[j].normal;
+					// }
+
 				}
 			}
 		}
+
+		// filter weighted compenetrations
+		// gCompenetrationFilter->filter(contactCompenetration);
 	}
 };
 
@@ -105,7 +112,20 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	return PxFilterFlag::eDEFAULT;
 }
 
-void initPhysics(bool /*interactive*/, std::vector<int> cpus)
+void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity)
+{
+  PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
+  dynamic->setMass(0.f);
+  dynamic->setAngularDamping(0.5f);
+  dynamic->setLinearVelocity(velocity);
+  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
+  shape->setContactOffset(gThrowsCoefficients->offset);
+  gScene->addActor(*dynamic);
+  gThrows->push_back(dynamic);
+  gThrowsTransforms->push_back(pose);
+}
+
+void initPhysics(std::vector<int> cpus)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 	gPvd = PxCreatePvd(*gFoundation);
@@ -198,36 +218,29 @@ void initPhysics(bool /*interactive*/, std::vector<int> cpus)
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	gSeparationsFilter = new SimMovingAverageFilter(50);
+	gCompenetrationFilter = new SimVector3MovingAverageFilter(50);
   gCoefficients = new SimCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
+	gObstacles = new std::map<std::string, PxRigidDynamic*>();
+	gObstaclesTransforms = new std::map<std::string, PxTransform>();
+	gObstaclesAdd = new std::queue<std::string>();
+
 	gTimes = new SimTimes();
-
+	
 }
-
-Eigen::IOFormat format(3, 0, ", ", "\n");
 
 void stepPhysics()
 {
-	gTimes->time(SimStepIk, &gTimes->ik);
-	gTimes->time(SimStepPhysics, &gTimes->step);
-	gTimes->time(SimStepOcp, &gTimes->ocp);
-	gTimes->time(SimStepFk, &gTimes->fk);	
+  gTimes->time(SimStepIk, &gTimes->ik);
+  gTimes->time(SimStepPhysics, &gTimes->step);
+#ifdef OCP
+  gTimes->time(SimStepOcp, &gTimes->ocp);
+#endif
+  gTimes->time(SimStepFk, &gTimes->fk);	
 }
 
-void keyPress(unsigned char key, const PxTransform& camera)
-{
-	switch(toupper(key))
-	{
-		case ' ':
-			float x = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
-			float y = LO + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(HI-LO)));
-			createDynamic(camera, PxSphereGeometry(0.1f), camera.rotate(PxVec3(x,y,-1.f))*1.f);
-			break;
-	}
-}
-
-void cleanupPhysics(bool /*interactive*/)
+void cleanupPhysics()
 {
   PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
@@ -239,22 +252,4 @@ void cleanupPhysics(bool /*interactive*/)
 	PxCloseExtensions();
 	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
-
-	printf("\nBye!\n");
-}
-
-int snippetMain(int, const char*const*)
-{
-#ifdef RENDER_SNIPPET
-	extern void renderLoop();
-	renderLoop();
-#else
-  while(gRunning)
-  {
-		gTimes->time(stepPhysics, &gTimes->total);
-  }
-	cleanupPhysics(false);
-#endif
-
-	return 0;
 }

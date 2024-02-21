@@ -2,20 +2,23 @@
 #define SIM_ROS_HPP
 
 #include <ros/ros.h>
+
 #include <tf/transform_listener.h>
-#include <std_msgs/Float64MultiArray.h>
-#include <geometry_msgs/PoseStamped.h>
-#include <geometry_msgs/WrenchStamped.h>
+
 #include <sensor_msgs/JointState.h>
+#include <std_msgs/Float64MultiArray.h>
+#include <geometry_msgs/WrenchStamped.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
+
 #include <dynamic_reconfigure/server.h>
+
 #include <visualization_msgs/Marker.h>
 #include <visualization_msgs/MarkerArray.h>
 
 #include <sim/SimControlConfig.h>
 #include <sim/SimThrowsConfig.h>
 
-#include "SimMath.hpp"
+#include "SimROSConversions.hpp"
 
 namespace sim
 {
@@ -39,120 +42,6 @@ namespace sim
     ros::Publisher* pose;
   };
 
-  void SimROSOk()
-  {
-    ros::Rate r(100);
-    while(ros::ok())
-      r.sleep();
-    gRunning = false;
-  }
-
-  void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
-  {
-    float lo = -gThrowsCoefficients->separation;
-    float hi = gThrowsCoefficients->separation;
-
-    PxTransform pose;
-    pose.p.x = msg->pose.position.x;
-    pose.p.y = msg->pose.position.y;
-    pose.p.z = msg->pose.position.z;
-    pose.q.x = msg->pose.orientation.x;
-    pose.q.y = msg->pose.orientation.y;
-    pose.q.z = msg->pose.orientation.z;
-    pose.q.w = msg->pose.orientation.w;
-    for(float i = 0; i < gThrowsCoefficients->num; i = i + 1.f)
-    {
-      PxTransform add_pose = pose;
-      float x = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
-      float y = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
-      float z = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
-      add_pose.p += pose.q.rotate(PxVec3(x,y,-0.5f - z));
-      gThrowsAdd->push(add_pose);
-    }
-
-    ros::Duration(0.3f).sleep();
-  }
-
-  void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
-  {
-    int i = 0;
-    std::deque<PxTransform> throws = *gThrowsTransforms;
-    std::deque<PxVec3> contacts;
-    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
-    visualization_msgs::MarkerArray markers;
-    while(throws.size() > 50) throws.pop_front();
-    while(throws.size())
-    {
-      PxTransform pose = throws.front();
-      visualization_msgs::Marker marker;
-      marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
-      marker.id = i;
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = pose.p.x;
-      marker.pose.position.y = pose.p.y;
-      marker.pose.position.z = pose.p.z;
-      marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.1f;
-      marker.scale.y = 0.1f;
-      marker.scale.z = 0.1f;
-      marker.color.a = 0.8f;
-      marker.color.r = 1.f;
-      marker.color.g = 1.f;
-      marker.color.b = 1.f;
-      marker.lifetime = ros::Duration(0.1f);
-      markers.markers.push_back(marker);
-      throws.pop_front();
-      i++;
-    }
-    while(contacts.size())
-    {
-      visualization_msgs::Marker marker;
-      marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
-      marker.id = i;
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = contacts.front().x;
-      marker.pose.position.y = contacts.front().y;
-      marker.pose.position.z = contacts.front().z;
-      marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.05f;
-      marker.scale.y = 0.05f;
-      marker.scale.z = 0.05f;
-      marker.color.a = 0.8f;
-      marker.color.r = 1.f;
-      marker.lifetime = ros::Duration(1.0f);
-      markers.markers.push_back(marker);
-      contacts.pop_front();
-      i++;
-    }
-    pub.publish(markers);
-  }
-
-  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) {
-    
-    gCoefficients->gain = config.gain;
-    gCoefficients->clamp = config.clamp;
-    gCoefficients->lambda = config.lambda;
-    gCoefficients->wrench_ff = config.wrench_ff;
-    gCoefficients->velocity_ff = config.velocity_ff;
-    gCoefficients->position_ff = config.position_ff;
-    gCoefficients->pinv = SimInv(config.pinv);
-  }
-
-  void SimThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
-  {  
-    gThrowsCoefficients->num = config.num;
-    gThrowsCoefficients->separation = config.separation;
-    gThrowsCoefficients->prec = config.prec;
-    gThrowsCoefficients->speed = config.speed;
-    gThrowsCoefficients->restitution = config.restitution;
-    gThrowsCoefficients->damping = config.damping;
-    gThrowsCoefficients->offset = config.offset;
-  }
-
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
@@ -170,24 +59,13 @@ namespace sim
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
-    gArticulationPtrBuffer[id]->target_pose->p.x = msg->transform.translation.x;
-    gArticulationPtrBuffer[id]->target_pose->p.y = msg->transform.translation.y;
-    gArticulationPtrBuffer[id]->target_pose->p.z = msg->transform.translation.z;
-    gArticulationPtrBuffer[id]->target_pose->q.x = msg->transform.rotation.x;
-    gArticulationPtrBuffer[id]->target_pose->q.y = msg->transform.rotation.y;
-    gArticulationPtrBuffer[id]->target_pose->q.z = msg->transform.rotation.z;
-    gArticulationPtrBuffer[id]->target_pose->q.w = msg->transform.rotation.w;
+    *gArticulationPtrBuffer[id]->target_pose = SimROSMsgToPx(msg->transform);
     *gArticulationPtrBuffer[id]->target_pose = (*gFixedFrameTransform)*(*gArticulationPtrBuffer[id]->target_pose);
   }
 
   void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
   {
-    gWrench->force.x = msg->force.x;
-    gWrench->force.y = msg->force.y;
-    gWrench->force.z = msg->force.z;
-    gWrench->torque.x = msg->torque.x;
-    gWrench->torque.y = msg->torque.y;
-    gWrench->torque.z = msg->torque.z;
+    *gWrench = SimROSMsgToPx(*msg);
   }
 
   void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
@@ -202,23 +80,61 @@ namespace sim
     }
   }
 
-  void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
+  void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
-    for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
+    float lo = -gThrowsCoefficients->separation;
+    float hi = gThrowsCoefficients->separation;
+
+    PxTransform pose = SimROSMsgToPx(msg->pose);
+    for(float i = 0; i < gThrowsCoefficients->num; i = i + 1.f)
     {
-      if(listener->canTransform(it->second.parent, it->first, ros::Time(0)))
-      {
-      tf::StampedTransform transform;
-      listener->lookupTransform(it->second.parent, it->first, ros::Time(0), transform);
-      it->second.transform.p.x = transform.getOrigin().x();
-      it->second.transform.p.y = transform.getOrigin().y();
-      it->second.transform.p.z = transform.getOrigin().z();
-      it->second.transform.q.x = transform.getRotation().x();
-      it->second.transform.q.y = transform.getRotation().y();
-      it->second.transform.q.z = transform.getRotation().z();
-      it->second.transform.q.w = transform.getRotation().w();
-      }
+      PxTransform add_pose = pose;
+      float x = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      float y = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      float z = lo + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(hi-lo)));
+      add_pose.p += pose.q.rotate(PxVec3(x,y,-0.5f - z));
+      gThrowsAdd->push(add_pose);
     }
+
+    ros::Duration(0.3f).sleep();
+  }
+
+  void SimROSObstacleCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
+  {
+    auto it = std::find_if(gObstacles->begin(), gObstacles->end(), 
+      [&](std::pair<std::string, PxRigidDynamic*> data){return data.first == msg->child_frame_id;});
+    if(it == gObstacles->end())
+    {
+      PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
+      obstacle->setMass(0.f);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gSoftMaterial);
+      shape->setContactOffset(0.2f);
+      gObstacles->emplace(msg->child_frame_id, obstacle);
+      gObstaclesTransforms->emplace(msg->child_frame_id, SimROSMsgToPx(msg->transform));
+      gObstaclesAdd->push(msg->child_frame_id);
+    }
+    else
+    {
+      gObstaclesTransforms->at(msg->child_frame_id) = SimROSMsgToPx(msg->transform);
+    }
+  }
+
+  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
+  {  
+    gCoefficients->gain = config.gain;
+    gCoefficients->lambda = config.lambda;
+    gCoefficients->wrench = config.wrench;
+  }
+
+  void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
+  {  
+    gThrowsCoefficients->num = config.num;
+    gThrowsCoefficients->separation = config.separation;
+    gThrowsCoefficients->prec = config.prec;
+    gThrowsCoefficients->speed = config.speed;
+    gThrowsCoefficients->restitution = config.restitution;
+    gThrowsCoefficients->damping = config.damping;
+    gThrowsCoefficients->offset = config.offset;
   }
 
   void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
@@ -234,7 +150,7 @@ namespace sim
       joint_state.name[it->second.id] = it->first;
       joint_state.position[it->second.id] = it->second.position;
       joint_state.velocity[it->second.id] = it->second.velocity;
-      joint_state.effort[it->second.id] = it->second.effort;
+      joint_state.effort[it->second.id] = it->second.acceleration;
     }
     pub->joint_states.publish(joint_state);
 
@@ -284,6 +200,108 @@ namespace sim
     
   }
 
+  void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
+  {
+    int i = 0;
+    std::deque<PxTransform> throws = *gThrowsTransforms;
+    std::deque<PxVec3> contacts;
+    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
+    visualization_msgs::MarkerArray markers;
+    while(throws.size() > 50) throws.pop_front();
+    while(throws.size())
+    {
+      PxTransform pose = throws.front();
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = pose.p.x;
+      marker.pose.position.y = pose.p.y;
+      marker.pose.position.z = pose.p.z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.1f;
+      marker.scale.y = 0.1f;
+      marker.scale.z = 0.1f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      marker.color.g = 1.f;
+      marker.color.b = 1.f;
+      marker.lifetime = ros::Duration(0.1f);
+      markers.markers.push_back(marker);
+      throws.pop_front();
+      i++;
+    }
+    i = PX_MAX_U8;
+    while(contacts.size())
+    {
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = contacts.front().x;
+      marker.pose.position.y = contacts.front().y;
+      marker.pose.position.z = contacts.front().z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.05f;
+      marker.scale.y = 0.05f;
+      marker.scale.z = 0.05f;
+      marker.color.a = 0.8f;
+      marker.color.r = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      contacts.pop_front();
+      i++;
+    }
+    i = PX_MAX_U16;
+    for(auto it : *gObstaclesTransforms)
+    {
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = it.second.p.x;
+      marker.pose.position.y = it.second.p.y;
+      marker.pose.position.z = it.second.p.z;
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.09f;
+      marker.scale.y = 0.09f;
+      marker.scale.z = 0.09f;
+      marker.color.a = 0.8f;
+      marker.color.r = 0.f;
+      marker.color.g = 0.f;
+      marker.color.b = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      i++;
+    }
+    pub.publish(markers);
+  }
+
+  void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
+  {
+    for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
+    {
+      if(listener->canTransform(it->second.parent, it->first, ros::Time(0)))
+      {
+      tf::StampedTransform transform;
+      listener->lookupTransform(it->second.parent, it->first, ros::Time(0), transform);
+      it->second.transform.p.x = transform.getOrigin().x();
+      it->second.transform.p.y = transform.getOrigin().y();
+      it->second.transform.p.z = transform.getOrigin().z();
+      it->second.transform.q.x = transform.getRotation().x();
+      it->second.transform.q.y = transform.getRotation().y();
+      it->second.transform.q.z = transform.getRotation().z();
+      it->second.transform.q.w = transform.getRotation().w();
+      }
+    }
+  }
+
   struct SimROSDynamicReconfigure
   {
     SimROSDynamicReconfigure(ros::NodeHandle& nh)
@@ -293,13 +311,14 @@ namespace sim
       control_server = new dynamic_reconfigure::Server<sim::SimControlConfig>(ros::NodeHandle(nh, "sim_control"));
       control_server->setCallback(f1);
       dynamic_reconfigure::Server<sim::SimThrowsConfig>::CallbackType f2;
-      f2 = boost::bind(&sim::SimThrowsConfigCallback, _1, _2);
+      f2 = boost::bind(&sim::SimROSThrowsConfigCallback, _1, _2);
       throws_server = new dynamic_reconfigure::Server<sim::SimThrowsConfig>(ros::NodeHandle(nh, "sim_throws"));
       throws_server->setCallback(f2);
     }
     dynamic_reconfigure::Server<sim::SimControlConfig>* control_server;
     dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
   };
+
   struct SimROSSubscribers
   {
     SimROSSubscribers(ros::NodeHandle& nh)
@@ -307,11 +326,13 @@ namespace sim
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
       wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
+      obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 1, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 1, sim::SimROSSetJointStateCallback);
     }
     ros::Subscriber pose;
     ros::Subscriber wrench;
     ros::Subscriber throws;
+    ros::Subscriber obstacles;
     ros::Subscriber state;
   };
 

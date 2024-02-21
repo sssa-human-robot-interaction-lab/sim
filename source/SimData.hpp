@@ -2,6 +2,11 @@
 #define SIM_DATA_H
 
 #include <chrono>
+#include <ctype.h>
+#include <unistd.h>
+#include <time.h>
+#include <iostream>
+#include <Eigen/Dense>
 
 #include "PxPhysicsAPI.h"
 
@@ -78,7 +83,6 @@ namespace sim
           PxReal position = 0.f;
           PxReal velocity = 0.f;
           PxReal acceleration = 0.f;
-          PxReal effort = 0.f;
           PxReal* position_ptr = nullptr;
      };
 
@@ -90,7 +94,6 @@ namespace sim
           float** vertices;
           PxU32 num_vertices;
      };
-
 
      template <typename T>
      T** Sim2DArray(unsigned nrows, unsigned ncols, const T& val = T())
@@ -119,14 +122,19 @@ namespace sim
           eTAN
      };
 
+     enum SimTask
+     {
+          eVELOCITY,
+          eACCELERATION
+     };
+
      struct SimCoefficients
      {
           PxReal gain = 5.f;
-          PxReal clamp = 0.5f;
           PxReal lambda = 25.f;
-          PxReal wrench_ff = 0.f;
-          PxReal velocity_ff = 1.f;
-          PxReal position_ff = 1.f;
+          PxReal wrench = 0.f;
+
+#warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
      };
 
@@ -141,42 +149,99 @@ namespace sim
           PxReal offset = 0.1f;
      };
 
+     struct SimTaskError
+     {
+          SimTaskError()
+          {
+               e.x = 0.f; e.y = 0.f; e.z = 0.f;
+               e_dot.x = 0.f; e_dot.y = 0.f; e_dot.z = 0.f;
+          }
+
+          PxVec3 e;
+          PxVec3 e_dot;
+     };
+
+     struct SimPositionError : SimTaskError
+     {
+          void update(PxVec3 position, PxVec3 target_position)
+          {
+               e = target_position - position;
+          }
+
+          void update(PxVec3 position, PxVec3 target_position, PxVec3 linear_twist)
+          {
+               update(position, target_position);
+               e_dot = -linear_twist;
+          }  
+     };
+
+     struct SimOrientationError : SimTaskError
+     {
+          void update(PxQuat quaternion, PxQuat target_quaternion)
+          {
+               q = quaternion.getConjugate()*target_quaternion;
+               if(q.w < 0) q*=-1.f;
+               q.toRadiansAndUnitAxis(angle, axis);
+               e = quaternion.rotate(angle*axis);
+          }
+
+          void update(PxQuat quaternion, PxQuat target_quaternion, PxVec3 angular_twist)
+          {
+               update(quaternion, target_quaternion);
+               e_dot = -angular_twist;
+          }
+
+          PxQuat q;
+          PxReal angle;
+          PxVec3 axis;
+     };
+
      struct SimOperationalSpace
      {
           SimOperationalSpace(PxU32 dofs)
           {
-               qvec.resize(dofs);
-               xddot.resize(6);
+               q_dot.resize(dofs);
+               q_ddot.resize(dofs);
+               e.resize(6);
+               e_dot.resize(6);
+               e_ddot.resize(6);
                jac.resize(6, dofs);
                jacinv.resize(dofs, 6);
-               dp = PxVec3(0.f);
-               dq = PxQuat(PxIdentity);
-               axis = PxVec3(0.f);
-               angle = 0.f;
-               dr = PxVec3(0.f);
           }
-          
+
           void update()
           {
-               xddot(0) = dp.x;
-               xddot(1) = dp.y;
-               xddot(2) = dp.z;
-               xddot(3) = dr.x;
-               xddot(4) = dr.y;
-               xddot(5) = dr.z;
-               qvec = jacinv * xddot;
+               e(0) = p.e.x; e(1) = p.e.y; e(2) = p.e.z; e(3) = o.e.x; e(4) = o.e.y; e(5) = o.e.z;
+               e_dot(0) = p.e_dot.x; e_dot(1) = p.e_dot.y; e_dot(2) = p.e_dot.z; e_dot(3) = o.e_dot.x; e_dot(4) = o.e_dot.y; e_dot(5) = o.e_dot.z;
           }
-          
+
+          void update(float kp)
+          {
+               update();
+               q_dot = jacinv * (kp * e);
+          }
+
+          void update(float kp, float kd)
+          {
+               update();
+               q_ddot = jacinv * (kp * e + kd * e_dot);
+          }
+
+          Eigen::JacobiSVD<Eigen::MatrixXf> svd;
+
           Eigen::MatrixXf jac;
           Eigen::MatrixXf jacinv;
-          PxVec3 dp;
-          PxQuat dq;
-          PxVec3 axis;
-          PxReal angle;
-          PxVec3 dr;
-          Eigen::VectorXf xddot;
-          Eigen::VectorXf qvec;
-          Eigen::JacobiSVD<Eigen::MatrixXf> svd;
+
+          SimPositionError p;
+          SimOrientationError o;
+
+          Eigen::VectorXf e;
+          Eigen::VectorXf e_dot;
+          Eigen::VectorXf e_ddot;
+
+          Eigen::VectorXf q_dot;
+          Eigen::VectorXf q_ddot;
+
      };
 
 } // namespace sim

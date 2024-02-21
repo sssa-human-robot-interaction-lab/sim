@@ -4,19 +4,21 @@
   <arg name="rviz" default="true"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
+  <arg name="prefix" default=""/>
   <arg name="gripper" default="none"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
+  <arg name="gripper_state_publisher" default="false"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
   <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
-    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper)"/>
+    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix)"/>
     <include file="$(eval find(arg('robot')+'_moveit_config')+'/launch/planning_context.launch')">
       <arg name="load_robot_description" value="false"/>
     </include>
-    <param name="fixed_frame" value="base_link"/>
-    <param name="end_effector" value="tool0"/>
+    <param name="fixed_frame" value="$(arg prefix)base_link"/>
+    <param name="end_effector" value="$(arg prefix)tool0"/>
   </group>
 
   <group if="$(eval arg('robot') == 'panda')">
@@ -38,7 +40,7 @@
     <param name="end_effector" value="iiwa_link_ee"/>
   </group>
 
-  <include file="$(find sim)/launch/gripper_state_publisher.launch">
+  <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
 
