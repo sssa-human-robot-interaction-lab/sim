@@ -129,17 +129,17 @@ def solve_marathos_ocp(setting):
     ocp.solver_options.integrator_type = 'ERK'
     ocp.solver_options.sim_method_num_stages = 1
     # ocp.solver_options.print_level = 1
-    ocp.solver_options.nlp_solver_type = 'SQP' # SQP_RTI, SQP
+    ocp.solver_options.nlp_solver_type = 'SQP_RTI' # SQP_RTI, SQP
     ocp.solver_options.globalization = globalization
     ocp.solver_options.alpha_min = 0.01
     # ocp.solver_options.__initialize_t_slacks = 0
     # ocp.solver_options.levenberg_marquardt = 1e-2
     ocp.solver_options.qp_solver_cond_N = 0
     ocp.solver_options.print_level = 0
-    ocp.solver_options.nlp_solver_max_iter = 200
-    ocp.solver_options.qp_solver_iter_max = 400
+    # ocp.solver_options.nlp_solver_max_iter = 200
+    # ocp.solver_options.qp_solver_iter_max = 400
     # NOTE: this is needed for PARTIAL_CONDENSING_HPIPM to get expected behavior
-    qp_tol = 5e-7
+    qp_tol = 5e-4
     ocp.solver_options.qp_solver_tol_stat = qp_tol
     ocp.solver_options.qp_solver_tol_eq = qp_tol
     ocp.solver_options.qp_solver_tol_ineq = qp_tol
@@ -157,6 +157,7 @@ def solve_marathos_ocp(setting):
     ocp_solver.options_set('line_search_use_sufficient_descent', line_search_use_sufficient_descent)
     ocp_solver.options_set('globalization_use_SOC', globalization_use_SOC)
     ocp_solver.options_set('full_step_dual', 1)
+    ocp_solver.options_set('qp_warm_start', 1)
 
     if INITIALIZE:# initialize solver
         # [ocp_solver.set(i, "x", x0 + (i/N) * (x_goal-x0)) for i in range(N+1)]

@@ -60,6 +60,12 @@ class LinearMassController
         int N;
 
     public:
+
+        double u0[NU] = {0.0};
+        double x_init[NX] = {0.0};
+        double x_goal[NX] = {0.0};
+        double u_init[NU] = {0.0};
+
         LinearMassController(float Tf, int N):
             N(N)
         {
@@ -103,48 +109,47 @@ class LinearMassController
             }
         };
 
-        void set_initial_state(std::vector<double>& x0, std::vector<double>& u0)
+        void set_initial_state()
         {
-            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, 0, "lbx", x0.data());
-            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, 0, "ubx", x0.data());
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, 0, "lbx", x_init);
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, 0, "ubx", x_init);
             for (int i = 0; i < N; i++)
             {
-                ocp_nlp_out_set(nlp_config, nlp_dims, nlp_out, i, "x", x0.data());
-                ocp_nlp_out_set(nlp_config, nlp_dims, nlp_out, i, "u", u0.data());
+                ocp_nlp_out_set(nlp_config, nlp_dims, nlp_out, i, "x", x_init);
+                ocp_nlp_out_set(nlp_config, nlp_dims, nlp_out, i, "u", u_init);
             }
         };
 
-        void set_goal_state(std::vector<double>& x_goal)
+        void set_goal_state()
         {
-            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "lbx", x_goal.data());
-            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "ubx", x_goal.data());
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "lbx", x_goal);
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "ubx", x_goal);
         };
 
-        void set_state_bounds(std::vector<double>& x_lo, std::vector<double>& x_up)
+        void set_state_bounds(double* x_lo, double* x_up)
         {
             for (int i = 0; i < N; i++)
             {
-                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "lbx", x_lo.data());
-                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "ubx", x_up.data());
+                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "lbx", x_lo);
+                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "ubx", x_up);
             }
         };
 
-        void set_control_bounds(std::vector<double>& u_lo, std::vector<double>& u_up)
+        void set_control_bounds(double* u_lo, double* u_up)
         {
             for (int i = 0; i < N; i++)
             {
-                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "lbu", u_lo.data());
-                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "ubu", u_up.data());
+                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "lbu", u_lo);
+                ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, i, "ubu", u_up);
             }
         };
 
-        std::vector<double> solve()
+        void solve()
         {
-            linear_mass_acados_solve(acados_ocp_capsule);
-            //return the first optimal control action
-            std::vector<double> u0(NU);
-            ocp_nlp_out_get(nlp_config, nlp_dims, nlp_out, 0, "u", u0.data());
-            return u0; 
+            if (linear_mass_acados_solve(acados_ocp_capsule) == ACADOS_SUCCESS) 
+            {
+                ocp_nlp_out_get(nlp_config, nlp_dims, nlp_out, 0, "u", u0);
+            }
         };
 
         double msec()

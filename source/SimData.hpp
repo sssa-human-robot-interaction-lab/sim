@@ -95,7 +95,6 @@ namespace sim
           PxU32 num_vertices;
      };
 
-
      template <typename T>
      T** Sim2DArray(unsigned nrows, unsigned ncols, const T& val = T())
      {
@@ -133,8 +132,7 @@ namespace sim
      {
           PxReal gain = 5.f;
           PxReal lambda = 25.f;
-          PxReal wrench_ff = 0.f;
-          PxReal velocity_ff = 0.5f;
+          PxReal wrench = 0.f;
           SimInv pinv = SimInv::eTAN;
      };
 

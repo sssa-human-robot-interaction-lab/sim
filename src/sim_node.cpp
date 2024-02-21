@@ -8,7 +8,7 @@ int main(int argc, char ** argv)
   ros::NodeHandle nh;
   ros::NodeHandle nh_private("~");
 
-  int loop_hz = 100;
+  int loop_hz = 60;
   if(nh_private.hasParam("loop_hz"))
   {
     nh_private.getParam("loop_hz", loop_hz);

@@ -148,11 +148,10 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gRoot = urdf_model.getRoot()->name;
 
-  std::vector<double> x_lo(LINEAR_MASS_NX);
-  std::vector<double> x_up(LINEAR_MASS_NX);
-
-  x_lo.assign(LINEAR_MASS_NX, 0.0);
-  x_up.assign(LINEAR_MASS_NX, 0.0);
+  double x_lo[NX] = {0.0};
+  double x_up[NX] = {0.0};
+  double u_lo[NU] = {0.0};
+  double u_up[NU] = {0.0};
 
   for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
   {
@@ -160,9 +159,12 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
     x_up[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
     x_lo[it->second.id+LINEAR_MASS_NU] = -gJoints->at(it->first)->getMaxJointVelocity();
     x_up[it->second.id+LINEAR_MASS_NU] = gJoints->at(it->first)->getMaxJointVelocity();
+    u_lo[it->second.id] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+    u_up[it->second.id] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
   }
 
   gOcp->set_state_bounds(x_lo, x_up);
+  gOcp->set_control_bounds(u_lo, u_up);
 
   ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp->horizon() << " s)");
 

@@ -1,5 +1,5 @@
 hardware_control_loop:
-   loop_hz: &loop_hz 50
+   loop_hz: &loop_hz 60
 
 ur_hardware_interface:
    joints: &robot_joints

@@ -42,14 +42,6 @@ namespace sim
     ros::Publisher* pose;
   };
 
-  void SimROSOk()
-  {
-    ros::Rate r(100);
-    while(ros::ok())
-      r.sleep();
-    gRunning = false;
-  }
-
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
@@ -131,9 +123,7 @@ namespace sim
   {  
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->wrench_ff = config.wrench_ff;
-    gCoefficients->velocity_ff = config.velocity_ff;
-    gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->wrench = config.wrench;
   }
 
   void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
