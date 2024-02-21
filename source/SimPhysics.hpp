@@ -7,7 +7,7 @@
 #include <vector>
 
 #ifndef CONTACT_REST_OFFSET
-  #define CONTACT_REST_OFFSET 0.002f
+  #define CONTACT_REST_OFFSET 0.004f
 #endif
 
 #ifndef SUBSTEPS

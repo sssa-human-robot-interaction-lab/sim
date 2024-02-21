@@ -7,6 +7,7 @@
   <arg name="interactive" default="true"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
+  <arg name="gripper_state_publisher" default="false"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
@@ -32,7 +33,7 @@
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/robot_calibration.yaml" />
   </include>
 
-  <include file="$(find sim)/launch/gripper_state_publisher.launch">
+  <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
 

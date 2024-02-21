@@ -8,6 +8,7 @@
   <arg name="gripper" default="none"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
+  <arg name="gripper_state_publisher" default="false"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
@@ -39,7 +40,7 @@
     <param name="end_effector" value="iiwa_link_ee"/>
   </group>
 
-  <include file="$(find sim)/launch/gripper_state_publisher.launch">
+  <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
 
