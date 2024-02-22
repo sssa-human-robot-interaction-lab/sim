@@ -131,8 +131,10 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal damping = 0.1f;
           PxReal lambda = 25.f;
-          PxReal wrench = 0.f;
+          PxReal wrench = 0.f;  
+          SimTask task = SimTask::eVELOCITY;
 
 #warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;

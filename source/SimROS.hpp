@@ -122,8 +122,10 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
+    gCoefficients->damping = config.damping;
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench = config.wrench;
+    gCoefficients->task = SimTask(config.task);
   }
 
   void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 

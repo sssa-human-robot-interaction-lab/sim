@@ -163,7 +163,15 @@ namespace sim
   void SimIkStep()
   {
     SimPseudoInverse(&gCoefficients->pinv, gOperationalSpace, gCoefficients->lambda);
-    gOperationalSpace->update(gCoefficients->gain);
+    switch(gCoefficients->task)
+    {
+      case SimTask::eVELOCITY:
+        gOperationalSpace->update(gCoefficients->gain);
+        break;
+      case SimTask::eACCELERATION:
+        gOperationalSpace->update(gCoefficients->gain, (0.5f + gCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+        break;
+    }
 
     gLink->addTorque(gCoefficients->wrench*gWrench->torque, PxForceMode::eVELOCITY_CHANGE);
     gLink->addForce(gCoefficients->wrench*gWrench->force, PxForceMode::eVELOCITY_CHANGE);
@@ -174,7 +182,19 @@ namespace sim
       id = it->second.id - jOff;
       if(id >= 0 && id < jDofs)
       {
-        gCache->jointVelocity[it->second.id - jOff] =  gOperationalSpace->q_dot(it->second.id - jOff); 
+        switch(gCoefficients->task)
+        {
+          case SimTask::eVELOCITY:
+            gCache->jointVelocity[it->second.id - jOff] =  gOperationalSpace->q_dot(it->second.id - jOff);
+            break;
+          case SimTask::eACCELERATION:
+#ifdef OCP
+            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gOcp->horizon()*gOperationalSpace->q_ddot(it->second.id - jOff);
+#else
+            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gDt*gOperationalSpace->q_ddot(it->second.id - jOff);  
+#endif
+            break;
+        }
       }
     }
     gArticulation->applyCache(*gCache, PxArticulationCacheFlag::eVELOCITY);
