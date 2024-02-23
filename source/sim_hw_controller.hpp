@@ -146,6 +146,8 @@ namespace sim_hw_controller
   {
 #ifdef ASYNC
   #ifndef THREAD
+    ROS_INFO("Stop/Starting loop timer");
+    m_loop_timer.stop();
     reset();
     m_loop_timer.start();
   #endif
@@ -158,6 +160,7 @@ namespace sim_hw_controller
 #ifdef ASYNC
   #ifndef THREAD
     m_loop_timer.stop();
+    ROS_INFO("Stopping loop timer");
   #endif
 #endif
   }
@@ -168,6 +171,7 @@ namespace sim_hw_controller
 #ifdef ASYNC
   #ifndef THREAD
     m_loop_timer.stop();
+    ROS_INFO("Stopping loop timer");
   #endif
 #endif
     for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
