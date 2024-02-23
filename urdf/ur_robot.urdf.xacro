@@ -37,13 +37,7 @@
   <xacro:if value="${'$(arg scene)' != 'none'}">
 
     <xacro:include filename="$(find sim)/urdf/robot_scene.xacro"/>
-    <xacro:robot_scene scene="$(arg scene)"/>
-
-    <joint name="robot_attachment" type="fixed">
-      <origin xyz="0 0 0.25" rpy="0 0 0"/>
-      <parent link="robot_base"/>
-      <child link="$(arg prefix)base_link"/>
-    </joint>
+    <xacro:robot_scene scene="$(arg scene)" base_link="$(arg prefix)base_link"/>
   
   </xacro:if>
 

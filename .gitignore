@@ -1,7 +1,7 @@
 .vscode
 .etc
 build
-urdf/external.urdf.xacro
+urdf/external.xacro
 *ocp.json
 c_generated_code
 __pycache__

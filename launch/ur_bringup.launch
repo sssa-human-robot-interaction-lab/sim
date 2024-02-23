@@ -29,7 +29,7 @@
     <arg name="robot_ip" value="$(arg robot_ip)"/>
     <arg name="controller_config_file" value="$(find sim)/config/ur_controllers.yaml"/>
     <arg name="controllers" value="joint_state_controller sim_hw_$(arg ctrl_type)_controller" />
-    <arg name="stopped_controllers" value="force_torque_sensor_controller" />
+    <arg name="stopped_controllers" value="force_torque_sensor_controller scaled_pos_joint_traj_controller" />
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/robot_calibration.yaml" />
   </include>
 

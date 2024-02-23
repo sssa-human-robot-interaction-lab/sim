@@ -1,16 +1,25 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="robot_scene">
 
-  <xacro:macro name="robot_scene" params="scene robot_base:=true">
+  <xacro:macro name="robot_scene" params="scene base_link robot_base:=true">
 
     <xacro:if value="${scene in ['bookcase', 'cubes', 'demo', 'dobby', 'external']}">
 
-      <xacro:if value="${robot_base}">
-        <xacro:include filename="$(find sim)/urdf/robot_base.urdf.xacro"/>
+      <xacro:if value="${robot_base and scene != 'external'}">
+
+          <xacro:include filename="$(find sim)/urdf/robot_base.urdf.xacro"/>
+
+          <joint name="robot_attachment" type="fixed">
+            <origin xyz="0 0 0.25" rpy="0 0 0"/>
+            <parent link="robot_base"/>
+            <child link="${base_link}"/>
+          </joint>
+
       </xacro:if>
 
-      <xacro:include filename="$(find sim)/urdf/${scene}.urdf.xacro"/>
-    
+      <xacro:include filename="$(find sim)/urdf/${scene}.xacro"/>
+      <xacro:external base_link="${base_link}"/>
+
     </xacro:if>
 
   </xacro:macro>
