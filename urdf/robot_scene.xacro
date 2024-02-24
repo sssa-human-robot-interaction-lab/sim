@@ -15,10 +15,16 @@
             <child link="${base_link}"/>
           </joint>
 
+          <xacro:include filename="$(find sim)/urdf/${scene}.urdf.xacro"/>
+
       </xacro:if>
 
-      <xacro:include filename="$(find sim)/urdf/${scene}.xacro"/>
-      <xacro:external base_link="${base_link}"/>
+      <xacro:if value="${scene == 'external'}">
+        
+        <xacro:include filename="$(find sim)/urdf/external.xacro"/>
+        <xacro:external base_link="${base_link}"/>
+
+      </xacro:if>
 
     </xacro:if>
 
