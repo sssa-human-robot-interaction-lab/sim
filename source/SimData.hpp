@@ -131,6 +131,7 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal rotation = 1.f;
           PxReal damping = 0.1f;
           PxReal lambda = 25.f;
           PxReal wrench = 0.f;  
@@ -191,6 +192,13 @@ namespace sim
           {
                update(quaternion, target_quaternion);
                e_dot = -angular_twist;
+          }
+
+#warning to check
+          void scale(PxReal scale)
+          {
+               e *= scale;
+               e_dot *= scale;
           }
 
           PxQuat q;

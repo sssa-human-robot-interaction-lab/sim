@@ -2,6 +2,7 @@
 <launch>  
 
   <arg name="gripper" default="none"/>
+  <arg name="gripper_state_out_topic" default="raw" />
 
   <group if="$(eval arg('gripper') == 'robotiq_2f_85')">
     <param name="gripper_description" command="$(find xacro)/xacro $(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model.xacro" />  
@@ -14,7 +15,7 @@
   <group if="$(eval arg('gripper') in ['robotiq_2f_85', 'mia_hand'])">
 
     <node name="gripper_joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-      <remap from="joint_states" to="raw" />
+      <remap from="joint_states" to="$(arg gripper_state_out_topic)" />
       <remap from="robot_description" to="gripper_description"/>
       <param name="rate" value="125"/>
     </node>

@@ -8,7 +8,8 @@
   <arg name="gripper" default="none"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
-  <arg name="gripper_state_publisher" default="false"/>
+  <arg name="gripper_state_publisher" default="true"/>
+  <arg name="gripper_state_out_topic" default="raw" />
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
@@ -42,6 +43,7 @@
 
   <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
+    <arg name="gripper_state_out_topic" value="$(arg gripper_state_out_topic)"/>
   </include>
 
   <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim.rviz" required="true">

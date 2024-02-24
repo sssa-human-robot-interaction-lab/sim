@@ -22,6 +22,7 @@
 
 namespace sim
 {
+
   struct SimROSPublishers
   {
     SimROSPublishers(ros::NodeHandle& nh)
@@ -110,18 +111,19 @@ namespace sim
       PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gSoftMaterial);
       shape->setContactOffset(0.2f);
       gObstacles->emplace(msg->child_frame_id, obstacle);
-      gObstaclesTransforms->emplace(msg->child_frame_id, SimROSMsgToPx(msg->transform));
+      gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
       gObstaclesAdd->push(msg->child_frame_id);
     }
     else
     {
-      gObstaclesTransforms->at(msg->child_frame_id) = SimROSMsgToPx(msg->transform);
+      gObstaclesTransforms->at(msg->child_frame_id) = (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform);
     }
   }
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
+    gCoefficients->rotation = config.rotation;
     gCoefficients->damping = config.damping;
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench = config.wrench;

@@ -7,7 +7,7 @@
 #include <vector>
 
 #ifndef CONTACT_REST_OFFSET
-  #define CONTACT_REST_OFFSET 0.004f
+  #define CONTACT_REST_OFFSET 0.001f
 #endif
 
 #ifndef SUBSTEPS
@@ -157,6 +157,7 @@ namespace sim
 
     gOperationalSpace->p.update(gPose->p, gTargetPose->p, gTwist->linear);
     gOperationalSpace->o.update(gPose->q, gTargetPose->q, gTwist->angular);
+    gOperationalSpace->o.scale(gCoefficients->rotation);
     
   }
 
