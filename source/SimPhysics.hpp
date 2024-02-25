@@ -20,6 +20,8 @@
 
 #define OCP
 
+#define GRIPPER_VISUAL
+
 #include "SimMath.hpp"
 
 #include "../source/acados_ocp/include/linear_mass_controller.hpp"

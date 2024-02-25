@@ -108,7 +108,7 @@ SimTriangleMeshData SimGetSTLData(const char* file_name, urdf::Vector3 scale = u
   // Compute the bounds
   double bounds[6];
   poly_data->GetBounds(bounds);
-  stl.bounds = PxBounds3(PxVec3(bounds[0], bounds[2], bounds[4]), PxVec3(bounds[1], bounds[3], bounds[5]));
+  stl.bounds = PxBounds3(PxVec3(bounds[0]*scale.x, bounds[2]*scale.y, bounds[4]*scale.z), PxVec3(bounds[1]*scale.x, bounds[3]*scale.y, bounds[5]*scale.z));
 
   return stl;
 };

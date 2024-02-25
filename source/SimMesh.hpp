@@ -42,21 +42,21 @@ namespace sim
       std::cout << "Unsupported mesh format: " << filename << std::endl;
     }
     
+#ifdef GRIPPER_VISUAL
+    urdf::Pose pose = link->visual->origin;
+#else
+    urdf::Pose pose = link->collision->origin;
+#endif
 
-    PxTransform collision = PxTransform(
-      PxVec3(link->collision->origin.position.x,
-      link->collision->origin.position.y,
-      link->collision->origin.position.z),
-      PxQuat(link->collision->origin.rotation.x,
-      link->collision->origin.rotation.y,
-      link->collision->origin.rotation.z,
-      link->collision->origin.rotation.w)
+    PxTransform origin = PxTransform(
+      PxVec3(pose.position.x, pose.position.y, pose.position.z),
+      PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w)
     );
 
     PxVec3* verts = reinterpret_cast<PxVec3*>(&mesh_data->vertices[0][0]);
     for (unsigned int i = 0; i < mesh_data->num_vertices; i++)
     {
-      verts[i] = collision.transform(verts[i]);
+      verts[i] = origin.transform(verts[i]);
     }
 
     return verts;

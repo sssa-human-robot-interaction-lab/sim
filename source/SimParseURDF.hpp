@@ -60,18 +60,32 @@ namespace sim
 
   void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
   {
+#ifdef GRIPPER_VISUAL
+    if(link->visual != nullptr)
+    {
+      urdf::GeometrySharedPtr geom = link->visual->geometry;
+#else
     if(link->collision != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
+#endif
       PxShape* shape;
+      PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else 
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
+#ifdef GRIPPER_VISUAL
+        urdf::Pose pose = link->visual->origin;
+#else
+        urdf::Pose pose = link->collision->origin;
+#endif
+        origin.p = PxVec3(pose.position.x, pose.position.y, pose.position.z);
+        origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       if(sMask.find(link->name) == sMask.end())
       {
@@ -79,16 +93,6 @@ namespace sim
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
       shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-            
-      PxTransform origin(
-        PxVec3(link->collision->origin.position.x,
-        link->collision->origin.position.y,
-        link->collision->origin.position.z),
-        PxQuat(link->collision->origin.rotation.x,
-        link->collision->origin.rotation.y,
-        link->collision->origin.rotation.z,
-        link->collision->origin.rotation.w)
-      );
       
       if (geom->type == urdf::Geometry::CYLINDER)
       {
@@ -107,12 +111,21 @@ namespace sim
 
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
 
+#ifdef GRIPPER_VISUAL
+    if(link->visual_array.size())
+    {
+      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
+      for(urdf::VisualSharedPtr it : link->visual_array)
+      {
+        link_ptr->visual = it;
+#else
     if(link->collision_array.size())
     {
       urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
       for(urdf::CollisionSharedPtr it : link->collision_array)
       {
         link_ptr->collision = it;
+#endif
         SimInsertSubgroupLinkShape(link_ptr, link_map, parent);
       }
     }
@@ -180,8 +193,6 @@ namespace sim
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
 
     link_map[link->name]->setName(link->name.c_str());
-
-    // link_map[link->name]->setMaxDepenetrationVelocity(0.05f);
 
     SimInsertChainLinkShape(link, link_map, link->getParent()->name == fixed_frame);
 
