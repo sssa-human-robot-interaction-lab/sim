@@ -69,6 +69,10 @@ namespace sim
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
+  static std::map<std::string, PxRigidStatic*>* gMeshActors = NULL;
+  static std::queue<std::string>* gMeshActorsAdd = NULL;
+  static std::queue<std::string>* gMeshActorsRemove = NULL;
+  static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
   static std::string gRoot;
 
   static SimOperationalSpace* gOperationalSpace = NULL;
@@ -297,12 +301,32 @@ namespace sim
 
   }
 
-  void SimStepThrows()
+  void SimStepActors()
   {
     if(gObstaclesAdd->size())
     {
       gScene->addActor(*gObstacles->at(gObstaclesAdd->front()));
       gObstaclesAdd->pop();
+    }
+
+    if(gMeshActorsAdd->size())
+    {
+      gScene->addActor(*gMeshActors->at(gMeshActorsAdd->front()));
+      gMeshActorsAdd->pop();
+    }
+
+    if(gMeshActorsRemove->size())
+    {
+      gScene->removeActor(*gMeshActors->at(gMeshActorsRemove->front()));
+      gMeshActors->at(gMeshActorsRemove->front())->release();
+      gMeshActors->erase(gMeshActorsRemove->front());
+      gMeshActorsRemove->pop();
+    }
+
+    if(gMeshActorsModify->size())
+    {
+      gMeshActors->at(gMeshActorsModify->front().first)->setGlobalPose(gMeshActorsModify->front().second);
+      gMeshActorsModify->pop();
     }
 
     for(auto it : *gObstacles)it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
@@ -370,7 +394,7 @@ namespace sim
   {
     gTimes->time(SimStepPrepare, &gTimes->step_prep);
     gTimes->time(SimStep, &gTimes->step);
-    gTimes->time(SimStepThrows, &gTimes->throws);
+    gTimes->time(SimStepActors, &gTimes->throws);
   }
 
   void SimStepFk()

@@ -11,7 +11,8 @@
 namespace sim
 {
 
-SimTriangleMeshData SimGetColladaData(const char* file_name, urdf::Vector3 scale = urdf::Vector3(1, 1, 1)) {
+template <typename Vector3>
+SimTriangleMeshData SimGetColladaData(const char* file_name, Vector3 scale = urdf::Vector3(1, 1, 1)) {
   Assimp::Importer importer;
   const aiScene* scene = importer.ReadFile(file_name, aiProcess_Triangulate);
 
@@ -66,7 +67,8 @@ SimTriangleMeshData SimGetColladaData(const char* file_name, urdf::Vector3 scale
   return collada;
 }
 
-SimTriangleMeshData SimGetSTLData(const char* file_name, urdf::Vector3 scale = urdf::Vector3(1, 1, 1))
+template <typename Vector3>
+SimTriangleMeshData SimGetSTLData(const char* file_name, Vector3 scale = urdf::Vector3(1, 1, 1))
 {
   vtkSTLReader* reader = vtkSTLReader::New();
   reader->SetFileName(file_name);

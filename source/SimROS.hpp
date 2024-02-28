@@ -120,6 +120,52 @@ namespace sim
     }
   }
 
+  void SimROSMeshActorsCallback(const visualization_msgs::Marker::ConstPtr& msg)
+  {
+    if(msg->mesh_resource.empty()) return;
+
+    if(gMeshActors->find(msg->ns) != gMeshActors->end())
+    {
+      if(msg->action == visualization_msgs::Marker::DELETE)
+      {
+        gMeshActorsRemove->push(msg->ns);
+      }
+
+      if(msg->action == visualization_msgs::Marker::MODIFY)
+      {
+#warning mesh_resource modify not implemented
+        gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
+      }
+      return;
+    }
+    std::string filename = SimGetMeshResource(msg->mesh_resource);
+    std::string extension = filename.substr(filename.find_last_of(".") + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
+
+    SimTriangleMeshData* mesh_data = new SimTriangleMeshData();
+
+    if (extension == "dae")
+    {
+      *mesh_data = SimGetColladaData(filename.c_str(), msg->scale);
+    }
+    else if (extension == "stl")
+    {
+      *mesh_data = SimGetSTLData(filename.c_str(), msg->scale);
+    }
+    else
+    {
+      ROS_ERROR("Unsupported mesh format: %s", filename.c_str());
+    }
+
+    gMeshActors->emplace(msg->ns, gPhysics->createRigidStatic(SimROSMsgToPx(msg->pose)));
+    gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
+
+    PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(mesh_data), gPhysics->getPhysicsInsertionCallback());
+    PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gMaterial);
+    
+    gMeshActorsAdd->push(msg->ns);
+  }
+
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
@@ -332,12 +378,14 @@ namespace sim
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 1, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 1, sim::SimROSSetJointStateCallback);
+      mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 1, sim::SimROSMeshActorsCallback);
     }
     ros::Subscriber pose;
     ros::Subscriber wrench;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;
+    ros::Subscriber mesh_actors;
   };
 
   struct SimROSTimers

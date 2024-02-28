@@ -226,6 +226,11 @@ void initPhysics(std::vector<int> cpus)
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
+	gMeshActors = new std::map<std::string, PxRigidStatic*>();
+	gMeshActorsAdd = new std::queue<std::string>();
+	gMeshActorsRemove = new std::queue<std::string>();
+	gMeshActorsModify = new std::queue<std::pair<std::string, PxTransform>>();
+
 	gTimes = new SimTimes();
 	
 }

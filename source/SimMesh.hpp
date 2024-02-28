@@ -14,28 +14,30 @@
 namespace sim 
 
 {
-  
-
-  PxVec3* SimParseMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, sim::SimTriangleMeshData* mesh_data)
+  std::string SimGetMeshResource(std::string filename)
   {
-    urdf::Mesh* mesh = static_cast<urdf::Mesh*>(geom.get());
-    std::string filename = mesh->filename;
     filename.erase(0, strlen("package://"));
     size_t pos = filename.find("/");
     std::string package = filename.substr(0, pos);
     filename.erase(0, pos);
     std::string package_path = ros::package::getPath(package);
-    filename = package_path + filename;
+    return package_path + filename;
+  }
+
+  PxVec3* SimParseMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, SimTriangleMeshData* mesh_data)
+  {
+    urdf::Mesh* mesh = static_cast<urdf::Mesh*>(geom.get());
+    std::string filename = SimGetMeshResource(mesh->filename);
     std::string extension = filename.substr(filename.find_last_of(".") + 1);
     std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
     if (extension == "dae")
     {
-      *mesh_data = sim::SimGetColladaData(filename.c_str(), mesh->scale);
+      *mesh_data = SimGetColladaData(filename.c_str(), mesh->scale);
     }
     else if (extension == "stl")
     {
-      *mesh_data = sim::SimGetSTLData(filename.c_str(), mesh->scale);
+      *mesh_data = SimGetSTLData(filename.c_str(), mesh->scale);
     }
     else
     {
@@ -63,28 +65,65 @@ namespace sim
 
   }
 
+  PxTriangleMeshDesc SimCreateTriangleMeshDesc(SimTriangleMeshData* mesh_data, PxVec3* verts = NULL)
+  {
+
+    PxTriangleMeshDesc meshDesc;
+    meshDesc.points.count = (int)mesh_data->num_vertices;
+    meshDesc.points.stride = sizeof(PxVec3);
+    if (verts == NULL)
+    {
+      meshDesc.points.data = reinterpret_cast<const PxVec3*>(&mesh_data->vertices[0][0]);
+    }
+    else
+    {
+      meshDesc.points.data = reinterpret_cast<const PxVec3*>(&verts[0][0]);
+    }
+    meshDesc.triangles.count = (int)mesh_data->num_triangles;
+    meshDesc.triangles.stride = 3*sizeof(int);
+    meshDesc.triangles.data = &mesh_data->triangles[0][0];
+
+    meshDesc.sdfDesc = new PxSDFDesc;
+    meshDesc.sdfDesc->spacing = 0.004f;
+    meshDesc.sdfDesc->subgridSize = 6U;
+    meshDesc.sdfDesc->bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
+    meshDesc.sdfDesc->numThreadsForSdfConstruction = 16;
+
+    // PxSDFDesc sdfDesc;
+    // sdfDesc.spacing = 0.004f;
+    // sdfDesc.subgridSize = 6U;
+    // sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
+    // sdfDesc.numThreadsForSdfConstruction = 16;
+
+    // meshDesc.sdfDesc = &sdfDesc;
+
+    return meshDesc;
+  }
+
   PxTriangleMesh* SimCreateTriangleMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link)
   {
     SimTriangleMeshData mesh_data;
     PxVec3* verts = SimParseMesh(geom, link, &mesh_data);
 
-    PxTriangleMeshDesc meshDesc;
-    meshDesc.points.count = (int)mesh_data.num_vertices;
-    meshDesc.points.stride = sizeof(PxVec3);
-    meshDesc.points.data = reinterpret_cast<const PxVec3*>(&verts[0][0]);
-    meshDesc.triangles.count = (int)mesh_data.num_triangles;
-    meshDesc.triangles.stride = 3*sizeof(int);
-    meshDesc.triangles.data = &mesh_data.triangles[0][0];
+    PxTriangleMeshDesc meshDesc = SimCreateTriangleMeshDesc(&mesh_data, verts);
 
-    PxSDFDesc sdfDesc;
-    sdfDesc.spacing = 0.004f;
-    sdfDesc.subgridSize = 6U;
-    sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
-    sdfDesc.numThreadsForSdfConstruction = 16;
+    // PxTriangleMeshDesc meshDesc;
+    // meshDesc.points.count = (int)mesh_data.num_vertices;
+    // meshDesc.points.stride = sizeof(PxVec3);
+    // meshDesc.points.data = reinterpret_cast<const PxVec3*>(&verts[0][0]);
+    // meshDesc.triangles.count = (int)mesh_data.num_triangles;
+    // meshDesc.triangles.stride = 3*sizeof(int);
+    // meshDesc.triangles.data = &mesh_data.triangles[0][0];
 
-    meshDesc.sdfDesc = &sdfDesc;
+    // PxSDFDesc sdfDesc;
+    // sdfDesc.spacing = 0.004f;
+    // sdfDesc.subgridSize = 6U;
+    // sdfDesc.bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
+    // sdfDesc.numThreadsForSdfConstruction = 16;
 
-    return PxCreateTriangleMesh(gCooking->getParams(), meshDesc,gPhysics->getPhysicsInsertionCallback());
+    // meshDesc.sdfDesc = &sdfDesc;
+
+    return PxCreateTriangleMesh(gCooking->getParams(), meshDesc, gPhysics->getPhysicsInsertionCallback());
   }
   
   PxConvexMesh* SimCreateConvexMesh(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link)
