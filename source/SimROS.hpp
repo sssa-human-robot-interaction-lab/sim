@@ -122,6 +122,16 @@ namespace sim
 
   void SimROSMeshActorsCallback(const visualization_msgs::Marker::ConstPtr& msg)
   {
+
+    if(msg->action == visualization_msgs::Marker::DELETEALL)
+    {
+      for(auto it : *gMeshActors)
+      {
+        gMeshActorsRemove->push(it.first);
+      }
+      return;
+    }
+    
     if(msg->mesh_resource.empty()) return;
 
     if(gMeshActors->find(msg->ns) != gMeshActors->end())
@@ -129,9 +139,10 @@ namespace sim
       if(msg->action == visualization_msgs::Marker::DELETE)
       {
         gMeshActorsRemove->push(msg->ns);
+        return;
       }
 
-      if(msg->action == visualization_msgs::Marker::MODIFY)
+      if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
       {
 #warning mesh_resource modify not implemented
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
@@ -378,7 +389,7 @@ namespace sim
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 1, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 1, sim::SimROSSetJointStateCallback);
-      mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 1, sim::SimROSMeshActorsCallback);
+      mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
     }
     ros::Subscriber pose;
     ros::Subscriber wrench;
