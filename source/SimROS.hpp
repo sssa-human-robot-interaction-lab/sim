@@ -29,7 +29,7 @@ namespace sim
     {
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
-      throw_markers = nh.advertise<visualization_msgs::MarkerArray>("throw_markers", 10, true);
+      scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 10, true);
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
@@ -39,7 +39,7 @@ namespace sim
     }
     ros::Publisher joint_states;
     ros::Publisher simulation_data;
-    ros::Publisher throw_markers;
+    ros::Publisher scene_markers;
     ros::Publisher* pose;
   };
 
@@ -168,8 +168,15 @@ namespace sim
       ROS_ERROR("Unsupported mesh format: %s", filename.c_str());
     }
 
-    gMeshActors->emplace(msg->ns, gPhysics->createRigidStatic(SimROSMsgToPx(msg->pose)));
+#ifdef DYNAMIC_ACTORS
+    gMeshActors->emplace(msg->ns, gPhysics->createRigidDynamic(SimROSMsgToPx(msg->pose)));
     gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
+    lockActor(gMeshActors->at(msg->ns));
+#else
+    gMeshActors->emplace(msg->ns, gPhysics->createRigidStatic(SimROSMsgToPx(msg->pose)));
+#endif
+
+    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
 
     PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(&mesh_data), gPhysics->getPhysicsInsertionCallback());
     PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gGraspMaterial);
@@ -185,7 +192,8 @@ namespace sim
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench = config.wrench;
     gCoefficients->task = SimTask(config.task);
-    
+    gCoefficients->lock = SimLock(config.lock_mesh_actors);
+
     gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
   }
 
@@ -278,6 +286,7 @@ namespace sim
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
+      marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position.x = pose.p.x;
@@ -303,6 +312,7 @@ namespace sim
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
+      marker.ns = "contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position.x = contacts.front().x;
@@ -319,13 +329,14 @@ namespace sim
       contacts.pop_front();
       i++;
     }
-    i = PX_MAX_U16;
+    i = 2*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
       marker.id = i;
+      marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position.x = it.second.p.x;
@@ -342,6 +353,32 @@ namespace sim
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
       i++;
+    }
+    i = 3*PX_MAX_U8;
+    for (auto it : *gMeshActorsData)
+    {
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.ns = "mesh_actors";
+      marker.type = visualization_msgs::Marker::MESH_RESOURCE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position.x = it.second.origin.p.x;
+      marker.pose.position.y = it.second.origin.p.y;
+      marker.pose.position.z = it.second.origin.p.z;
+      marker.pose.orientation.x = it.second.origin.q.x;
+      marker.pose.orientation.y = it.second.origin.q.y;
+      marker.pose.orientation.z = it.second.origin.q.z;
+      marker.pose.orientation.w = it.second.origin.q.w;
+      marker.scale.x = 0.001f;
+      marker.scale.y = 0.001f;
+      marker.scale.z = 0.001f;
+      marker.color.a = 1.f;
+      marker.color.r = 1.f;
+      marker.mesh_resource = it.second.mesh_resource;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
     }
     pub.publish(markers);
   }
@@ -407,7 +444,7 @@ namespace sim
     {
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->throw_markers));
+      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;

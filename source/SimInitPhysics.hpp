@@ -125,6 +125,20 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   gThrowsTransforms->push_back(pose);
 }
 
+void lockActor(PxRigidDynamic* actor)
+{
+	PxRigidDynamicLockFlags flags = PxRigidDynamicLockFlag::eLOCK_LINEAR_X | PxRigidDynamicLockFlag::eLOCK_LINEAR_Y | PxRigidDynamicLockFlag::eLOCK_LINEAR_Z | PxRigidDynamicLockFlag::eLOCK_ANGULAR_X | PxRigidDynamicLockFlag::eLOCK_ANGULAR_Y | PxRigidDynamicLockFlag::eLOCK_ANGULAR_Z;
+	actor->setRigidDynamicLockFlags(flags);
+	actor->setMass(0);
+}
+
+void unlockActor(PxRigidDynamic* actor)
+{
+	PxRigidDynamicLockFlags flags;
+	actor->setRigidDynamicLockFlags(flags);
+	actor->setMass(1e-3f);
+}
+
 void initPhysics(std::vector<int> cpus)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
@@ -203,7 +217,7 @@ void initPhysics(std::vector<int> cpus)
 	gSoftMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gSoftMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
 
-	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.f);
+	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.0f);
 	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 
@@ -230,7 +244,12 @@ void initPhysics(std::vector<int> cpus)
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
+#ifdef DYNAMIC_ACTORS
+	gMeshActors = new std::map<std::string, PxRigidDynamic*>();
+#else
 	gMeshActors = new std::map<std::string, PxRigidStatic*>();
+#endif
+	gMeshActorsData = new std::map<std::string, SimMeshActorData>();
 	gMeshActorsAdd = new std::queue<std::string>();
 	gMeshActorsRemove = new std::queue<std::string>();
 	gMeshActorsModify = new std::queue<std::pair<std::string, PxTransform>>();

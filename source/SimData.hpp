@@ -71,6 +71,7 @@ namespace sim
           PxTransform transform;
           std::vector<SimLinkShape> link_shapes;
      };
+
      struct SimJointData
      {
           SimJointData(uint16_t id, std::string name):
@@ -84,6 +85,16 @@ namespace sim
           PxReal velocity = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
+     };
+
+     struct SimMeshActorData
+     {
+          SimMeshActorData(std::string mesh_resource, PxTransform origin):
+               mesh_resource(mesh_resource),
+               origin(origin)
+          {};
+          std::string mesh_resource;
+          PxTransform origin;
      };
 
      struct SimTriangleMeshData
@@ -133,6 +144,13 @@ namespace sim
           eACCELERATION
      };
 
+     enum SimLock
+     {
+          eOFF,
+          eON,
+          eNONE
+     };
+
      struct SimCoefficients
      {
           PxReal gain = 5.f;
@@ -141,6 +159,7 @@ namespace sim
           PxReal lambda = 25.f;
           PxReal wrench = 0.f;  
           SimTask task = SimTask::eVELOCITY;
+          SimLock lock = SimLock::eNONE;
 
 #warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;

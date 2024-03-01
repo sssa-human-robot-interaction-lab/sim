@@ -22,11 +22,15 @@
 
 #define GRIPPER_VISUAL
 
+// #define DYNAMIC_ACTORS
+
 #include "SimMath.hpp"
 
 #include "../source/acados_ocp/include/linear_mass_controller.hpp"
 
 extern void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity);
+extern void lockActor(PxRigidDynamic* actor);
+extern void unlockActor(PxRigidDynamic* actor);
 
 namespace sim
 {
@@ -70,7 +74,12 @@ namespace sim
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
+#ifdef DYNAMIC_ACTORS
+  static std::map<std::string, PxRigidDynamic*>* gMeshActors = NULL;
+#else
   static std::map<std::string, PxRigidStatic*>* gMeshActors = NULL;
+#endif
+  static std::map<std::string, SimMeshActorData>* gMeshActorsData = NULL;
   static std::queue<std::string>* gMeshActorsAdd = NULL;
   static std::queue<std::string>* gMeshActorsRemove = NULL;
   static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
@@ -304,6 +313,24 @@ namespace sim
 
   void SimStepActors()
   {
+
+#ifdef DYNAMIC_ACTORS
+    if(gCoefficients->lock != SimLock::eNONE)
+    {
+      switch (gCoefficients->lock)
+      {
+      case SimLock::eON:
+        for (auto it : *gMeshActors) lockActor(it.second);
+        gCoefficients->lock = SimLock::eNONE;
+        break;
+      case SimLock::eOFF:
+        for (auto it : *gMeshActors) unlockActor(it.second);
+        gCoefficients->lock = SimLock::eNONE;
+        break;
+      }
+    }
+#endif
+
     if(gObstaclesAdd->size())
     {
       gScene->addActor(*gObstacles->at(gObstaclesAdd->front()));
@@ -321,6 +348,7 @@ namespace sim
       gScene->removeActor(*gMeshActors->at(gMeshActorsRemove->front()));
       gMeshActors->at(gMeshActorsRemove->front())->release();
       gMeshActors->erase(gMeshActorsRemove->front());
+      gMeshActorsData->erase(gMeshActorsRemove->front());
       gMeshActorsRemove->pop();
     }
 
@@ -328,6 +356,11 @@ namespace sim
     {
       gMeshActors->at(gMeshActorsModify->front().first)->setGlobalPose(gMeshActorsModify->front().second);
       gMeshActorsModify->pop();
+    }
+
+    for(std::map<std::string, SimMeshActorData>::iterator it = gMeshActorsData->begin(); it != gMeshActorsData->end(); ++it)
+    {
+      it->second.origin = gMeshActors->at(it->first)->getGlobalPose();
     }
 
     for(auto it : *gObstacles)it.second->setGlobalPose(gObstaclesTransforms->at(it.first));

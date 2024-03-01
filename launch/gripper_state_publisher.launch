@@ -17,7 +17,7 @@
     <node name="gripper_joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
       <remap from="joint_states" to="$(arg gripper_state_out_topic)" />
       <remap from="robot_description" to="gripper_description"/>
-      <param name="rate" value="125"/>
+      <!-- <param name="rate" value="125"/> -->
     </node>
 
     <node name="joint_state_filter" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
