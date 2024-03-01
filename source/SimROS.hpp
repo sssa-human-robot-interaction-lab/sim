@@ -153,15 +153,15 @@ namespace sim
     std::string extension = filename.substr(filename.find_last_of(".") + 1);
     std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
-    SimTriangleMeshData* mesh_data = new SimTriangleMeshData();
+    SimTriangleMeshData mesh_data(0.001f);
 
     if (extension == "dae")
     {
-      *mesh_data = SimGetColladaData(filename.c_str(), msg->scale);
+      SimGetColladaData(&mesh_data, filename.c_str(), msg->scale);
     }
     else if (extension == "stl")
     {
-      *mesh_data = SimGetSTLData(filename.c_str(), msg->scale);
+      SimGetSTLData(&mesh_data, filename.c_str(), msg->scale);
     }
     else
     {
@@ -171,8 +171,8 @@ namespace sim
     gMeshActors->emplace(msg->ns, gPhysics->createRigidStatic(SimROSMsgToPx(msg->pose)));
     gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
 
-    PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(mesh_data), gPhysics->getPhysicsInsertionCallback());
-    PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gMaterial);
+    PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(&mesh_data), gPhysics->getPhysicsInsertionCallback());
+    PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gGraspMaterial);
     
     gMeshActorsAdd->push(msg->ns);
   }
@@ -185,6 +185,8 @@ namespace sim
     gCoefficients->lambda = config.lambda;
     gCoefficients->wrench = config.wrench;
     gCoefficients->task = SimTask(config.task);
+    
+    gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
   }
 
   void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 

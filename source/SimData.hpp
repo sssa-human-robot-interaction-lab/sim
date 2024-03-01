@@ -88,11 +88,16 @@ namespace sim
 
      struct SimTriangleMeshData
      {
+          SimTriangleMeshData(PxReal spacing):
+               spacing(spacing)
+          {};
+          
           PxBounds3 bounds;
           unsigned int** triangles;
           PxU32 num_triangles;
           float** vertices;
           PxU32 num_vertices;
+          PxReal spacing;
      };
 
      template <typename T>

@@ -198,10 +198,14 @@ void initPhysics(std::vector<int> cpus)
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
-
+	
 	gSoftMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
 	gSoftMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gSoftMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
+
+	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.f);
+	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 
   gWrench = new PxSpatialForce();
 

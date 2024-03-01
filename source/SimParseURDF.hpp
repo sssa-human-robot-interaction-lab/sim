@@ -73,12 +73,12 @@ namespace sim
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gGraspMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else 
       {
-        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map);
+        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gGraspMaterial);
 #ifdef GRIPPER_VISUAL
         urdf::Pose pose = link->visual->origin;
 #else

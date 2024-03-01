@@ -39,9 +39,10 @@ namespace sim
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
-  static PxMaterial*				gSoftMaterial	= NULL;
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
+  static PxMaterial* gSoftMaterial	= NULL;
+  static PxMaterial* gGraspMaterial	= NULL;
   static PxArticulationLink* gLink = NULL;
   static PxTransform* gTargetPose = NULL;
   static PxTransform* gPose = NULL;
