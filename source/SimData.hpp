@@ -37,8 +37,9 @@ namespace sim
           PxReal ik;
           PxReal step_prep;
           PxReal step;
+          PxReal px;
           PxReal ocp;
-          PxReal throws;
+          PxReal actors;
           PxReal fk;
           PxReal total;
           std::chrono::high_resolution_clock::time_point tic_;

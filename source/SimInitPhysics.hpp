@@ -261,7 +261,7 @@ void initPhysics(std::vector<int> cpus)
 void stepPhysics()
 {
   gTimes->time(SimStepIk, &gTimes->ik);
-  gTimes->time(SimStepPhysics, &gTimes->step);
+  gTimes->time(SimStepPhysics, &gTimes->px);
 #ifdef OCP
   gTimes->time(SimStepOcp, &gTimes->ocp);
 #endif

@@ -260,11 +260,13 @@ namespace sim
       gTimes->ik,
       gTimes->step_prep,
       gTimes->step,
+      gTimes->px,
       gTimes->ocp,
-      gTimes->throws,
+      gTimes->actors,
       gTimes->fk,
       gTimes->total
     };
+#warning remove gSeparationRaw
     gSeparationRaw = 1.f;
 
     pub->simulation_data.publish(simulation_data);

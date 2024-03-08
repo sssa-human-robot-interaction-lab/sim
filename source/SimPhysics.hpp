@@ -22,7 +22,7 @@
 
 #define GRIPPER_VISUAL
 
-// #define DYNAMIC_ACTORS
+#define DYNAMIC_ACTORS
 
 #include "SimMath.hpp"
 
@@ -428,7 +428,7 @@ namespace sim
   {
     gTimes->time(SimStepPrepare, &gTimes->step_prep);
     gTimes->time(SimStep, &gTimes->step);
-    gTimes->time(SimStepActors, &gTimes->throws);
+    gTimes->time(SimStepActors, &gTimes->actors);
   }
 
   void SimStepFk()
