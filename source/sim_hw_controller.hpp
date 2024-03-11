@@ -38,11 +38,10 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::exec()
   {
-    ros::Rate rate(m_loop_hz);
     while (ros::ok())
     {
       step();
-      rate.sleep();
+      m_rate->sleep();
     }
   }
   #else
@@ -60,7 +59,7 @@ namespace sim_hw_controller
     gTimes->tic();
     sync();
     gTimes->time(SimStepIk, &gTimes->ik);
-    gTimes->time(SimStepPhysics, &gTimes->step);
+    gTimes->time(SimStepPhysics, &gTimes->px);
     gTimes->time(SimStepOcp, &gTimes->ocp);
     gTimes->toc();
   }
@@ -85,12 +84,14 @@ namespace sim_hw_controller
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
 
-    // float m_loop_hz;
+    float m_loop_hz;
     if(!nh.getParam("loop_hz", m_loop_hz))
     {
       ROS_ERROR_STREAM("Failed to retrieve loop_hz");
       return false;
     }
+
+    m_rate = new ros::Rate(m_loop_hz);
 
     float m_horizon;
     if(!nh.getParam("horizon", m_horizon))
@@ -195,10 +196,26 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+#ifdef SWITCH_TASK
+    switch (gCoefficients->task)
     {
-      m_joint_handles[it->second.id].setCommand(it->second.velocity);
+      case SimTask::eVELOCITY:
+#endif
+        for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+        {
+          m_joint_handles[it->second.id].setCommand(it->second.velocity);
+        }
+#ifdef SWITCH_TASK
+        break;
+      case SimTask::eACCELERATION:
+        for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+        {
+          it->second.velocity_cache += it->second.acceleration * period.toSec();
+          m_joint_handles[it->second.id].setCommand(it->second.velocity_cache);
+        }
+        break;
     }
+#endif
 #ifndef ASYNC
     step();
 #endif

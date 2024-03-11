@@ -84,6 +84,7 @@ namespace sim
           std::string name;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
+          PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
      };

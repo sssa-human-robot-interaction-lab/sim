@@ -6,6 +6,7 @@
   <arg name="scene" default="none"/>
   <arg name="prefix" default=""/>
   <arg name="gripper" default="none"/>
+  <arg name="bimanual" default="true"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
   <arg name="gripper_state_publisher" default="true"/>
@@ -14,7 +15,7 @@
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
   <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
-    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix)"/>
+    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix) bimanual:=$(arg bimanual)"/>
     <include file="$(eval find(arg('robot')+'_moveit_config')+'/launch/planning_context.launch')">
       <arg name="load_robot_description" value="false"/>
     </include>

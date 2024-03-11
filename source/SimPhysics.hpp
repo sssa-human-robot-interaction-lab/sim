@@ -7,7 +7,7 @@
 #include <vector>
 
 #ifndef CONTACT_REST_OFFSET
-  #define CONTACT_REST_OFFSET 0.001f
+  #define CONTACT_REST_OFFSET 0.004f
 #endif
 
 #ifndef SUBSTEPS
@@ -269,6 +269,8 @@ namespace sim
       it->second.acceleration = gOcp->u0[it->second.id];
       it->second.velocity += gDt*it->second.acceleration;
       it->second.position += gDt*it->second.velocity;
+
+      it->second.velocity_cache = it->second.velocity;
     }
 
   }

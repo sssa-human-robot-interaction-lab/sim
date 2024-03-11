@@ -14,6 +14,8 @@
   #include <thread>
 #endif
 
+#define SWITCH_TASK
+
 namespace sim_hw_controller
 {
 
@@ -48,7 +50,7 @@ namespace sim_hw_controller
       sim::SimROSPublishers* m_pub;
       sim::SimROSTimers* m_timers;
 
-      float m_loop_hz;
+      ros::Rate* m_rate;
 
 #ifdef ASYNC
 
