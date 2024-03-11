@@ -4,9 +4,9 @@
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
+  <arg name="host_ip" default="192.168.56.1"/>
   <arg name="ctrl_type" default="velocity"/>
   <arg name="interactive" default="true"/>
-  <arg name="host_ip" default="192.168.56.1"/>
   <arg name="left_robot_ip" default="192.168.56.3"/>
   <arg name="right_robot_ip" default="192.168.56.4"/>
   <arg name="gripper_state_publisher" default="false"/>
@@ -23,13 +23,8 @@
       left_kinematics_config:=$(optenv HOME)/.ros/left_robot_calibration.yaml
       right_kinematics_config:=$(optenv HOME)/.ros/right_robot_calibration.yaml"/>
     
-    <param name="robot_description_semantic" textfile="$(eval find ('{}_moveit_config'.format(robot)) + '/config/{}.srdf'.format(robot))" />
-    
-    <!-- <include file="$(eval find(arg('robot')+'_moveit_config')+'/launch/planning_context.launch')">
-      <arg name="load_robot_description" value="false"/>
-    </include>
-    <param name="fixed_frame" value="base_link"/>
-    <param name="end_effector" value="tool0"/> -->
+    <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
+
   </group>
 
   <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />
@@ -57,15 +52,13 @@
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/right_robot_calibration.yaml" />
   </include>
 
-  <node pkg="sim" type="ur_combined_hw_interface" name="ur_combined_hw_interface" required="true"/>
+  <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
+
+  <node pkg="sim" type="ur_combined_hw_interface" name="ur_combined_hw_interface" required="true" output="log"/>
 
   <node name="controller_spawner" pkg="controller_manager" type="spawner" args="joint_state_controller sim_hw_$(arg ctrl_type)_controller" respawn="false" output="screen"/>
 
   <node name="stopped_controllers" pkg="controller_manager" type="spawner" args="--stopped scaled_pos_joint_traj_controller" respawn="false" output="screen"/>
-
-  <!-- <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
-    <arg name="gripper" value="$(arg gripper)"/> 
-  </include> -->
 
   <node if="$(arg interactive)" name="six_dof_right_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen">
       <remap from="filtered_pose" to="sim_hw_$(arg ctrl_type)_controller/target_pose"/>
@@ -78,6 +71,10 @@
       <param name="marker_frame" value="left_tool0"/>
       <param name="fixed_frame" value="world"/>
   </node>
+
+  <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
+    <arg name="gripper" value="$(arg gripper)"/> 
+  </include>
   
   <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/ur_combined_hw_$(arg ctrl_type).rviz" required="true">
     <remap from="camera_placement" to="sim_hw_$(arg ctrl_type)_controller/throws"/>

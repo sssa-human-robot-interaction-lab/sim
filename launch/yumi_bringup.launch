@@ -8,9 +8,7 @@
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
   <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/yumi_robot.urdf.xacro' scene:=$(arg scene)"/>
-  <include file="$(find yumi_moveit_config)/launch/planning_context.launch">
-    <arg name="load_robot_description" value="false"/>
-  </include>
+  <param name="robot_description_semantic" textfile="$(find yumi_moveit_config)/config/yumi.srdf" />
   <param name="fixed_frame" value="yumi_body"/>
   <param name="end_effector" value="yumi_link_7_r yumi_link_7_l"/>
 

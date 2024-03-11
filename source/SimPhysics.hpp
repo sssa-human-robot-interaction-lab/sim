@@ -20,9 +20,11 @@
 
 #define OCP
 
-#define GRIPPER_VISUAL
+// #define GRIPPER_VISUAL
 
-#define DYNAMIC_ACTORS
+// #define DYNAMIC_ACTORS
+
+#define CONVEX
 
 #include "SimMath.hpp"
 

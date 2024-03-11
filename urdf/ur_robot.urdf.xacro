@@ -10,8 +10,8 @@
   <xacro:arg name="kinematics_config" default="$(find ur_description)/config/$(arg robot)/default_kinematics.yaml" />
   <xacro:arg name="visual_parameters_file" default="$(find ur_description)/config/$(arg robot)/visual_parameters.yaml" />
 
-  <xacro:arg name="left_kinematics_config" default="$(find ur_description)/config/ur10e/default_kinematics.yaml" />
-  <xacro:arg name="right_kinematics_config" default="$(find ur_description)/config/ur10e/default_kinematics.yaml" />
+  <xacro:arg name="left_kinematics_config" default="$(find ur_description)/config/$(arg robot)/default_kinematics.yaml" />
+  <xacro:arg name="right_kinematics_config" default="$(find ur_description)/config/$(arg robot)/default_kinematics.yaml" />
   
   <xacro:if value="$(arg bimanual)">
     <xacro:property name="prefix_" value="$(arg prefix)left_"/>

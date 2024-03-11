@@ -73,8 +73,13 @@ namespace sim
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
+#ifndef CONVEX
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gGraspMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#else
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gGraspMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#endif
       }
       else 
       {
