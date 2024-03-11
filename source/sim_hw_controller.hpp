@@ -14,8 +14,12 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::PositionJointInterface>::reset()
   {
-    sync();
-    *gTargetPose = gLink->getGlobalPose();
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      sync();
+      *gTargetPose = gLink->getGlobalPose();
+    }
     for(auto it : m_joint_handles)
     {
       it.setCommand(it.getPosition());
@@ -25,8 +29,12 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
-    sync();
-    *gTargetPose = gLink->getGlobalPose();
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      sync();
+      *gTargetPose = gLink->getGlobalPose();
+    }
     for(auto it : m_joint_handles)
     {
       it.setCommand(0.0);
@@ -127,8 +135,6 @@ namespace sim_hw_controller
     m_sub = new sim::SimROSSubscribers(nh);
     m_pub = new sim::SimROSPublishers(nh);
     m_timers = new sim::SimROSTimers(nh, m_pub, m_loop_hz);
-
-    gArticulationPtrBuffer[0]->assign();
 
 #ifdef ASYNC
     reset();
