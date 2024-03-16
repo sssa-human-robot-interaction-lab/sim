@@ -4,12 +4,14 @@
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
+  <arg name="bimanual" default="false"/>
 
   <include file="$(find sim)/launch/robot_bringup.launch">
     <arg name="rviz" value="true"/>
     <arg name="robot" value="$(arg robot)"/>
     <arg name="scene" value="$(arg scene)"/>
     <arg name="gripper" value="$(arg gripper)"/>
+    <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="autostart" value="false"/>
     <arg name="gripper_state_publisher" value="false"/>
   </include>

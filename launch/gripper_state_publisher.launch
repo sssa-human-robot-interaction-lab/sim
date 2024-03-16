@@ -6,15 +6,15 @@
   <arg name="gripper_state_out_topic" default="raw" />
 
   <group if="$(eval arg('gripper') == 'robotiq_2f_85')">
-    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/robotiq_arg2f_85_model.xacro" />  
-    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/robotiq_arg2f_85_model.xacro prefix:=left_" />
-    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/robotiq_arg2f_85_model.xacro prefix:=right_" />
+    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro" />  
+    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro prefix:=left_" />
+    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro prefix:=right_" />
   </group>
 
   <group if="$(eval arg('gripper') == 'mia_hand')">
-    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/mia_hand.urdf.xacro" />
-    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/mia_hand_left.urdf.xacro prefix:=left_" />
-    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/mia_hand.urdf.xacro prefix:=right_" />
+    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand.urdf.xacro" />
+    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand_left.urdf.xacro prefix:=left_" />
+    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand.urdf.xacro prefix:=right_" />
   </group>
 
   <group if="$(eval arg('gripper') in ['robotiq_2f_85', 'mia_hand'])">

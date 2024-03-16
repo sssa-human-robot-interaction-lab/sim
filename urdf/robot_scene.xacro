@@ -7,7 +7,7 @@
 
       <xacro:if value="${robot_base and scene != 'external'}">
 
-          <xacro:include filename="$(find sim)/urdf/robot_base.urdf.xacro"/>
+          <xacro:include filename="$(find sim)/urdf/scenes/robot_base.urdf.xacro"/>
 
           <joint name="robot_attachment" type="fixed">
             <origin xyz="0 0 0.25" rpy="0 0 0"/>
@@ -15,13 +15,13 @@
             <child link="${base_link}"/>
           </joint>
 
-          <xacro:include filename="$(find sim)/urdf/${scene}.urdf.xacro"/>
+          <xacro:include filename="$(find sim)/urdf/scenes/${scene}.urdf.xacro"/>
 
       </xacro:if>
 
       <xacro:if value="${scene == 'external'}">
         
-        <xacro:include filename="$(find sim)/urdf/external.xacro"/>
+        <xacro:include filename="$(find sim)/urdf/scenes/external.xacro"/>
         <xacro:external base_link="${base_link}"/>
 
       </xacro:if>
