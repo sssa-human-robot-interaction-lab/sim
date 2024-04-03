@@ -47,7 +47,6 @@ namespace sim
   static PxMaterial*				gMaterial		= NULL;
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
-  static PxMaterial* gSoftMaterial	= NULL;
   static PxMaterial* gGraspMaterial	= NULL;
   static PxArticulationLink* gLink = NULL;
   static PxTransform* gTargetPose = NULL;
@@ -90,9 +89,7 @@ namespace sim
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
-  static SimMovingAverageFilter* gSeparationsFilter = NULL;
   static SimTimes* gTimes = NULL;
-  static SimVector3MovingAverageFilter* gCompenetrationFilter = NULL;
 
   struct SimArticulationData
   {
@@ -367,7 +364,10 @@ namespace sim
       it->second.origin = gMeshActors->at(it->first)->getGlobalPose();
     }
 
-    for(auto it : *gObstacles)it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+    for(auto it : *gObstacles)
+    {
+      it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+    }
 
     if(gThrows->size())
     {
@@ -378,12 +378,6 @@ namespace sim
         gThrows->at(i)->setGlobalPose(pose);
       }
     }
-
-    gSeparationInv = 1.f/gSeparation;
-    gSeparationsFilter->filter(gSeparationInv);
-    gSoftMaterial->setRestitution(-gThrowsCoefficients->restitution*gSeparationsFilter->get());
-    gSoftMaterial->setDamping(gThrowsCoefficients->damping*gSeparationsFilter->get());
-    gSeparation = 1e3f;
 
     if(gThrowsAdd->size())
     {

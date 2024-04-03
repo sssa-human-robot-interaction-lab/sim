@@ -108,7 +108,7 @@ namespace sim
     {
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gSoftMaterial);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gMaterial);
       shape->setContactOffset(0.2f);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
@@ -203,9 +203,6 @@ namespace sim
     gThrowsCoefficients->separation = config.separation;
     gThrowsCoefficients->prec = config.prec;
     gThrowsCoefficients->speed = config.speed;
-    gThrowsCoefficients->restitution = config.restitution;
-    gThrowsCoefficients->damping = config.damping;
-    gThrowsCoefficients->offset = config.offset;
   }
 
   void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
@@ -253,8 +250,6 @@ namespace sim
     simulation_data.data = 
     {
       gSeparationRaw,
-      gSeparationInv,
-      gSeparationsFilter->get(),
       -gMaterial->getRestitution(),
       gMaterial->getDamping(),
       gTimes->ik,

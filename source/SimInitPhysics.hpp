@@ -75,8 +75,8 @@ class PxContactReportCallback: public PxSimulationEventCallback
 					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
 					
 					// store minimum separation (lower bounded)
-					if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
+					// if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
+					// else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
 					
 					// store contact points (only if actual compenetration occurs)
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
@@ -116,10 +116,9 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
 {
   PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
   dynamic->setMass(0.f);
-  dynamic->setAngularDamping(0.5f);
   dynamic->setLinearVelocity(velocity);
-  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gSoftMaterial);
-  shape->setContactOffset(gThrowsCoefficients->offset);
+  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
+	shape->setRestOffset(CONTACT_REST_OFFSET);
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
   gThrowsTransforms->push_back(pose);
@@ -212,10 +211,7 @@ void initPhysics(std::vector<int> cpus)
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
-	
-	gSoftMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
-	gSoftMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
-	gSoftMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, true);
+	gMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
 	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.0f);
 	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
@@ -235,8 +231,6 @@ void initPhysics(std::vector<int> cpus)
 	gThrowPose = new PxTransform(PxIdentity);
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
-	gSeparationsFilter = new SimMovingAverageFilter(50);
-	gCompenetrationFilter = new SimVector3MovingAverageFilter(50);
   gCoefficients = new SimCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
