@@ -40,9 +40,9 @@ include_directories(
   ${acados_ocp_INCLUDE_DIRS}
   )
 
-add_executable(ur_combined_hw_interface src/ur_combined_hw_interface.cpp)
+add_executable(${PROJECT_NAME}_combined_hw_interface src/${PROJECT_NAME}_combined_hw_interface.cpp)
   
-target_link_libraries(ur_combined_hw_interface ${catkin_LIBRARIES})
+target_link_libraries(${PROJECT_NAME}_combined_hw_interface ${catkin_LIBRARIES})
 
 set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 

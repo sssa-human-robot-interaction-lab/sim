@@ -21,7 +21,16 @@ int main(int argc, char** argv)
   
   controller_manager::ControllerManager cm(&hw, nh);
 
-  ros::Duration period(0.002);
+  if (!nh.hasParam("hardware_control_loop/loop_hz"))
+  {
+    ROS_ERROR("Could not find 'hardware_control_loop/loop_hz' parameter on the parameter server");
+    return 1;
+  }
+
+  double loop_hz;
+  nh.getParam("hardware_control_loop/loop_hz", loop_hz);
+
+  ros::Duration period(1.0 / loop_hz);
 
   while (ros::ok())
   {

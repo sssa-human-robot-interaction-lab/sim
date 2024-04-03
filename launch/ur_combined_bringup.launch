@@ -7,8 +7,8 @@
   <arg name="host_ip" default="192.168.56.1"/>
   <arg name="ctrl_type" default="velocity"/>
   <arg name="interactive" default="true"/>
-  <arg name="left_robot_ip" default="192.168.56.4"/>
-  <arg name="right_robot_ip" default="192.168.56.3"/>
+  <arg name="left_robot_ip" default="192.168.56.6"/>
+  <arg name="right_robot_ip" default="192.168.56.5"/>
   <arg name="gripper_state_publisher" default="false"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
@@ -54,7 +54,7 @@
 
   <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
 
-  <node pkg="sim" type="ur_combined_hw_interface" name="ur_combined_hw_interface" required="true" output="log"/>
+  <node pkg="sim" type="sim_combined_hw_interface" name="sim_combined_hw_interface" required="true" output="log"/>
 
   <node name="controller_spawner" pkg="controller_manager" type="spawner" args="joint_state_controller sim_hw_$(arg ctrl_type)_controller" respawn="false" output="screen"/>
 
