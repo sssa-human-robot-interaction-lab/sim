@@ -48,6 +48,7 @@ namespace sim
   static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
   static PxMaterial* gGraspMaterial	= NULL;
+  static PxMaterial* gObstacleMaterial	= NULL;
   static PxArticulationLink* gLink = NULL;
   static PxTransform* gTargetPose = NULL;
   static PxTransform* gPose = NULL;

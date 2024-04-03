@@ -25,9 +25,15 @@ namespace sim
   }
   
   template <typename T>
-  int SimParseArg(const std::string& input) 
+  T SimParseArg(const std::string& input) 
   {
     return NULL;
+  }
+
+  template <>
+  std::string SimParseArg<std::string>(const std::string& input) 
+  {
+    return std::string(input);
   }
 
   template <>

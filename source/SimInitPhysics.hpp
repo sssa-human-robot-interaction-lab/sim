@@ -104,7 +104,7 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (filterData0.word2 == filterData1.word2 && filterData0.word3 == filterData1.word3)
+	if (filterData0.word2 == filterData1.word2)
 		return PxFilterFlag::eKILL;
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
@@ -117,7 +117,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
   dynamic->setMass(0.f);
   dynamic->setLinearVelocity(velocity);
-  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gMaterial);
+  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
 	shape->setRestOffset(CONTACT_REST_OFFSET);
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
@@ -212,10 +212,17 @@ void initPhysics(std::vector<int> cpus)
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
+	gMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
+
+	gObstacleMaterial = gPhysics->createMaterial(0.f, 0.f, 1.f);
+	gObstacleMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gObstacleMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
+	gObstacleMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
 
 	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.0f);
 	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
+	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
   gWrench = new PxSpatialForce();
 

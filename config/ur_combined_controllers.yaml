@@ -69,7 +69,8 @@ scaled_pos_joint_traj_controller:
 
 sim_hw_position_controller:
    type: position_controllers/SimHwController
-   fixed_frame: world
+   root_frame: world
+   fixed_frame: left_base_link right_base_link
    end_effector: left_tool0 right_tool0
    loop_hz: 60
    horizon: &m_horizon 0.2
@@ -77,7 +78,8 @@ sim_hw_position_controller:
 
 sim_hw_velocity_controller:
    type: velocity_controllers/SimHwController
-   fixed_frame: world
+   root_frame: world
+   fixed_frame: left_base_link right_base_link
    end_effector: left_tool0 right_tool0
    loop_hz: 60
    horizon: *m_horizon

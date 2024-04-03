@@ -60,8 +60,7 @@ namespace sim
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
-    *gArticulationPtrBuffer[id]->target_pose = SimROSMsgToPx(msg->transform);
-    *gArticulationPtrBuffer[id]->target_pose = (*gFixedFrameTransform)*(*gArticulationPtrBuffer[id]->target_pose);
+    *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*SimROSMsgToPx(msg->transform);
   }
 
   void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
@@ -108,7 +107,7 @@ namespace sim
     {
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gMaterial);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
       shape->setContactOffset(0.2f);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
@@ -225,19 +224,8 @@ namespace sim
     for(auto it : gArticulationPtrBuffer)
     {
       cartesian_control_msgs::CartesianTrajectoryPoint point;
-      point.pose.position.x = it->pose->p.x;
-      point.pose.position.y = it->pose->p.y;
-      point.pose.position.z = it->pose->p.z;
-      point.pose.orientation.x = it->pose->q.x;
-      point.pose.orientation.y = it->pose->q.y;
-      point.pose.orientation.z = it->pose->q.z;
-      point.pose.orientation.w = it->pose->q.w;
-      point.twist.linear.x = it->twist->linear.x;
-      point.twist.linear.y = it->twist->linear.y;
-      point.twist.linear.z = it->twist->linear.z;
-      point.twist.angular.x = it->twist->angular.x;
-      point.twist.angular.y = it->twist->angular.y;
-      point.twist.angular.z = it->twist->angular.z;
+      point.pose = SimPxToROSMsg<geometry_msgs::Pose>(*it->pose);
+      point.twist = SimPxToROSMsg<geometry_msgs::Twist>(*it->twist);
       cartesian_control_msgs::CartesianTrajectory trajectory;
       trajectory.header.stamp = ros::Time::now();
       trajectory.header.frame_id = gRoot;
@@ -250,8 +238,6 @@ namespace sim
     simulation_data.data = 
     {
       gSeparationRaw,
-      -gMaterial->getRestitution(),
-      gMaterial->getDamping(),
       gTimes->ik,
       gTimes->step_prep,
       gTimes->step,
@@ -286,9 +272,7 @@ namespace sim
       marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = pose.p.x;
-      marker.pose.position.y = pose.p.y;
-      marker.pose.position.z = pose.p.z;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(pose.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.1f;
       marker.scale.y = 0.1f;
@@ -312,9 +296,7 @@ namespace sim
       marker.ns = "contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = contacts.front().x;
-      marker.pose.position.y = contacts.front().y;
-      marker.pose.position.z = contacts.front().z;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(contacts.front());
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -336,9 +318,7 @@ namespace sim
       marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = it.second.p.x;
-      marker.pose.position.y = it.second.p.y;
-      marker.pose.position.z = it.second.p.z;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.second.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.09f;
       marker.scale.y = 0.09f;
@@ -361,13 +341,7 @@ namespace sim
       marker.ns = "mesh_actors";
       marker.type = visualization_msgs::Marker::MESH_RESOURCE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position.x = it.second.origin.p.x;
-      marker.pose.position.y = it.second.origin.p.y;
-      marker.pose.position.z = it.second.origin.p.z;
-      marker.pose.orientation.x = it.second.origin.q.x;
-      marker.pose.orientation.y = it.second.origin.q.y;
-      marker.pose.orientation.z = it.second.origin.q.z;
-      marker.pose.orientation.w = it.second.origin.q.w;
+      marker.pose = SimPxToROSMsg<geometry_msgs::Pose>(it.second.origin);
       marker.scale.x = 0.001f;
       marker.scale.y = 0.001f;
       marker.scale.z = 0.001f;
