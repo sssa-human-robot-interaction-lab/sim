@@ -24,33 +24,20 @@ Three steps to combine classical IK, impulsive contact dynamics and optimal cont
 
 **Requirements**
 
-Tested on Ubuntu 20.04 LTS NVIDIA Driver 470 CUDA Version 11.4 (check `nvidia-smi` in the commandline)
+Tested on Ubuntu 20.04 LTS.
 
 - [PhysX release 104.1](https://github.com/NVIDIA-Omniverse/PhysX.git)
 - [acados](https://docs.acados.org/installation/index.html)/[acados_template](https://docs.acados.org/python_interface/index.html)
 
 **Build**
 
-Clone and build the OCP solver [cllin_ocp]() library.
+Create or choose a `catkin` workspace where clone the repository.
 
-Create or choose a `catkin` workspace where clone the repository, check `rosdep` dependencies and build the workspace.
+Generate `acados` C code
 
-**Hardware configuration**
+    python /path/to/sim/source/acados/src/linear_mass_test_problem.py
 
-This steps will greatly improve solver performances, in terms of both **_smooth motion synthesis_** and **_handling potential collisions_** (however, they're not mandatory):
-
-1. Reserve GPU utilization
-
-    - Open `NVIDIA X Server Settings` app
-    - In `PRIME Profiles` panel, check `NVIDIA On-Demand`
-
-2. Reserve CPU cores
-
-    - In `/etc/default/grub` add the option     
-        
-            GRUB_CMDLINE_LINUX="isolcpus=0,1"
-
-3. Reboot
+Check `rosdep` dependencies and build the workspace.
 
 **Other dependencies**
 

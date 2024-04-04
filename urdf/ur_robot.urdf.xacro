@@ -48,8 +48,8 @@
   <xacro:if value="${'$(arg scene)' != 'none'}">
 
     <xacro:include filename="$(find sim)/urdf/robot_scene.xacro"/>
-    <xacro:robot_scene scene="$(arg scene)" base_link="${prefix_}base_link"/>
-  
+    <xacro:robot_scene scene="$(arg scene)" base_link="${prefix_}base_link" bimanual="$(arg bimanual)"/>
+
   </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
@@ -72,11 +72,21 @@
     <xacro:if value="${'$(arg scene)' == 'none'}">
     
       <joint name="$(arg prefix)right_robot_attachment" type="fixed">
-        <origin xyz="-1.0 0 0" rpy="0 0 ${pi}"/>
+        <origin xyz="1.0 0 0" rpy="0 0 0"/>
         <parent link="world"/>
         <child link="$(arg prefix)right_base_link"/>
       </joint>
       
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes', 'demo', 'dobby', 'external']}">
+
+      <joint name="robot_attachment2" type="fixed">
+        <origin xyz="0 0 0.25" rpy="0 0 0"/>
+        <parent link="robot_base2"/>
+        <child link="$(arg prefix)right_base_link"/>
+      </joint>
+
     </xacro:if>
 
     <xacro:gripper gripper="$(arg gripper)" parent="$(arg prefix)right_tool0" prefix="$(arg prefix)right_"/>
