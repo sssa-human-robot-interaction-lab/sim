@@ -422,7 +422,7 @@ namespace sim
     {
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      // throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;

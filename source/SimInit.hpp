@@ -123,7 +123,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
 
   std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links);
 
-  SimParseSRDF(urdf_model, srdf_model, fixed_frames, end_effectors);
+  SimParseSRDF(urdf_model, srdf_model, fixed_frames, end_effectors, all_chain_links);
 
   ROS_WARN_STREAM("Building simulation scene, this may take a while...");
 

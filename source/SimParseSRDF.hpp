@@ -35,7 +35,16 @@ namespace sim
     }
   }
 
-  void SimParseSRDF(const urdf::ModelInterface& urdf_model, srdf::Model srdf_model, std::vector<std::string> fixed_frames, std::vector<std::string> end_effectors)
+  int SimGetParentCollisionMask(const urdf::ModelInterface& urdf_model, urdf::LinkConstSharedPtr link)
+  {
+    if(sMask.find(link->getParent()->name) == sMask.end())
+    {
+      SimGetParentCollisionMask(urdf_model, link->getParent());
+    }
+    return sMask[link->getParent()->name];
+  }
+
+  void SimParseSRDF(const urdf::ModelInterface& urdf_model, srdf::Model srdf_model, std::vector<std::string> fixed_frames, std::vector<std::string> end_effectors, std::vector<urdf::LinkConstSharedPtr> all_chain_links)
   {
 
     std::vector<srdf::Model::CollisionPair> pairs = srdf_model.getDisabledCollisionPairs();
@@ -94,8 +103,16 @@ namespace sim
       }
     }
 
-  }
+    for (auto it = all_chain_links.begin(); it != all_chain_links.end(); ++it)
+    {
+      if(sMask.find((*it)->name) == sMask.end())
+      {
+        c++;
+        sMask[(*it)->name] = c;
+      }
+    }
 
+  }
 
 } // namespace sim
 

@@ -125,9 +125,12 @@ void initPhysics()
 	gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
 
 	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
+	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
+	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
+
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+
 	sceneDesc.limits.maxNbActors = 32;
 	sceneDesc.solverType = PxSolverType::ePGS;
 
