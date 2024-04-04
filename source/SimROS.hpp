@@ -23,13 +23,17 @@
 namespace sim
 {
 
+  static sensor_msgs::JointState rJointState;
+  static cartesian_control_msgs::CartesianTrajectory rPose;
+  static std_msgs::Float64MultiArray rSimulationData;
+
   struct SimROSPublishers
   {
     SimROSPublishers(ros::NodeHandle& nh)
     {
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
-      scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 10, true);
+      scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
@@ -206,51 +210,54 @@ namespace sim
 
   void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
   {
-    sensor_msgs::JointState joint_state;
-    joint_state.header.stamp = ros::Time::now();
-    joint_state.name.resize(gJointsData->size());
-    joint_state.position.resize(gJointsData->size());
-    joint_state.velocity.resize(gJointsData->size());
-    joint_state.effort.resize(gJointsData->size());
+    rJointState.header.stamp = ros::Time::now();
+    
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      joint_state.name[it->second.id] = it->first;
-      joint_state.position[it->second.id] = it->second.position;
-      joint_state.velocity[it->second.id] = it->second.velocity;
-      joint_state.effort[it->second.id] = it->second.acceleration;
+      rJointState.position[it->second.id] = it->second.position;
+      rJointState.velocity[it->second.id] = it->second.velocity;
+      rJointState.effort[it->second.id] = it->second.acceleration;
     }
-    pub->joint_states.publish(joint_state);
+    pub->joint_states.publish(rJointState);
 
     for(auto it : gArticulationPtrBuffer)
     {
-      cartesian_control_msgs::CartesianTrajectoryPoint point;
-      point.pose = SimPxToROSMsg<geometry_msgs::Pose>(*it->pose);
-      point.twist = SimPxToROSMsg<geometry_msgs::Twist>(*it->twist);
+      rPose.points[0].pose = SimPxToROSMsg<geometry_msgs::Pose>(*it->pose);
+      rPose.points[0].twist = SimPxToROSMsg<geometry_msgs::Twist>(*it->twist);
       cartesian_control_msgs::CartesianTrajectory trajectory;
-      trajectory.header.stamp = ros::Time::now();
-      trajectory.header.frame_id = gRoot;
-      trajectory.controlled_frame = it->name;
-      trajectory.points.push_back(point);
-      pub->pose[it->id].publish(trajectory);
+      rPose.header.stamp = ros::Time::now();
+      rPose.header.frame_id = gRoot;
+      rPose.controlled_frame = it->name;
+      pub->pose[it->id].publish(rPose);
     }
 
-    std_msgs::Float64MultiArray simulation_data;
-    simulation_data.data = 
-    {
-      gSeparationRaw,
-      gTimes->ik,
-      gTimes->step_prep,
-      gTimes->step,
-      gTimes->px,
-      gTimes->ocp,
-      gTimes->actors,
-      gTimes->fk,
-      gTimes->total
-    };
+#warning punlish gSeparationRaw
+
 #warning remove gSeparationRaw
     gSeparationRaw = 1.f;
 
-    pub->simulation_data.publish(simulation_data);
+    rSimulationData.data[0] = gTimes->ik;
+    rSimulationData.data[1] = gTimes->step_prep;
+    rSimulationData.data[2] = gTimes->step;
+    rSimulationData.data[3] = gTimes->px;
+    rSimulationData.data[4] = gTimes->ocp;
+    rSimulationData.data[5] = gTimes->actors;
+    rSimulationData.data[6] = gTimes->fk;
+    rSimulationData.data[7] = gTimes->total;
+
+    pub->simulation_data.publish(rSimulationData);
+    
+  }
+
+  void SimROSUpdate(const int loop_hz, const SimROSPublishers* pub)
+  {
+    ros::TimerEvent e;
+    ros::Rate rate(loop_hz);
+    while(ros::ok())
+    {
+      SimROSTimerCallback(e, pub);
+      rate.sleep();
+    }
     
   }
 
@@ -415,7 +422,7 @@ namespace sim
     {
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+      // throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;

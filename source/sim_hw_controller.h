@@ -6,16 +6,6 @@
 
 #include "SimAPI.h"
 
-#define ASYNC
-
-// #define THREAD
-
-#ifdef THREAD
-  #include <thread>
-#endif
-
-#define SWITCH_TASK
-
 namespace sim_hw_controller
 {
 
@@ -50,19 +40,7 @@ namespace sim_hw_controller
       sim::SimROSPublishers* m_pub;
       sim::SimROSTimers* m_timers;
 
-      ros::Rate* m_rate;
-
-#ifdef ASYNC
-
-  #ifdef THREAD
-      virtual void exec();
-      std::thread m_thread;
-  #else
-      virtual void step(const ros::TimerEvent& event);
-      ros::Timer m_loop_timer;
-  #endif
-
-#endif
+      bool m_initialized = false;
       
   };
 

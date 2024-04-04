@@ -5,7 +5,7 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int> cpus)
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
 {
 
   gDt = 1.f/rate_hz;
@@ -14,7 +14,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
 	gOcp = new LinearMassController(horizon, N);
   
-  initPhysics(cpus);
+  initPhysics();
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
@@ -202,6 +202,19 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gOcp->set_state_bounds(x_lo, x_up);
   gOcp->set_control_bounds(u_lo, u_up);
+
+  rJointState.name.resize(gJointsData->size());
+  rJointState.position.resize(gJointsData->size());
+  rJointState.velocity.resize(gJointsData->size());
+  rJointState.effort.resize(gJointsData->size());
+
+  for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  {
+    rJointState.name[it->second.id] = it->first;
+  }
+
+  rPose.points.resize(1);
+  rSimulationData.data.resize(8);
 
   ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp->horizon() << " s)");
 

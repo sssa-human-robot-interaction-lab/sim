@@ -20,24 +20,7 @@ int main(int argc, char ** argv)
     nh_private.getParam("horizon", horizon);
   }
 
-  std::vector<int> cpus;
-  if(nh_private.hasParam("affinity_mask"))
-  {
-    std::string cpus_string;
-    nh_private.getParam("affinity_mask", cpus_string);
-    cpus = SimParseArgList<int>(cpus_string);
-    if(!SimScheduleCPUs(cpus))
-    {
-      ROS_ERROR_STREAM("Failed to set CPU affinity");
-      return -1;
-    }
-  }
-  else
-  {
-    ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
-  }
-
-  if(!SimInit(nh, loop_hz, horizon, cpus))
+  if(!SimInit(nh, loop_hz, horizon))
   {
     ROS_ERROR_STREAM("Failed to initialize simulation");
     return -1;
@@ -48,7 +31,7 @@ int main(int argc, char ** argv)
   sim::SimROSPublishers pub(nh);
   sim::SimROSTimers timers(nh, &pub, loop_hz);
 
-  ros::AsyncSpinner spinner(4);
+  ros::AsyncSpinner spinner(2);
   spinner.start();
 
   ros::Rate rate(loop_hz);
@@ -58,6 +41,7 @@ int main(int argc, char ** argv)
     rate.sleep();
   }
 
+  spinner.stop();
   cleanupPhysics();
 
   return 0;

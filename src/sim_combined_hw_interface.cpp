@@ -37,7 +37,7 @@ int main(int argc, char** argv)
     hw.read(ros::Time::now(), period);
     cm.update(ros::Time::now(), period);
     hw.write(ros::Time::now(), period);
-    period.sleep();
+    // period.sleep();
   }
 }
 

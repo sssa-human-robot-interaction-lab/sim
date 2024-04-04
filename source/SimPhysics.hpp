@@ -41,11 +41,9 @@ namespace sim
   static PxFoundation*			gFoundation		= NULL;
   static PxPhysics*				gPhysics		= NULL;
   static PxCooking*				gCooking		= NULL;
-  static PxCudaContextManager*	gCudaContextManager = NULL;
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
-  static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
   static PxMaterial* gGraspMaterial	= NULL;
   static PxMaterial* gObstacleMaterial	= NULL;

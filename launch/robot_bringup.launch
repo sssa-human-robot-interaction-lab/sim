@@ -59,6 +59,7 @@
   </node>
 
   <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
+    <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>
 

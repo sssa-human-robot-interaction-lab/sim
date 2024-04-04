@@ -38,14 +38,6 @@
 using namespace physx;
 using namespace sim;
 
-class PxContactModification : public PxContactModifyCallback
-{
-	public:
-
-    	void onContactModify(PxContactModifyPair* const pairs, PxU32 count){}
-
-};
-
 class PxContactReportCallback: public PxSimulationEventCallback
 {
 	void onConstraintBreak(PxConstraintInfo* constraints, PxU32 count)	{ PX_UNUSED(constraints); PX_UNUSED(count); }
@@ -57,9 +49,6 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	{
 		PX_UNUSED((pairHeader));
 		std::vector<PxContactPairPoint> contactPoints;
-
-		PxVec3 contactCompenetration;
-
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
@@ -69,30 +58,12 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				pairs[i].extractContacts(&contactPoints[0], contactCount);
 
 				for(PxU32 j=0;j<contactCount;j++)
-				{	
-					
-					// store minimum separation (also negative, i.e. compenetration)
+				{						
 					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
-					
-					// store minimum separation (lower bounded)
-					// if(contactPoints[j].separation < gSeparation && contactPoints[j].separation > 0) gSeparation = contactPoints[j].separation;
-					// else if (contactPoints[j].separation <= 1e-5f) gSeparation = 1e-5f;
-					
-					// store contact points (only if actual compenetration occurs)
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
-
-					// store contact normals (weighted by compenetration)
-					// if(contactPoints[j].separation < CONTACT_REST_OFFSET)
-					// {
-					// 	contactCompenetration += contactPoints[j].separation / contactCount * contactPoints[j].normal;
-					// }
-
 				}
 			}
 		}
-
-		// filter weighted compenetrations
-		// gCompenetrationFilter->filter(contactCompenetration);
 	}
 };
 
@@ -138,75 +109,29 @@ void unlockActor(PxRigidDynamic* actor)
 	actor->setMass(1e-3f);
 }
 
-void initPhysics(std::vector<int> cpus)
+void initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
-	gPvd = PxCreatePvd(*gFoundation);
-	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);
-	gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL);
-
-	// initialize cuda
-	PxCudaContextManagerDesc cudaContextManagerDesc;
-	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
-	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
-	{
-		gCudaContextManager->release();
-		gCudaContextManager = NULL;
-		printf("Failed to initialize cuda context.\n");
-	}
 
 	PxTolerancesScale scale;
-	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
-	PxInitExtensions(*gPhysics, gPvd);
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 
 	PxCookingParams params(scale);
-	params.buildGPUData = true;
 
-    gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
+	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
-	// sceneDesc.gravity = PxVec3(0.0f, -9.81f, 0.0f);
 
-	if (!sceneDesc.cudaContextManager)
-		sceneDesc.cudaContextManager = gCudaContextManager;
+	gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
 
-	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
+	sceneDesc.cpuDispatcher = gDispatcher;
 	sceneDesc.flags |= PxSceneFlag::eENABLE_PCM;
-	
-	if(cpus.size() > 1)
-	{
-		physx::PxU32 affinityMasks[cpus.size() - 1];
-		for (int i = 0; i < cpus.size() - 1; i++)
-		{
-			affinityMasks[i] = 1 << cpus[i + 1];
-		}
-		gDispatcher = PxDefaultCpuDispatcherCreate(cpus.size() - 1, affinityMasks);
-	}
-	else
-	{
-		gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
-	}
-
-	sceneDesc.cpuDispatcher	= gDispatcher;
 	sceneDesc.filterShader	= word2KillFilter;
-	sceneDesc.contactModifyCallback = new PxContactModification;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
-
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
-	sceneDesc.gpuMaxNumPartitions = 8;
-
 	sceneDesc.limits.maxNbActors = 32;
-
 	sceneDesc.solverType = PxSolverType::ePGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
-	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
-	if(pvdClient)
-	{
-		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONSTRAINTS, true);
-		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONTACTS, true);
-		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
-	}
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
@@ -275,10 +200,5 @@ void cleanupPhysics()
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
-	PxPvdTransport* transport = gPvd->getTransport();
-	gPvd->release();
-	transport->release();
-	PxCloseExtensions();
-	gCudaContextManager->release();
 	PX_RELEASE(gFoundation);
 }

@@ -157,10 +157,10 @@ namespace sim
      {
           PxReal gain = 5.f;
           PxReal rotation = 1.f;
-          PxReal damping = 0.1f;
+          PxReal damping = 0.f;
           PxReal lambda = 25.f;
           PxReal wrench = 0.f;  
-          SimTask task = SimTask::eVELOCITY;
+          SimTask task = SimTask::eACCELERATION;
           SimLock lock = SimLock::eNONE;
 
 #warning "SimCoefficients: pinv is not used"
