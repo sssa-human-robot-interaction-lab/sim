@@ -79,7 +79,7 @@
       
     </xacro:if>
 
-    <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes', 'demo', 'dobby', 'external']}">
+    <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes', 'demo', 'dobby']}">
 
       <joint name="robot_attachment2" type="fixed">
         <origin xyz="0 0 0.25" rpy="0 0 0"/>

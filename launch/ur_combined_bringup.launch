@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <launch>
 
-  <arg name="net" default="192.168.57"/>
+  <arg name="net" default="192.168.56"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>

@@ -20,11 +20,11 @@
       
       <xacro:include filename="$(find sim)/urdf/scenes/${scene}.urdf.xacro"/>
 
-      <xacro:if value="${scene == 'external'}">
-        
-        <xacro:include filename="$(find sim)/urdf/scenes/external.urdf.xacro"/>
+    </xacro:if>
 
-      </xacro:if>
+    <xacro:if value="${scene == 'external'}">
+        
+      <xacro:include filename="$(find sim)/urdf/scenes/external.urdf.xacro"/>
 
     </xacro:if>
 
