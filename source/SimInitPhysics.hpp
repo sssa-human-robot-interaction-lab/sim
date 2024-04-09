@@ -109,7 +109,7 @@ void unlockActor(PxRigidDynamic* actor)
 	actor->setMass(1e-3f);
 }
 
-void initPhysics()
+void initPhysics(std::vector<int> cpus)
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
@@ -122,7 +122,19 @@ void initPhysics()
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
 
-	gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
+	if(cpus.size() > 1)
+	{
+		physx::PxU32 affinityMasks[cpus.size() - 1];
+		for (int i = 0; i < cpus.size() - 1; i++)
+		{
+			affinityMasks[i] = 1 << cpus[i + 1];
+		}
+		gDispatcher = PxDefaultCpuDispatcherCreate(cpus.size() - 1, affinityMasks);
+	}
+	else
+	{
+		gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
+	}
 
 	sceneDesc.cpuDispatcher = gDispatcher;
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;

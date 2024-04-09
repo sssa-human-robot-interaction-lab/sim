@@ -431,6 +431,21 @@ namespace sim
     tf::TransformListener* listener;
   };
 
+  struct SimROS
+  {
+    SimROS(ros::NodeHandle& nh, int loop_hz)
+    {
+      pub = new SimROSPublishers(nh);
+      sub = new SimROSSubscribers(nh);
+      timers = new SimROSTimers(nh, pub, loop_hz);
+      reconfigure = new SimROSDynamicReconfigure(nh);
+    }
+    SimROSPublishers* pub;
+    SimROSSubscribers* sub;
+    SimROSTimers* timers;
+    SimROSDynamicReconfigure* reconfigure;
+  };
+
 } // namespace sim
 
 #endif // SIM_ROS_HPP

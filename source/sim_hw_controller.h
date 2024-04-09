@@ -35,10 +35,7 @@ namespace sim_hw_controller
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
       
-      sim::SimROSDynamicReconfigure* m_reconfigure;
-      sim::SimROSSubscribers* m_sub;
-      sim::SimROSPublishers* m_pub;
-      sim::SimROSTimers* m_timers;
+      sim::SimROS* m_sim;
 
       bool m_initialized = false;
       

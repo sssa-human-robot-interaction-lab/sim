@@ -5,7 +5,7 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int> cpus = {})
 {
 
   gDt = 1.f/rate_hz;
@@ -14,7 +14,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
 
 	gOcp = new LinearMassController(horizon, N);
   
-  initPhysics();
+  initPhysics(cpus);
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))

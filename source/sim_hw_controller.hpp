@@ -62,21 +62,12 @@ namespace sim_hw_controller
   {
     if (m_initialized) return true;
 
-    float m_loop_hz;
-    if(!nh.getParam("loop_hz", m_loop_hz))
+    int loop_hz = 60;
+    if(!sim::SimROSInit(nh, &loop_hz, nh))
     {
-      ROS_ERROR_STREAM("Failed to retrieve loop_hz");
+      ROS_ERROR_STREAM("Failed to initialize simulation");
       return false;
     }
-
-    float m_horizon;
-    if(!nh.getParam("horizon", m_horizon))
-    {
-      ROS_ERROR_STREAM("Failed to retrieve horizon");
-      return false;
-    }
-
-    if(!SimInit(nh, m_loop_hz, m_horizon)) return false;
 
     m_joint_handles.resize(gJointsData->size());
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -84,10 +75,7 @@ namespace sim_hw_controller
       m_joint_handles[it->second.id] = hw->getHandle(it->first);
     }
 
-    m_reconfigure = new sim::SimROSDynamicReconfigure(nh);
-    m_sub = new sim::SimROSSubscribers(nh);
-    m_pub = new sim::SimROSPublishers(nh);
-    m_timers = new sim::SimROSTimers(nh, m_pub, m_loop_hz);
+    m_sim = new sim::SimROS(nh, loop_hz);
 
     m_initialized = true;
 
