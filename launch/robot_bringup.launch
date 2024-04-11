@@ -17,12 +17,10 @@
   <group if="$(eval arg('robot') in ['ur3', 'ur5', 'ur10', 'ur3e', 'ur5e', 'ur10e', 'ur16e'])">
     <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/ur_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix) bimanual:=$(arg bimanual)"/>
     <group unless="$(arg bimanual)">
-      <param name="robot_description_semantic" textfile="$(eval find ('{}_moveit_config'.format(robot)) + '/config/{}.srdf'.format(robot))" />
       <param name="fixed_frame" value="$(arg prefix)base_link"/>
       <param name="end_effector" value="$(arg prefix)tool0"/>
     </group>
     <group if="$(arg bimanual)">
-      <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
       <param name="root_frame" value="$(arg prefix)world"/>
       <param name="fixed_frame" value="$(arg prefix)left_base_link $(arg prefix)right_base_link"/>
       <param name="end_effector" value="$(arg prefix)left_tool0 $(arg prefix)right_tool0"/>
@@ -36,14 +34,12 @@
 
   <group if="$(eval arg('robot') == 'panda')">
     <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' scene:=$(arg scene) gripper:=$(arg gripper)"/>
-    <param name="robot_description_semantic" textfile="$(find panda_moveit_config)/config/panda.srdf" />
     <param name="fixed_frame" value="panda_link0"/>
     <param name="end_effector" value="panda_link8"/>
   </group>
 
   <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">
     <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/iiwa_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper)"/>
-    <param name="robot_description_semantic" textfile="$(eval find ('iiwa_moveit') + '/config/{}.srdf'.format(robot))" />
     <param name="fixed_frame" value="iiwa_link_0"/>
     <param name="end_effector" value="iiwa_link_ee"/>
   </group>

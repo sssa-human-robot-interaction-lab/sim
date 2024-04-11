@@ -20,8 +20,6 @@
       left_kinematics_config:=$(optenv HOME)/.ros/left_$(arg robot)_robot_calibration.yaml
       right_kinematics_config:=$(optenv HOME)/.ros/right_$(arg robot)_robot_calibration.yaml"/>
     
-    <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
-
   </group>
 
   <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />
@@ -46,8 +44,6 @@
     <arg name="script_command_port" value="50024"/>
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/right_$(arg robot)_robot_calibration.yaml" />
   </include>
-
-  <param name="robot_description_semantic" textfile="$(eval find ('{}_combined_moveit_config'.format(robot)) + '/config/{}_robot.srdf'.format(robot))" />
 
   <node pkg="sim" type="sim_combined_hw_interface" name="sim_combined_hw_interface" required="true" output="log"/>
 
