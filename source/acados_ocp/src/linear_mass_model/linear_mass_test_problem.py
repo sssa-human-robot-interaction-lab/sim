@@ -122,7 +122,7 @@ def solve_marathos_ocp(setting):
     ocp.constraints.ubx_e = x_goal
 
     # set options
-    ocp.solver_options.qp_solver = 'PARTIAL_CONDENSING_HPIPM' # FULL_CONDENSING_QPOASES
+    ocp.solver_options.qp_solver = qp_solver # FULL_CONDENSING_QPOASES
     # PARTIAL_CONDENSING_HPIPM, FULL_CONDENSING_QPOASES, FULL_CONDENSING_HPIPM,
     # PARTIAL_CONDENSING_QPDUNES, PARTIAL_CONDENSING_OSQP
     ocp.solver_options.hessian_approx = 'GAUSS_NEWTON'
@@ -136,10 +136,10 @@ def solve_marathos_ocp(setting):
     # ocp.solver_options.levenberg_marquardt = 1e-2
     ocp.solver_options.qp_solver_cond_N = 0
     ocp.solver_options.print_level = 0
-    ocp.solver_options.nlp_solver_max_iter = 5
-    ocp.solver_options.qp_solver_iter_max = 5
+    # ocp.solver_options.nlp_solver_max_iter = 200
+    # ocp.solver_options.qp_solver_iter_max = 400
     # NOTE: this is needed for PARTIAL_CONDENSING_HPIPM to get expected behavior
-    qp_tol = 1e-3
+    qp_tol = 5e-4
     ocp.solver_options.qp_solver_tol_stat = qp_tol
     ocp.solver_options.qp_solver_tol_eq = qp_tol
     ocp.solver_options.qp_solver_tol_ineq = qp_tol
