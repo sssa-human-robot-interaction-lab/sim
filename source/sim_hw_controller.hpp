@@ -35,9 +35,12 @@ namespace sim_hw_controller
       gArticulationPtr->assign();
       sync();
     }
-    gTimes->time(SimStepIk, &gTimes->ik);
-    gTimes->time(SimStepPhysics, &gTimes->px);
-    gTimes->time(SimStepOcp, &gTimes->ocp);
+    gTimes->time<void>(SimStepIk, &gTimes->ik);
+    gTimes->time<void>(SimStepPhysics, &gTimes->px);
+    if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp))
+    {
+      ROS_ERROR_STREAM("Failed to solve OCP!");
+    };
     gTimes->toc();
   }
 

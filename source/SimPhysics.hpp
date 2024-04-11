@@ -245,7 +245,7 @@ namespace sim
     }
   }
 
-  void SimStepOcp()
+  bool SimStepOcp()
   {
 
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -260,7 +260,7 @@ namespace sim
     gOcp->set_initial_state();
     gOcp->set_goal_state();
 
-    gOcp->solve();
+    if(!gOcp->solve()) return false;
 
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
@@ -270,6 +270,8 @@ namespace sim
 
       it->second.velocity_cache = it->second.velocity;
     }
+
+    return true;
 
   }
 
@@ -423,9 +425,9 @@ namespace sim
 
   void SimStepPhysics()
   {
-    gTimes->time(SimStepPrepare, &gTimes->step_prep);
-    gTimes->time(SimStep, &gTimes->step);
-    gTimes->time(SimStepActors, &gTimes->actors);
+    gTimes->time<void>(SimStepPrepare, &gTimes->step_prep);
+    gTimes->time<void>(SimStep, &gTimes->step);
+    gTimes->time<void>(SimStepActors, &gTimes->actors);
   }
 
   void SimStepFk()

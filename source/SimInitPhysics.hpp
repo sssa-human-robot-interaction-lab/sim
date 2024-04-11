@@ -199,14 +199,15 @@ void initPhysics(std::vector<int> cpus)
 	
 }
 
-void stepPhysics()
+bool stepPhysics()
 {
-  gTimes->time(SimStepIk, &gTimes->ik);
-  gTimes->time(SimStepPhysics, &gTimes->px);
+  gTimes->time<void>(SimStepIk, &gTimes->ik);
+  gTimes->time<void>(SimStepPhysics, &gTimes->px);
 #ifdef OCP
-  gTimes->time(SimStepOcp, &gTimes->ocp);
+  if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
 #endif
-  gTimes->time(SimStepFk, &gTimes->fk);	
+  gTimes->time<void>(SimStepFk, &gTimes->fk);	
+	return true;
 }
 
 void cleanupPhysics()

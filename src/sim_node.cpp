@@ -8,7 +8,7 @@ int main(int argc, char ** argv)
   ros::NodeHandle nh;
   ros::NodeHandle nh_private("~");
 
-  int loop_hz = 60;
+  int loop_hz = 125;
   if(!sim::SimROSInit(nh, &loop_hz, nh_private))
   {
     ROS_ERROR_STREAM("Failed to initialize simulation");
@@ -23,7 +23,10 @@ int main(int argc, char ** argv)
   ros::Rate rate(loop_hz);
   while (ros::ok())
   {
-    gTimes->time(stepPhysics, &gTimes->total);
+    if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
+    {
+      ROS_ERROR_STREAM("Failed to solve OCP!");
+    }
     rate.sleep();
   }
 
