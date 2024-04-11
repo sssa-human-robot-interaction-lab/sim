@@ -24,7 +24,7 @@
 
 // #define DYNAMIC_ACTORS
 
-#define CONVEX
+#define GRIPPER_CONVEX
 
 #include "SimMath.hpp"
 
