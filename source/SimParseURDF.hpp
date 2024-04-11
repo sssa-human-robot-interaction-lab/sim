@@ -2,7 +2,8 @@
 #define SIM_PARSE_URDF_HPP
 
 #include "SimMesh.hpp"
-#include "SimParseSRDF.hpp"
+#include "SimROSMoveitCollisionMatrix.hpp"
+#include "SimROSConversions.hpp"
 
 namespace sim 
 
@@ -93,11 +94,8 @@ namespace sim
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      if (sMask.find(link->name) != sMask.end())
-      {
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-      }
-      
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+
       if (geom->type == urdf::Geometry::CYLINDER)
       {
         origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
@@ -169,10 +167,7 @@ namespace sim
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
         shape->setRestOffset(CONTACT_REST_OFFSET);
-        if (sMask.find(link->name) != sMask.end())
-        {
-          shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-        }
+        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
       }
     }
   }
@@ -187,21 +182,13 @@ namespace sim
       SimInsertChainLink(link->getParent(), link_map);
       
     link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
-
     link_map[link->name]->setName(link->name.c_str());
 
     SimInsertChainLinkShape(link, link_map);
 
     if(link->inertial != nullptr)
     {
-      link_map[link->name]->setCMassLocalPose(PxTransform(
-        PxVec3(link->inertial->origin.position.x,
-        link->inertial->origin.position.y,
-        link->inertial->origin.position.z),
-        PxQuat(link->inertial->origin.rotation.x,
-        link->inertial->origin.rotation.y,
-        link->inertial->origin.rotation.z,
-        link->inertial->origin.rotation.w)));
+      link_map[link->name]->setCMassLocalPose(SimROSMsgToPx(link->inertial->origin));
     }
     else
     {
@@ -212,15 +199,7 @@ namespace sim
     
     PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
-    joint->setParentPose(PxTransform(
-      PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
-      link->parent_joint->parent_to_joint_origin_transform.position.y,
-      link->parent_joint->parent_to_joint_origin_transform.position.z),
-      PxQuat(link->parent_joint->parent_to_joint_origin_transform.rotation.x,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.y,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.z,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.w)
-    ));
+    joint->setParentPose(SimROSMsgToPx(link->parent_joint->parent_to_joint_origin_transform));
 
     joint->setChildPose(PxTransform(PxIdentity));
 
@@ -262,7 +241,6 @@ namespace sim
 
   void SimInsertOtherLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map)
   {
-
     if(link->collision != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
@@ -276,21 +254,8 @@ namespace sim
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      if (sMask.find(link->name) != sMask.end())
-      {
-        shape->setSimulationFilterData(PxFilterData(0,0,sMask[link->name],0));
-      }
-
-      shape->setLocalPose(PxTransform(
-        PxVec3(link->collision->origin.position.x,
-        link->collision->origin.position.y,
-        link->collision->origin.position.z),
-        PxQuat(link->collision->origin.rotation.x,
-        link->collision->origin.rotation.y,
-        link->collision->origin.rotation.z,
-        link->collision->origin.rotation.w)
-      ));
-
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+      shape->setLocalPose(SimROSMsgToPx(link->collision->origin));
     }
   }
 
@@ -303,20 +268,7 @@ namespace sim
     if(link_map.find(link->getParent()->name) == link_map.end())
       SimInsertOtherLink(link->getParent(), link_map);
 
-    PxTransform parent_transform = link_map[link->getParent()->name]->getGlobalPose();
-
-    PxTransform link_transform = parent_transform*PxTransform(
-      PxVec3(link->parent_joint->parent_to_joint_origin_transform.position.x,
-      link->parent_joint->parent_to_joint_origin_transform.position.y,
-      link->parent_joint->parent_to_joint_origin_transform.position.z),
-      PxQuat(link->parent_joint->parent_to_joint_origin_transform.rotation.x,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.y,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.z,
-      link->parent_joint->parent_to_joint_origin_transform.rotation.w)
-    );
-
-    link_map[link->name] = gPhysics->createRigidStatic(link_transform);
-
+    link_map[link->name] = gPhysics->createRigidStatic(link_map[link->getParent()->name]->getGlobalPose()*SimROSMsgToPx(link->parent_joint->parent_to_joint_origin_transform));
     link_map[link->name]->setName(link->name.c_str());
 
     if (link->collision_array.size())

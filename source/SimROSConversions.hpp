@@ -20,9 +20,19 @@ namespace sim
     return PxVec3(msg.x, msg.y, msg.z);
   }
 
+  PxVec3 SimROSMsgToPx(const urdf::Vector3 &vec)
+  {
+    return PxVec3(vec.x, vec.y, vec.z);
+  }
+
   PxQuat SimROSMsgToPx(const geometry_msgs::Quaternion &msg)
   {
     return PxQuat(msg.x, msg.y, msg.z, msg.w);
+  }
+
+  PxQuat SimROSMsgToPx(const urdf::Rotation &rot)
+  {
+    return PxQuat(rot.x, rot.y, rot.z, rot.w);
   }
 
   PxTransform SimROSMsgToPx(const geometry_msgs::Point &trans, const geometry_msgs::Quaternion &rot)
@@ -53,6 +63,11 @@ namespace sim
   PxTransform SimROSMsgToPx(const geometry_msgs::TransformStamped &msg)
   {
     return SimROSMsgToPx(msg.transform);
+  }
+
+  PxTransform SimROSMsgToPx(const urdf::Pose &pose)
+  {
+    return PxTransform(SimROSMsgToPx(pose.position), SimROSMsgToPx(pose.rotation));
   }
 
   PxSpatialForce SimROSMsgToPx(const geometry_msgs::Wrench &msg)

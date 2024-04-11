@@ -89,6 +89,7 @@ namespace sim
   static SimCoefficients* gCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimTimes* gTimes = NULL;
+  static SimCollisionMatrix* gCollisionMatrix = NULL;
 
   struct SimArticulationData
   {

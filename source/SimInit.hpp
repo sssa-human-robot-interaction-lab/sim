@@ -24,18 +24,6 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
   }
 
   ROS_INFO_STREAM("Found robot description: " << urdf_model.getName());
-
-  std::string srdf_string;
-  if(!nh.getParam(ros::names::resolve("robot_description_semantic"), srdf_string))
-  {
-    ROS_ERROR_STREAM("Failed to retrieve robot_description_semantic");
-    return false;
-  }
-
-  srdf::Model srdf_model;
-  srdf_model.initString(urdf_model, srdf_string);
-
-  ROS_INFO_STREAM("Found robot semantic description: " << srdf_model.getName());
   
   std::string fixed_frame;
   if(!nh.getParam("fixed_frame", fixed_frame))
@@ -123,9 +111,9 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links);
 
-  SimParseSRDF(urdf_model, srdf_model, fixed_frames, end_effectors, all_chain_links);
-
   ROS_WARN_STREAM("Building simulation scene, this may take a while...");
+
+  gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(urdf_model));
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));

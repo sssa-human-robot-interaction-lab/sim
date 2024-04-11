@@ -299,6 +299,25 @@ namespace sim
 
      };
 
+     struct SimCollisionMatrix
+     {
+          std::map<std::string, unsigned int> id;
+          std::map<unsigned int, std::string> name;
+          std::map<unsigned int, std::vector<unsigned int>> matrix;
+
+          bool is_disabled(std::string link1, std::string link2)
+          {
+               return std::find(matrix[id[link1]].begin(), matrix[id[link1]].end(), id[link2]) != matrix[id[link1]].end()
+                    || std::find(matrix[id[link2]].begin(), matrix[id[link2]].end(), id[link1]) != matrix[id[link2]].end();
+          }
+
+          bool is_disabled(unsigned int id1, unsigned int id2)
+          {
+               return std::find(matrix[id1].begin(), matrix[id1].end(), id2) != matrix[id1].end()
+                    || std::find(matrix[id2].begin(), matrix[id2].end(), id1) != matrix[id2].end();
+          }
+     };
+
 } // namespace sim
 
 #endif // SIM_DATA_H

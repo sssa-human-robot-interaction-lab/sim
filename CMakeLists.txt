@@ -22,6 +22,10 @@ find_package(catkin REQUIRED
   pluginlib
   combined_robot_hw
   controller_manager
+  moveit_core
+  moveit_ros_planning
+  moveit_ros_planning_interface
+  moveit_setup_assistant
 )
 
 find_package(VTK REQUIRED)
