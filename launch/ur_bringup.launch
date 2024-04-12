@@ -24,23 +24,14 @@
     <param name="end_effector" value="tool0"/>
   </group>
 
-  <include file="$(find ur_robot_driver)/launch/ur_control.launch">
-    <arg name="use_tool_communication" value="false"/>
+  <include if="$(arg interactive)" file="$(find sim)/config/ur_control">
     <arg name="robot_ip" value="$(arg robot_ip)"/>
-    <arg name="controller_config_file" value="$(find sim)/config/ur_controllers.yaml"/>
-    <arg name="controllers" value="joint_state_controller sim_hw_velocity_controller" />
-    <arg name="stopped_controllers" value="scaled_pos_joint_traj_controller" />
-    <arg name="kinematics_config" value="$(optenv HOME)/.ros/robot_calibration.yaml" />
+    <arg name="interactive" value="$(arg interactive)"/>
   </include>
 
   <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
     <arg name="gripper" value="$(arg gripper)"/> 
   </include>
-
-  <node if="$(arg interactive)" name="six_dof_marker_node" type="six_dof_marker_node.py" pkg="six_dof_nav" output="screen" ns="sim_hw_velocity_controller">
-      <remap from="marker_frame" to="end_effector"/>
-      <remap from="filtered_pose" to="target_pose"/>
-  </node>
   
   <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/sim_hw_velocity.rviz" required="true">
     <remap from="camera_placement" to="sim_hw_velocity_controller/throws"/>
