@@ -20,7 +20,7 @@
 
 #define OCP
 
-// #define GRIPPER_VISUAL
+#define GRIPPER_VISUAL
 
 // #define DYNAMIC_ACTORS
 

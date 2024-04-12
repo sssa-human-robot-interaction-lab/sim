@@ -2,6 +2,7 @@
 <launch>  
 
   <arg name="scene" default="none"/>
+  <arg name="rviz" default="true"/>
   <arg name="joint_state_publisher" default="false"/>
   <arg name="interactive" default="true"/>
 
@@ -35,7 +36,7 @@
     <param name="rate" value="125"/>
   </node>
 
-  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/yumi_sim.rviz" required="true">
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/yumi_sim.rviz" required="true">
     <remap from="camera_placement" to="throws" />
   </node>
 

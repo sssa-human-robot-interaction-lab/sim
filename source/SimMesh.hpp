@@ -85,9 +85,6 @@ namespace sim
 
     meshDesc.sdfDesc = new PxSDFDesc;
     meshDesc.sdfDesc->spacing = mesh_data->spacing;
-    meshDesc.sdfDesc->subgridSize = 6U;
-    meshDesc.sdfDesc->bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
-    meshDesc.sdfDesc->numThreadsForSdfConstruction = 16;
 
     return meshDesc;
   }

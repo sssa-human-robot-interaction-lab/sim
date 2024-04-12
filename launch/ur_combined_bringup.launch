@@ -2,6 +2,7 @@
 <launch>
 
   <arg name="net" default="192.168.56"/>
+  <arg name="rviz" default="true"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
@@ -68,7 +69,7 @@
     <arg name="bimanual" value="true"/>
   </include>
   
-  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/ur_combined_hw_velocity.rviz" required="true">
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/ur_combined_hw_velocity.rviz" required="true">
     <remap from="camera_placement" to="sim_hw_velocity_controller/throws"/>
   </node>
 
