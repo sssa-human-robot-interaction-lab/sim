@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <launch>
 
+  <arg name="net" default="192.168.56"/>
+  <arg name="robot" default="ur10e"/>
   <arg name="interactive" default="true"/>
 
   <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />

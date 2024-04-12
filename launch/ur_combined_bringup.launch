@@ -25,6 +25,8 @@
   </group>
 
   <include if="$(arg autostart)" file="$(find sim)/launch/ur_combined_control.launch">
+    <arg name="net" value="$(arg net)"/>
+    <arg name="robot" value="$(arg robot)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>
 
