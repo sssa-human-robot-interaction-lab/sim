@@ -3,6 +3,29 @@
 
   <arg name="interactive" default="true"/>
 
+  <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />
+ 
+  <include ns="left_robot_hw" file="$(find sim)/launch/ur_combined_common.launch">
+    <arg name="use_tool_communication" value="false"/>
+    <arg name="robot_ip" value="$(arg net).3"/>
+    <arg name="tf_prefix" value="left_"/>
+    <arg name="reverse_port" value="50011"/>
+    <arg name="script_sender_port" value="50012"/>
+    <arg name="trajectory_port" value="50013"/>
+    <arg name="script_command_port" value="50014"/>
+    <arg name="kinematics_config" value="$(optenv HOME)/.ros/left_$(arg robot)_robot_calibration.yaml" />
+  </include>
+
+  <include ns="right_robot_hw" file="$(find sim)/launch/ur_combined_common.launch">
+    <arg name="use_tool_communication" value="false"/>
+    <arg name="robot_ip" value="$(arg net).4"/>
+    <arg name="reverse_port" value="50021"/>
+    <arg name="script_sender_port" value="50022"/>
+    <arg name="trajectory_port" value="50023"/>
+    <arg name="script_command_port" value="50024"/>
+    <arg name="kinematics_config" value="$(optenv HOME)/.ros/right_$(arg robot)_robot_calibration.yaml" />
+  </include>
+
   <node pkg="sim" type="sim_combined_hw_interface" name="sim_combined_hw_interface" required="true" output="log"/>
 
   <node name="controller_spawner" pkg="controller_manager" type="spawner" args="joint_state_controller sim_hw_velocity_controller" respawn="false" output="screen"/>
