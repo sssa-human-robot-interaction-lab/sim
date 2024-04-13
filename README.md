@@ -14,7 +14,7 @@ Three steps to combine classical IK, impulsive contact dynamics and optimal cont
 
 2. **Compute physically plausible state** 
     
-    Apply new velocities to a digital twin of the controlled system (built in the PhysX engine). The physics engine simulates evolution of the digital twis, for a certain time interval which we call the **_prediction horizon_**, solving for a new **_physically plausible state_** (no compenetrations, joint limits violations, etc.)
+    Apply new velocities to a digital twin of the controlled system (built with the PhysX engine). The physics engine simulates evolution of the digital twin on the **_prediction horizon_**, solving for a new **_physically plausible state_** (no compenetrations, joint limits violations, etc.)
 
 3. **Solve for optimal control** 
   
@@ -35,7 +35,7 @@ Create or choose a `catkin` workspace where clone the repository.
 
 Generate `acados` C code
 
-    python /path/to/sim/source/acados/src/linear_mass_test_problem.py
+    python /path/to/sim_pkg/source/acados/src/linear_mass_test_problem.py
 
 Check `rosdep` dependencies and build the workspace.
 
@@ -53,8 +53,8 @@ Few scenarios are included, but to have robots in any of them you will need some
 
 - [universal_robot](https://github.com/ros-industrial/universal_robot)
 
-    For any UR robot you will need both `ur_description` and `ur*_moveit_config`
+    For any UR robot, also in bimanual configuration
 
-- [yumi_description](https://github.com/bhomaidan1990/yumi_ros/tree/main/yumi_description)/[yumi_moveit_config](https://github.com/bhomaidan1990/yumi_ros/tree/main/yumi_moveit_config)
+- [yumi_description](https://github.com/bhomaidan1990/yumi_ros/tree/main/yumi_description)
 
     To test a bimanual setup comprising of a ABB YuMi robot
