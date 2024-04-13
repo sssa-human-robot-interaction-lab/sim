@@ -1,22 +1,34 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="gripper">
 
-  <xacro:macro name="gripper" params="gripper parent">
+  <xacro:macro name="gripper" params="gripper parent prefix=''">
     
     <xacro:if value="${gripper == 'robotiq_2f_85'}">
+
       <xacro:include filename="$(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model_macro.xacro" />
-      <xacro:robotiq_arg2f_85 prefix=""/>
-      <joint name="robotiq_arg2f_85_base_joint" type="fixed">
+      <xacro:robotiq_arg2f_85 prefix="${prefix}"/>
+
+      <joint name="${prefix}robotiq_arg2f_85_base_joint" type="fixed">
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <parent link="${parent}"/>
-        <child link="robotiq_arg2f_base_link"/>
+        <child link="${prefix}robotiq_arg2f_base_link"/>
       </joint>
+
     </xacro:if>
 
     <xacro:if value="${gripper == 'mia_hand'}">
-      <xacro:include filename="$(find mia_hand_description)/urdf/mia_hand.urdf.xacro"/>
-      <xacro:mia_hand_robot />
-      <link name="URflange">
+
+      <xacro:if value="${prefix in ['','right_']}">
+        <xacro:include filename="$(find sim)/urdf/grippers/mia_hand.xacro"/>
+        <xacro:mia_hand_robot prefix="${prefix}"/>
+      </xacro:if>
+      
+      <xacro:if value="${prefix == 'left_'}">
+        <xacro:include filename="$(find sim)/urdf/grippers/mia_hand_left.xacro"/>
+        <xacro:mia_hand_robot_left prefix="${prefix}"/>
+      </xacro:if>
+
+      <link name="${prefix}URflange">
         <visual name="UR_flange">
           <origin xyz="-0.023781363 -0.039999999 0.03784062" rpy="2.879793167 -1.3e-08 1.570796371"/>
           <geometry>
@@ -39,16 +51,39 @@
           </geometry>
         </collision>
       </link>
-      <joint name="j_URflange" type="fixed">
-        <origin xyz="-0.001 -0.022 -0.001" rpy="-${pi/2} -${pi/2} 0"/>
-        <parent link="palm"/>
-        <child link="URflange"/>
+
+    <xacro:if value="${prefix in ['','right_']}">
+
+      <joint name="${prefix}j_URflange" type="fixed">
+        <origin xyz="-0.001 -0.022 -0.001" rpy="${-pi/2} ${-pi/2} 0"/>
+        <parent link="${prefix}palm"/>
+        <child link="${prefix}URflange"/>
       </joint>
-      <joint name="j_mia_hand" type="fixed">
+
+      <joint name="${prefix}j_mia_hand" type="fixed">
         <origin xyz="0 0 0.022" rpy="${pi/2} 0 ${-pi/2}"/>
         <parent link="${parent}"/>
-        <child link="palm"/>
+        <child link="${prefix}palm"/>
       </joint>
+
+    </xacro:if>
+
+    <xacro:if value="${prefix == 'left_'}">
+
+      <joint name="${prefix}j_URflange" type="fixed">
+        <origin xyz="0.001 0.022 -0.001" rpy="${pi/2} ${-pi/2} 0"/>
+        <parent link="${prefix}palm"/>
+        <child link="${prefix}URflange"/>
+      </joint>
+
+      <joint name="${prefix}j_mia_hand" type="fixed">
+        <origin xyz="0 0 0.022" rpy="${-pi/2} 0 ${pi/2}"/>
+        <parent link="${parent}"/>
+        <child link="${prefix}palm"/>
+      </joint>
+      
+    </xacro:if>
+
     </xacro:if>
 
   </xacro:macro>

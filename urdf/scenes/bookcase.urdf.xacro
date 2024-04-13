@@ -5,7 +5,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://sim/meshes/ikea_forniture_kallax.stl"/>
+        <mesh filename="package://sim/meshes/ikea_forniture_kallax.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="bookcase">
         <color rgba="${247/255} ${225/255} ${159/255} 0.7"/>
@@ -14,7 +14,7 @@
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://sim/meshes/ikea_forniture_kallax.stl"/>
+        <mesh filename="package://sim/meshes/ikea_forniture_kallax.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="bookcase"/>
     </collision>

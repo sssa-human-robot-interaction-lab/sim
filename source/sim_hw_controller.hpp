@@ -12,56 +12,35 @@ namespace sim_hw_controller
   }
 
   template <>
-  void SimHwController<hardware_interface::PositionJointInterface>::reset()
-  {
-    sync();
-    *gTargetPose = gLink->getGlobalPose();
-    for(auto it : m_joint_handles)
-    {
-      it.setCommand(it.getPosition());
-    }
-  }
-
-  template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
-    sync();
-    *gTargetPose = gLink->getGlobalPose();
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      sync();
+      *gTargetPose = gLink->getGlobalPose();
+    }
     for(auto it : m_joint_handles)
     {
       it.setCommand(0.0);
     }
   }
 
-#ifdef ASYNC
-  #ifdef THREAD
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::exec()
-  {
-    ros::Rate rate(m_loop_hz);
-    while (ros::ok())
-    {
-      step();
-      rate.sleep();
-    }
-  }
-  #else
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::step(const ros::TimerEvent& event)
-  {
-    step();
-  }
-  #endif
-#endif
-
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::step()
   {
     gTimes->tic();
-    sync();
-    gTimes->time(SimStepIk, &gTimes->ik);
-    gTimes->time(SimStepPhysics, &gTimes->step);
-    gTimes->time(SimStepOcp, &gTimes->ocp);
+    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    {
+      gArticulationPtr->assign();
+      sync();
+    }
+    gTimes->time<void>(SimStepIk, &gTimes->ik);
+    gTimes->time<void>(SimStepPhysics, &gTimes->px);
+    if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp))
+    {
+      ROS_ERROR_STREAM("Failed to solve OCP!");
+    };
     gTimes->toc();
   }
 
@@ -84,37 +63,14 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
+    if (m_initialized) return true;
 
-    // float m_loop_hz;
-    if(!nh.getParam("loop_hz", m_loop_hz))
+    int loop_hz = 60;
+    if(!sim::SimROSInit(nh, &loop_hz, nh))
     {
-      ROS_ERROR_STREAM("Failed to retrieve loop_hz");
+      ROS_ERROR_STREAM("Failed to initialize simulation");
       return false;
     }
-
-    float m_horizon;
-    if(!nh.getParam("horizon", m_horizon))
-    {
-      ROS_ERROR_STREAM("Failed to retrieve horizon");
-      return false;
-    }
-
-    std::vector<int> cpus;
-    if(nh.hasParam("affinity_mask"))
-    {
-      nh.getParam("affinity_mask", cpus);
-      if(!SimScheduleCPUs(cpus))
-      {
-        ROS_ERROR_STREAM("Failed to set CPU affinity");
-        return false;
-      }
-    }
-    else
-    {
-      ROS_WARN_STREAM("No CPU affinity mask specified, simulation accuracy may be affected");
-    }
-
-    if(!SimInit(nh, m_loop_hz, m_horizon, cpus)) return false;
 
     m_joint_handles.resize(gJointsData->size());
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -122,21 +78,9 @@ namespace sim_hw_controller
       m_joint_handles[it->second.id] = hw->getHandle(it->first);
     }
 
-    m_reconfigure = new sim::SimROSDynamicReconfigure(nh);
-    m_sub = new sim::SimROSSubscribers(nh);
-    m_pub = new sim::SimROSPublishers(nh);
-    m_timers = new sim::SimROSTimers(nh, m_pub, m_loop_hz);
+    m_sim = new sim::SimROS(nh, loop_hz);
 
-    gArticulationPtrBuffer[0]->assign();
-
-#ifdef ASYNC
-    reset();
-  #ifdef THREAD
-    m_thread = std::thread(&SimHwController::exec, this);
-  #else
-    m_loop_timer = nh.createTimer(ros::Duration(1.0 / m_loop_hz), &SimHwController::step, this, false, false);
-  #endif
-#endif
+    m_initialized = true;
 
     return true;
   }
@@ -144,52 +88,15 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
-#ifdef ASYNC
-  #ifndef THREAD
-    ROS_INFO("Stop/Starting loop timer");
-    m_loop_timer.stop();
-    reset();
-    m_loop_timer.start();
-  #endif
-#endif
-  }
-
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::stopping(const ros::Time& time)
-  {
-#ifdef ASYNC
-  #ifndef THREAD
-    m_loop_timer.stop();
-    ROS_INFO("Stopping loop timer");
-  #endif
-#endif
   }
 
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::stopping(const ros::Time& time)
   {
-#ifdef ASYNC
-  #ifndef THREAD
-    m_loop_timer.stop();
-    ROS_INFO("Stopping loop timer");
-  #endif
-#endif
     for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
       it->setCommand(0.0);
     }
-  }
-
-  template <>
-  void SimHwController<hardware_interface::PositionJointInterface>::update(const ros::Time& time, const ros::Duration& period)
-  {
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-    {
-      m_joint_handles[it->second.id].setCommand(it->second.position);
-    }
-#ifndef ASYNC
-    step();
-#endif
   }
 
   template <>
@@ -199,9 +106,7 @@ namespace sim_hw_controller
     {
       m_joint_handles[it->second.id].setCommand(it->second.velocity);
     }
-#ifndef ASYNC
     step();
-#endif
   }
 
 } // namespace sim_hw_controller

@@ -16,11 +16,13 @@ namespace sim
 {
      struct SimTimes
      {
-          void time(std::function<void()> f, PxReal* total)
+          template <typename T>
+          T time(std::function<T()> f, PxReal* total)
           {
                std::chrono::high_resolution_clock::time_point tic = std::chrono::high_resolution_clock::now();
                f();
                *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
+               return T();
           }
 
           void tic()
@@ -37,13 +39,31 @@ namespace sim
           PxReal ik;
           PxReal step_prep;
           PxReal step;
+          PxReal px;
           PxReal ocp;
-          PxReal throws;
+          PxReal actors;
           PxReal fk;
           PxReal total;
           std::chrono::high_resolution_clock::time_point tic_;
           std::chrono::high_resolution_clock::time_point toc_;
      };
+
+     template<>
+     void SimTimes::time<void>(std::function<void()> f, PxReal* total)
+     {
+          std::chrono::high_resolution_clock::time_point tic = std::chrono::high_resolution_clock::now();
+          f();
+          *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
+     }
+
+     template <>
+     bool SimTimes::time<bool>(std::function<bool()> f, PxReal* total)
+     {
+          std::chrono::high_resolution_clock::time_point tic = std::chrono::high_resolution_clock::now();
+          bool status = f();
+          *total = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - tic).count() / 1000.f;
+          return status;
+     }
      
      struct SimLinkShape
      {
@@ -71,6 +91,7 @@ namespace sim
           PxTransform transform;
           std::vector<SimLinkShape> link_shapes;
      };
+
      struct SimJointData
      {
           SimJointData(uint16_t id, std::string name):
@@ -82,17 +103,33 @@ namespace sim
           std::string name;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
+          PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
      };
 
+     struct SimMeshActorData
+     {
+          SimMeshActorData(std::string mesh_resource, PxTransform origin):
+               mesh_resource(mesh_resource),
+               origin(origin)
+          {};
+          std::string mesh_resource;
+          PxTransform origin;
+     };
+
      struct SimTriangleMeshData
      {
+          SimTriangleMeshData(PxReal spacing):
+               spacing(spacing)
+          {};
+          
           PxBounds3 bounds;
           unsigned int** triangles;
           PxU32 num_triangles;
           float** vertices;
           PxU32 num_vertices;
+          PxReal spacing;
      };
 
      template <typename T>
@@ -128,13 +165,22 @@ namespace sim
           eACCELERATION
      };
 
+     enum SimLock
+     {
+          eOFF,
+          eON,
+          eNONE
+     };
+
      struct SimCoefficients
      {
           PxReal gain = 5.f;
-          PxReal damping = 0.1f;
+          PxReal rotation = 1.f;
+          PxReal damping = 0.f;
           PxReal lambda = 25.f;
           PxReal wrench = 0.f;  
-          SimTask task = SimTask::eVELOCITY;
+          SimTask task = SimTask::eACCELERATION;
+          SimLock lock = SimLock::eNONE;
 
 #warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
@@ -193,6 +239,13 @@ namespace sim
                e_dot = -angular_twist;
           }
 
+#warning to check
+          void scale(PxReal scale)
+          {
+               e *= scale;
+               e_dot *= scale;
+          }
+
           PxQuat q;
           PxReal angle;
           PxVec3 axis;
@@ -244,6 +297,25 @@ namespace sim
           Eigen::VectorXf q_dot;
           Eigen::VectorXf q_ddot;
 
+     };
+
+     struct SimCollisionMatrix
+     {
+          std::map<std::string, unsigned int> id;
+          std::map<unsigned int, std::string> name;
+          std::map<unsigned int, std::vector<unsigned int>> matrix;
+
+          bool is_disabled(std::string link1, std::string link2)
+          {
+               return std::find(matrix[id[link1]].begin(), matrix[id[link1]].end(), id[link2]) != matrix[id[link1]].end()
+                    || std::find(matrix[id[link2]].begin(), matrix[id[link2]].end(), id[link1]) != matrix[id[link2]].end();
+          }
+
+          bool is_disabled(unsigned int id1, unsigned int id2)
+          {
+               return std::find(matrix[id1].begin(), matrix[id1].end(), id2) != matrix[id1].end()
+                    || std::find(matrix[id2].begin(), matrix[id2].end(), id1) != matrix[id2].end();
+          }
      };
 
 } // namespace sim

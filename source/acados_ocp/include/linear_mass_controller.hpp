@@ -144,11 +144,16 @@ class LinearMassController
             }
         };
 
-        void solve()
+        bool solve()
         {
             if (linear_mass_acados_solve(acados_ocp_capsule) == ACADOS_SUCCESS) 
             {
                 ocp_nlp_out_get(nlp_config, nlp_dims, nlp_out, 0, "u", u0);
+                return true;
+            }
+            else
+            {
+                return false;
             }
         };
 

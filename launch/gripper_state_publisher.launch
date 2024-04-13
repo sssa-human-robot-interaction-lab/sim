@@ -2,27 +2,63 @@
 <launch>  
 
   <arg name="gripper" default="none"/>
+  <arg name="bimanual" default="false"/>
+  <arg name="gripper_state_out_topic" default="raw" />
 
   <group if="$(eval arg('gripper') == 'robotiq_2f_85')">
-    <param name="gripper_description" command="$(find xacro)/xacro $(find robotiq_2f_85_gripper_visualization)/urdf/robotiq_arg2f_85_model.xacro" />  
+    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro" />  
+    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro prefix:=left_" />
+    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/robotiq_arg2f_85_model.urdf.xacro prefix:=right_" />
   </group>
 
   <group if="$(eval arg('gripper') == 'mia_hand')">
-    <param name="gripper_description" command="$(find xacro)/xacro $(find mia_hand_description)/urdf/mia_hand_launch.urdf.xacro" />
+    <param unless="$(arg bimanual)" name="gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand.urdf.xacro" />
+    <param if="$(arg bimanual)" name="left_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand_left.urdf.xacro prefix:=left_" />
+    <param if="$(arg bimanual)" name="right_gripper_description" command="$(find xacro)/xacro $(find sim)/urdf/grippers/mia_hand.urdf.xacro prefix:=right_" />
   </group>
 
   <group if="$(eval arg('gripper') in ['robotiq_2f_85', 'mia_hand'])">
 
-    <node name="gripper_joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-      <remap from="joint_states" to="raw" />
-      <remap from="robot_description" to="gripper_description"/>
-      <param name="rate" value="125"/>
-    </node>
+    <group unless="$(arg bimanual)">
+      
+      <node name="gripper_joint_state_publisher_gui_1" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)" />
+        <remap from="robot_description" to="gripper_description"/>
+        <param name="rate" value="125"/>
+      </node>
 
-    <node name="joint_state_filter" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
-      <remap from="filtered" to="joint_states" />
-    </node>
+      <node name="joint_state_filter" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
+        <remap from="filtered" to="joint_states" />
+      </node>
 
+    </group>
+
+    <group if="$(arg bimanual)">
+
+      <node name="left_gripper_joint_state_publisher_gui_1" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)_left" />
+        <remap from="robot_description" to="left_gripper_description"/>
+        <param name="rate" value="125"/>
+      </node>
+
+      <node name="right_gripper_joint_state_publisher_gui_1" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)_right" />
+        <remap from="robot_description" to="right_gripper_description"/>
+        <param name="rate" value="125"/>
+      </node>
+
+      <node name="joint_state_filter_left" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
+        <remap from="raw" to="$(arg gripper_state_out_topic)_left" />
+        <remap from="filtered" to="joint_states" />
+      </node>
+
+      <node name="joint_state_filter_right" pkg="six_dof_nav" type="js_filter_node.py" output="screen">
+        <remap from="raw" to="$(arg gripper_state_out_topic)_right" />
+        <remap from="filtered" to="joint_states" />
+      </node>
+    
+    </group>
+    
   </group>
 
 </launch>

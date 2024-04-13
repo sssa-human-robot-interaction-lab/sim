@@ -1,5 +1,5 @@
 hardware_control_loop:
-   loop_hz: &loop_hz 60
+   loop_hz: &loop_hz 125
 
 ur_hardware_interface:
    joints: &robot_joints
@@ -12,14 +12,6 @@ ur_hardware_interface:
 
 joint_state_controller:
    type:         joint_state_controller/JointStateController
-   publish_rate: *loop_hz
-
-force_torque_sensor_controller:
-   type:         force_torque_sensor_controller/ForceTorqueSensorController
-   publish_rate: *loop_hz
-
-speed_scaling_state_controller:
-   type:         scaled_controllers/SpeedScalingStateController
    publish_rate: *loop_hz
 
 scaled_pos_joint_traj_controller:
@@ -38,18 +30,9 @@ scaled_pos_joint_traj_controller:
    state_publish_rate: *loop_hz
    action_monitor_rate: 20
 
-sim_hw_position_controller:
-   type: position_controllers/SimHwController
-   fixed_frame: base_link
-   end_effector: tool0
-   loop_hz: *loop_hz
-   horizon: &m_horizon 0.2
-   affinity_mask: &m_affinity_mask [0,1]
-
 sim_hw_velocity_controller:
    type: velocity_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
    loop_hz: *loop_hz
-   horizon: *m_horizon
-   affinity_mask: *m_affinity_mask
+   horizon: 0.2

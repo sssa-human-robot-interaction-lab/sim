@@ -20,9 +20,19 @@ namespace sim
     return PxVec3(msg.x, msg.y, msg.z);
   }
 
+  PxVec3 SimROSMsgToPx(const urdf::Vector3 &vec)
+  {
+    return PxVec3(vec.x, vec.y, vec.z);
+  }
+
   PxQuat SimROSMsgToPx(const geometry_msgs::Quaternion &msg)
   {
     return PxQuat(msg.x, msg.y, msg.z, msg.w);
+  }
+
+  PxQuat SimROSMsgToPx(const urdf::Rotation &rot)
+  {
+    return PxQuat(rot.x, rot.y, rot.z, rot.w);
   }
 
   PxTransform SimROSMsgToPx(const geometry_msgs::Point &trans, const geometry_msgs::Quaternion &rot)
@@ -55,6 +65,11 @@ namespace sim
     return SimROSMsgToPx(msg.transform);
   }
 
+  PxTransform SimROSMsgToPx(const urdf::Pose &pose)
+  {
+    return PxTransform(SimROSMsgToPx(pose.position), SimROSMsgToPx(pose.rotation));
+  }
+
   PxSpatialForce SimROSMsgToPx(const geometry_msgs::Wrench &msg)
   {
     PxSpatialForce force;
@@ -66,6 +81,79 @@ namespace sim
   PxSpatialForce SimROSMsgToPx(const geometry_msgs::WrenchStamped &msg)
   {
     return PxSpatialForce(SimROSMsgToPx(msg.wrench));
+  }
+
+  template <class T, class M>
+  T SimPxToROSMsg(const M &msg)
+  {
+    return T();
+  }
+
+  template <>
+  geometry_msgs::Point SimPxToROSMsg<geometry_msgs::Point>(const PxVec3 &vec)
+  {
+    geometry_msgs::Point msg;
+    msg.x = vec.x;
+    msg.y = vec.y;
+    msg.z = vec.z;
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Vector3 SimPxToROSMsg<geometry_msgs::Vector3>(const PxVec3 &vec)
+  {
+    geometry_msgs::Vector3 msg;
+    msg.x = vec.x;
+    msg.y = vec.y;
+    msg.z = vec.z;
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Quaternion SimPxToROSMsg<geometry_msgs::Quaternion>(const PxQuat &quat)
+  {
+    geometry_msgs::Quaternion msg;
+    msg.x = quat.x;
+    msg.y = quat.y;
+    msg.z = quat.z;
+    msg.w = quat.w;
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Pose SimPxToROSMsg<geometry_msgs::Pose>(const PxTransform &transform)
+  {
+    geometry_msgs::Pose msg;
+    msg.position = SimPxToROSMsg<geometry_msgs::Point>(transform.p);
+    msg.orientation = SimPxToROSMsg<geometry_msgs::Quaternion>(PxQuat(transform.q));
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Transform SimPxToROSMsg<geometry_msgs::Transform>(const PxTransform &transform)
+  {
+    geometry_msgs::Transform msg;
+    msg.translation = SimPxToROSMsg<geometry_msgs::Vector3>(transform.p);
+    msg.rotation = SimPxToROSMsg<geometry_msgs::Quaternion>(PxQuat(transform.q));
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Wrench SimPxToROSMsg<geometry_msgs::Wrench>(const PxSpatialForce &force)
+  {
+    geometry_msgs::Wrench msg;
+    msg.force = SimPxToROSMsg<geometry_msgs::Vector3>(force.force);
+    msg.torque = SimPxToROSMsg<geometry_msgs::Vector3>(force.torque);
+    return msg;
+  }
+
+  template <>
+  geometry_msgs::Twist SimPxToROSMsg<geometry_msgs::Twist>(const PxSpatialVelocity &velocity)
+  {
+    geometry_msgs::Twist msg;
+    msg.linear = SimPxToROSMsg<geometry_msgs::Vector3>(velocity.linear);
+    msg.angular = SimPxToROSMsg<geometry_msgs::Vector3>(velocity.angular);
+    return msg;
   }
 
 } // namespace sim

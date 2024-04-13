@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="mia_hand_left" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default=""/>
+  <xacro:include filename="$(find sim)/urdf/grippers/mia_hand.xacro"/>
+  <xacro:mia_hand_robot prefix="$(arg prefix)"/>
+</robot>

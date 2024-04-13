@@ -6,14 +6,6 @@
 
 #include "SimAPI.h"
 
-#define ASYNC
-
-// #define THREAD
-
-#ifdef THREAD
-  #include <thread>
-#endif
-
 namespace sim_hw_controller
 {
 
@@ -43,24 +35,9 @@ namespace sim_hw_controller
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
       
-      sim::SimROSDynamicReconfigure* m_reconfigure;
-      sim::SimROSSubscribers* m_sub;
-      sim::SimROSPublishers* m_pub;
-      sim::SimROSTimers* m_timers;
+      sim::SimROS* m_sim;
 
-      float m_loop_hz;
-
-#ifdef ASYNC
-
-  #ifdef THREAD
-      virtual void exec();
-      std::thread m_thread;
-  #else
-      virtual void step(const ros::TimerEvent& event);
-      ros::Timer m_loop_timer;
-  #endif
-
-#endif
+      bool m_initialized = false;
       
   };
 

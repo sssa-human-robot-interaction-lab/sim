@@ -20,6 +20,12 @@ find_package(catkin REQUIRED
   srdfdom
   dynamic_reconfigure
   pluginlib
+  combined_robot_hw
+  controller_manager
+  moveit_core
+  moveit_ros_planning
+  moveit_ros_planning_interface
+  moveit_setup_assistant
 )
 
 find_package(VTK REQUIRED)
@@ -37,6 +43,10 @@ include_directories(
   ${VTK_INCLUDE_DIRS}
   ${acados_ocp_INCLUDE_DIRS}
   )
+
+add_executable(${PROJECT_NAME}_combined_hw_interface src/${PROJECT_NAME}_combined_hw_interface.cpp)
+  
+target_link_libraries(${PROJECT_NAME}_combined_hw_interface ${catkin_LIBRARIES})
 
 set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 

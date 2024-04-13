@@ -20,11 +20,19 @@
 
 #define OCP
 
+#define GRIPPER_VISUAL
+
+// #define DYNAMIC_ACTORS
+
+#define GRIPPER_CONVEX
+
 #include "SimMath.hpp"
 
 #include "../source/acados_ocp/include/linear_mass_controller.hpp"
 
 extern void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity);
+extern void lockActor(PxRigidDynamic* actor);
+extern void unlockActor(PxRigidDynamic* actor);
 
 namespace sim
 {
@@ -33,13 +41,12 @@ namespace sim
   static PxFoundation*			gFoundation		= NULL;
   static PxPhysics*				gPhysics		= NULL;
   static PxCooking*				gCooking		= NULL;
-  static PxCudaContextManager*	gCudaContextManager = NULL;
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
   static PxScene*					gScene			= NULL;
   static PxMaterial*				gMaterial		= NULL;
-  static PxMaterial*				gSoftMaterial	= NULL;
-  static PxPvd*					gPvd			= NULL;
   static PxArticulationReducedCoordinate*			gArticulation	= NULL;
+  static PxMaterial* gGraspMaterial	= NULL;
+  static PxMaterial* gObstacleMaterial	= NULL;
   static PxArticulationLink* gLink = NULL;
   static PxTransform* gTargetPose = NULL;
   static PxTransform* gPose = NULL;
@@ -67,14 +74,22 @@ namespace sim
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
+#ifdef DYNAMIC_ACTORS
+  static std::map<std::string, PxRigidDynamic*>* gMeshActors = NULL;
+#else
+  static std::map<std::string, PxRigidStatic*>* gMeshActors = NULL;
+#endif
+  static std::map<std::string, SimMeshActorData>* gMeshActorsData = NULL;
+  static std::queue<std::string>* gMeshActorsAdd = NULL;
+  static std::queue<std::string>* gMeshActorsRemove = NULL;
+  static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
   static std::string gRoot;
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
-  static SimMovingAverageFilter* gSeparationsFilter = NULL;
   static SimTimes* gTimes = NULL;
-  static SimVector3MovingAverageFilter* gCompenetrationFilter = NULL;
+  static SimCollisionMatrix* gCollisionMatrix = NULL;
 
   struct SimArticulationData
   {
@@ -157,6 +172,7 @@ namespace sim
 
     gOperationalSpace->p.update(gPose->p, gTargetPose->p, gTwist->linear);
     gOperationalSpace->o.update(gPose->q, gTargetPose->q, gTwist->angular);
+    gOperationalSpace->o.scale(gCoefficients->rotation);
     
   }
 
@@ -230,7 +246,7 @@ namespace sim
     }
   }
 
-  void SimStepOcp()
+  bool SimStepOcp()
   {
 
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -245,14 +261,18 @@ namespace sim
     gOcp->set_initial_state();
     gOcp->set_goal_state();
 
-    gOcp->solve();
+    if(!gOcp->solve()) return false;
 
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       it->second.acceleration = gOcp->u0[it->second.id];
       it->second.velocity += gDt*it->second.acceleration;
       it->second.position += gDt*it->second.velocity;
+
+      it->second.velocity_cache = it->second.velocity;
     }
+
+    return true;
 
   }
 
@@ -294,15 +314,62 @@ namespace sim
 
   }
 
-  void SimStepThrows()
+  void SimStepActors()
   {
+
+#ifdef DYNAMIC_ACTORS
+    if(gCoefficients->lock != SimLock::eNONE)
+    {
+      switch (gCoefficients->lock)
+      {
+      case SimLock::eON:
+        for (auto it : *gMeshActors) lockActor(it.second);
+        gCoefficients->lock = SimLock::eNONE;
+        break;
+      case SimLock::eOFF:
+        for (auto it : *gMeshActors) unlockActor(it.second);
+        gCoefficients->lock = SimLock::eNONE;
+        break;
+      }
+    }
+#endif
+
     if(gObstaclesAdd->size())
     {
       gScene->addActor(*gObstacles->at(gObstaclesAdd->front()));
       gObstaclesAdd->pop();
     }
 
-    for(auto it : *gObstacles)it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+    if(gMeshActorsAdd->size())
+    {
+      gScene->addActor(*gMeshActors->at(gMeshActorsAdd->front()));
+      gMeshActorsAdd->pop();
+    }
+
+    if(gMeshActorsRemove->size())
+    {
+      gScene->removeActor(*gMeshActors->at(gMeshActorsRemove->front()));
+      gMeshActors->at(gMeshActorsRemove->front())->release();
+      gMeshActors->erase(gMeshActorsRemove->front());
+      gMeshActorsData->erase(gMeshActorsRemove->front());
+      gMeshActorsRemove->pop();
+    }
+
+    if(gMeshActorsModify->size())
+    {
+      gMeshActors->at(gMeshActorsModify->front().first)->setGlobalPose(gMeshActorsModify->front().second);
+      gMeshActorsModify->pop();
+    }
+
+    for(std::map<std::string, SimMeshActorData>::iterator it = gMeshActorsData->begin(); it != gMeshActorsData->end(); ++it)
+    {
+      it->second.origin = gMeshActors->at(it->first)->getGlobalPose();
+    }
+
+    for(auto it : *gObstacles)
+    {
+      it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+    }
 
     if(gThrows->size())
     {
@@ -313,12 +380,6 @@ namespace sim
         gThrows->at(i)->setGlobalPose(pose);
       }
     }
-
-    gSeparationInv = 1.f/gSeparation;
-    gSeparationsFilter->filter(gSeparationInv);
-    gSoftMaterial->setRestitution(-gThrowsCoefficients->restitution*gSeparationsFilter->get());
-    gSoftMaterial->setDamping(gThrowsCoefficients->damping*gSeparationsFilter->get());
-    gSeparation = 1e3f;
 
     if(gThrowsAdd->size())
     {
@@ -365,9 +426,9 @@ namespace sim
 
   void SimStepPhysics()
   {
-    gTimes->time(SimStepPrepare, &gTimes->step_prep);
-    gTimes->time(SimStep, &gTimes->step);
-    gTimes->time(SimStepThrows, &gTimes->throws);
+    gTimes->time<void>(SimStepPrepare, &gTimes->step_prep);
+    gTimes->time<void>(SimStep, &gTimes->step);
+    gTimes->time<void>(SimStepActors, &gTimes->actors);
   }
 
   void SimStepFk()
