@@ -1,6 +1,6 @@
-// #define RENDER_SNIPPET
-
 #include "../source/SimAPI.h"
+
+#define NANO 1000000000
 
 int main(int argc, char ** argv)
 {
@@ -20,14 +20,16 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
-  ros::Rate rate(loop_hz);
+  unsigned int nsec = NANO/loop_hz;
+  timespec ts = {0, nsec};
   while (ros::ok())
   {
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
-    rate.sleep();
+    ts.tv_nsec = nsec - gTimes->total*NANO;
+    clock_nanosleep(CLOCK_REALTIME_COARSE, 0, &ts, NULL);
   }
 
   spinner.stop();

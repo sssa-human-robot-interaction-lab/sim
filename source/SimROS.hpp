@@ -249,18 +249,6 @@ namespace sim
     
   }
 
-  void SimROSUpdate(const int loop_hz, const SimROSPublishers* pub)
-  {
-    ros::TimerEvent e;
-    ros::Rate rate(loop_hz);
-    while(ros::ok())
-    {
-      SimROSTimerCallback(e, pub);
-      rate.sleep();
-    }
-    
-  }
-
   void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
   {
     int i = 0;
