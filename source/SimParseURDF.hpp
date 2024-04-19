@@ -61,7 +61,7 @@ namespace sim
 
   void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
   {
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
     if(link->visual != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->visual->geometry;
@@ -74,18 +74,18 @@ namespace sim
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-#ifndef GRIPPER_CONVEX
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-#else
+#if GRIPPER_CONVEX
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#else
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }
       else 
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gMaterial);
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
         urdf::Pose pose = link->visual->origin;
 #else
         urdf::Pose pose = link->collision->origin;
@@ -113,7 +113,7 @@ namespace sim
 
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
 
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
     if(link->visual_array.size())
     {
       urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);

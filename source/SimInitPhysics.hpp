@@ -117,6 +117,17 @@ void initPhysics(std::vector<int> cpus)
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 
 	PxCookingParams params(scale);
+#if USE_CUDA
+	params.buildGPUData = true;
+	PxCudaContextManagerDesc cudaContextManagerDesc;
+	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
+	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
+	{
+		gCudaContextManager->release();
+		gCudaContextManager = NULL;
+		printf("Failed to initialize cuda context.\n");
+	}
+#endif
 
 	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
@@ -137,8 +148,16 @@ void initPhysics(std::vector<int> cpus)
 	}
 
 	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
+#if USE_CUDA
+	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
+	sceneDesc.gpuMaxNumPartitions = 1;
+  sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
+	if (!sceneDesc.cudaContextManager)
+		sceneDesc.cudaContextManager = gCudaContextManager;
+#else
+	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
+#endif
 
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
@@ -186,7 +205,7 @@ void initPhysics(std::vector<int> cpus)
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
-#ifdef DYNAMIC_ACTORS
+#if DYNAMIC_ACTORS
 	gMeshActors = new std::map<std::string, PxRigidDynamic*>();
 #else
 	gMeshActors = new std::map<std::string, PxRigidStatic*>();
@@ -204,7 +223,7 @@ bool stepPhysics()
 {
   gTimes->time<void>(SimStepIk, &gTimes->ik);
   gTimes->time<void>(SimStepPhysics, &gTimes->px);
-#ifdef OCP
+#if OCP
   if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
 #endif
   gTimes->time<void>(SimStepFk, &gTimes->fk);	
@@ -217,5 +236,8 @@ void cleanupPhysics()
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
+#if USE_CUDA
+	PX_RELEASE(gCudaContextManager);
+#endif
 	PX_RELEASE(gFoundation);
 }

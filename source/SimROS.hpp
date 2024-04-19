@@ -172,7 +172,7 @@ namespace sim
       ROS_ERROR("Unsupported mesh format: %s", filename.c_str());
     }
 
-#ifdef DYNAMIC_ACTORS
+#if DYNAMIC_ACTORS
     gMeshActors->emplace(msg->ns, gPhysics->createRigidDynamic(SimROSMsgToPx(msg->pose)));
     gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
     lockActor(gMeshActors->at(msg->ns));

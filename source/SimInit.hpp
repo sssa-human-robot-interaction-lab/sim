@@ -173,7 +173,8 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gRoot = urdf_model.getRoot()->name;
 
-#ifndef JOINT_OCP
+#if JOINT_OCP
+#else
   double x_lo[NX] = {0.0};
   double x_up[NX] = {0.0};
   double u_lo[NU] = {0.0};
