@@ -76,7 +76,7 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
 	if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
-		return PxFilterFlag::eKILL;
+		return PxFilterFlag::eSUPPRESS;
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -179,6 +179,7 @@ void initPhysics(std::vector<int> cpus)
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
   gCoefficients = new SimCoefficients();
+	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
 	gObstacles = new std::map<std::string, PxRigidDynamic*>();

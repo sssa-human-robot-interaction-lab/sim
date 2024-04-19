@@ -211,7 +211,7 @@ namespace sim
       joint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       joint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
-      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name));
+      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name, link->parent_joint->limits->velocity));
       gJoints->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
     }
     else{

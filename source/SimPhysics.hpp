@@ -62,6 +62,8 @@ namespace sim
   static PxReal gDt = 0.f;
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
+  static PxReal jScale = 1.f;
+  static PxReal jScaleConfig = 1.f;
 
   static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
@@ -87,6 +89,7 @@ namespace sim
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
+  static SimGraspCoefficients* gGraspCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
@@ -172,7 +175,7 @@ namespace sim
 
     gOperationalSpace->p.update(gPose->p, gTargetPose->p, gTwist->linear);
     gOperationalSpace->o.update(gPose->q, gTargetPose->q, gTwist->angular);
-    gOperationalSpace->o.scale(gCoefficients->rotation);
+    gOperationalSpace->o.scale(gGraspCoefficients->rotation);
     
   }
 
@@ -185,7 +188,7 @@ namespace sim
         gOperationalSpace->update(gCoefficients->gain);
         break;
       case SimTask::eACCELERATION:
-        gOperationalSpace->update(gCoefficients->gain, (0.5f + gCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+        gOperationalSpace->update(gCoefficients->gain, (0.5f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
         break;
     }
 
@@ -218,6 +221,15 @@ namespace sim
 
   void SimStepPrepare()
   {
+    if(jScale != jScaleConfig)
+    {
+      for(auto it : *gJointsData)
+      {
+        gJoints->at(it.first)->setMaxJointVelocity(jScaleConfig*it.second.speed_limit);
+      }
+      jScale = jScaleConfig;
+    }
+
     for(PxU32 i = 0; i < gThrows->size(); ++i)
     {
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();

@@ -94,15 +94,17 @@ namespace sim
 
      struct SimJointData
      {
-          SimJointData(uint16_t id, std::string name):
+          SimJointData(uint16_t id, std::string name, PxReal speed_limit):
                id(id),
-               name(name)
+               name(name),
+               speed_limit(speed_limit)
           {};
           
           uint16_t id;
           std::string name;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
+          PxReal speed_limit = 0.f;
           PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
@@ -175,15 +177,23 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
-          PxReal rotation = 1.f;
-          PxReal damping = 0.f;
           PxReal lambda = 25.f;
+          PxReal scale = 1.f;
+
+#warning "SimCoefficients: wrench is always 0.f"
           PxReal wrench = 0.f;  
+
           SimTask task = SimTask::eACCELERATION;
-          SimLock lock = SimLock::eNONE;
 
 #warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
+     };
+
+     struct SimGraspCoefficients
+     {
+          PxReal rotation = 1.f;
+          PxReal damping = 0.f; 
+          SimLock lock = SimLock::eNONE;         
      };
 
      struct SimThrowsCoefficients

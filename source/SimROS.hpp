@@ -16,6 +16,7 @@
 #include <visualization_msgs/MarkerArray.h>
 
 #include <sim/SimControlConfig.h>
+#include <sim/SimGraspConfig.h>
 #include <sim/SimThrowsConfig.h>
 
 #include "SimROSConversions.hpp"
@@ -190,13 +191,18 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
-    gCoefficients->rotation = config.rotation;
-    gCoefficients->damping = config.damping;
     gCoefficients->lambda = config.lambda;
-    gCoefficients->wrench = config.wrench;
+    // gCoefficients->wrench = config.wrench;
     gCoefficients->task = SimTask(config.task);
-    gCoefficients->lock = SimLock(config.lock_mesh_actors);
 
+    jScaleConfig = config.scale;
+  }
+
+  void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
+  {  
+    gGraspCoefficients->rotation = config.rotation;
+    gGraspCoefficients->damping = config.damping;
+    gGraspCoefficients->lock = SimLock(config.lock_mesh_actors);
     gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
   }
 
@@ -376,13 +382,20 @@ namespace sim
       f1 = boost::bind(&sim::SimROSConfigCallback, _1, _2);
       control_server = new dynamic_reconfigure::Server<sim::SimControlConfig>(ros::NodeHandle(nh, "sim_control"));
       control_server->setCallback(f1);
-      dynamic_reconfigure::Server<sim::SimThrowsConfig>::CallbackType f2;
-      f2 = boost::bind(&sim::SimROSThrowsConfigCallback, _1, _2);
+      
+      dynamic_reconfigure::Server<sim::SimGraspConfig>::CallbackType f2;
+      f2 = boost::bind(&sim::SimROSGraspConfigCallback, _1, _2);
+      grasp_server = new dynamic_reconfigure::Server<sim::SimGraspConfig>(ros::NodeHandle(nh, "sim_grasp"));
+      grasp_server->setCallback(f2);
+
+      dynamic_reconfigure::Server<sim::SimThrowsConfig>::CallbackType f3;
+      f3 = boost::bind(&sim::SimROSThrowsConfigCallback, _1, _2);
       throws_server = new dynamic_reconfigure::Server<sim::SimThrowsConfig>(ros::NodeHandle(nh, "sim_throws"));
-      throws_server->setCallback(f2);
+      throws_server->setCallback(f3);
     }
-    dynamic_reconfigure::Server<sim::SimControlConfig>* control_server;
-    dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
+      dynamic_reconfigure::Server<sim::SimControlConfig>* control_server;
+      dynamic_reconfigure::Server<sim::SimGraspConfig>* grasp_server;
+      dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
   };
 
   struct SimROSSubscribers
