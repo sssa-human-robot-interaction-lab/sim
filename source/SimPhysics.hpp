@@ -20,6 +20,8 @@
 
 #define OCP
 
+#define JOINT_OCP
+
 #define GRIPPER_VISUAL
 
 // #define DYNAMIC_ACTORS
@@ -261,20 +263,25 @@ namespace sim
   bool SimStepOcp()
   {
 
-    // for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-    // {
-    //   gOcp->x_init[it->second.id] = it->second.position;
-    //   gOcp->x_init[it->second.id+NU] = it->second.velocity;
-    //   gOcp->u_init[it->second.id] = it->second.acceleration;
-    //   gOcp->x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-    //   gOcp->x_goal[it->second.id+NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-    // }
+#ifndef JOINT_OCP
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      gOcp->x_init[it->second.id] = it->second.position;
+      gOcp->x_init[it->second.id+NU] = it->second.velocity;
+      gOcp->u_init[it->second.id] = it->second.acceleration;
+      gOcp->x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+      gOcp->x_goal[it->second.id+NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+    }
 
-    // gOcp->set_initial_state();
-    // gOcp->set_goal_state();
+    gOcp->set_initial_state();
+    gOcp->set_goal_state();
 
-    // if(!gOcp->solve()) return false;
-    
+    if(!gOcp->solve()) return false;
+
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      it->second.acceleration = gOcp->u0[it->second.id];
+#else    
     double x_lo[NX] = {0.0};
     double x_up[NX] = {0.0};
     double u_lo[NU] = {0.0};
@@ -305,7 +312,7 @@ namespace sim
       if(!gOcp->solve()) return false;
       
       it->second.acceleration = gOcp->u0[0];
-      // it->second.acceleration = gOcp->u0[it->second.id];
+#endif
       it->second.velocity += gDt*it->second.acceleration;
       it->second.position += gDt*it->second.velocity;
 
