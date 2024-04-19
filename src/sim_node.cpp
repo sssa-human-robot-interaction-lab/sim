@@ -1,7 +1,16 @@
 #include "../source/SimAPI.h"
 
+void nsleep(struct timespec* deadline, unsigned int nsec)
+{
 #define NANO 1000000000
-#define MICRO 1000000
+  deadline->tv_nsec += nsec;
+  if(deadline->tv_nsec >= NANO) 
+  {
+      deadline->tv_nsec -= NANO;
+      deadline->tv_sec++;
+  }
+  clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
+}
 
 int main(int argc, char ** argv)
 {
@@ -33,13 +42,7 @@ int main(int argc, char ** argv)
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
 
-    deadline.tv_nsec += nsec;
-    clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL);
-    if(deadline.tv_nsec >= NANO) 
-    {
-        deadline.tv_nsec -= NANO;
-        deadline.tv_sec++;
-    }
+    nsleep(&deadline, nsec);
 
     ROS_DEBUG_STREAM("Loop time: " << gTimes->total << "ms");
   }
