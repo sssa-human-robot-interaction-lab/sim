@@ -1,6 +1,7 @@
 #include "../source/SimAPI.h"
 
 #define NANO 1000000000
+#define MICRO 1000000
 
 int main(int argc, char ** argv)
 {
@@ -20,16 +21,27 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
+  struct timespec deadline;
+  clock_gettime(CLOCK_MONOTONIC, &deadline);
+
   unsigned int nsec = NANO/loop_hz;
-  timespec ts = {0, nsec};
+
   while (ros::ok())
   {
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
-    ts.tv_nsec = nsec - gTimes->total*NANO;
-    clock_nanosleep(CLOCK_REALTIME_COARSE, 0, &ts, NULL);
+
+    deadline.tv_nsec += nsec;
+    clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL);
+    if(deadline.tv_nsec >= NANO) 
+    {
+        deadline.tv_nsec -= NANO;
+        deadline.tv_sec++;
+    }
+
+    ROS_DEBUG_STREAM("Loop time: " << gTimes->total << "ms");
   }
 
   spinner.stop();

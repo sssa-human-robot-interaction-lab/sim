@@ -40,8 +40,8 @@ import sys
 script_directory = os.path.dirname(os.path.abspath(sys.argv[0]))
 
 ## SETTINGS:
-INITIALIZE = True
-PLOT = False
+INITIALIZE = False
+PLOT = True
 COMBO = 0
 
 # an OCP to test Marathos effect an second order correction
@@ -82,7 +82,7 @@ def solve_marathos_ocp(setting):
     ocp = AcadosOcp()
 
     # set model
-    model = export_linear_mass_model(14)
+    model = export_linear_mass_model(1)
     ocp.model = model
 
     nx = model.x.size()[0]
@@ -90,8 +90,9 @@ def solve_marathos_ocp(setting):
     ny = nu
 
     # discretization
-    Tf = 0.1
-    N = 10
+    dt = 0.01
+    Tf = 0.3
+    N = int(Tf/dt)
     shooting_nodes = np.linspace(0, Tf, N+1)
     ocp.dims.N = N
 
@@ -111,18 +112,18 @@ def solve_marathos_ocp(setting):
     ocp.cost.Vu = Vu
     ocp.cost.yref = np.zeros((ny, ))
 
-    # set constraints
-    x0 = np.array(np.ones(nx))
-    ocp.constraints.x0 = x0
-
     # terminal constraint
-    x_goal = np.array(np.zeros(nx))
+    x_goal = np.random.randn(nx)
     ocp.constraints.idxbx_e = np.array(range(nx))
     ocp.constraints.lbx_e = x_goal
     ocp.constraints.ubx_e = x_goal
-
+    
+    # set constraints
+    x0 = np.random.randn(nx)
+    ocp.constraints.x0 = x0
+    
     # set options
-    ocp.solver_options.qp_solver = 'FULL_CONDENSING_HPIPM' # FULL_CONDENSING_QPOASES
+    ocp.solver_options.qp_solver = qp_solver # FULL_CONDENSING_QPOASES
     # PARTIAL_CONDENSING_HPIPM, FULL_CONDENSING_QPOASES, FULL_CONDENSING_HPIPM,
     # PARTIAL_CONDENSING_QPDUNES, PARTIAL_CONDENSING_OSQP
     ocp.solver_options.hessian_approx = 'GAUSS_NEWTON'
@@ -136,8 +137,8 @@ def solve_marathos_ocp(setting):
     # ocp.solver_options.levenberg_marquardt = 1e-2
     ocp.solver_options.qp_solver_cond_N = 0
     ocp.solver_options.print_level = 0
-    # ocp.solver_options.nlp_solver_max_iter = 5
-    # ocp.solver_options.qp_solver_iter_max = 5
+    # ocp.solver_options.nlp_solver_max_iter = 200
+    # ocp.solver_options.qp_solver_iter_max = 400
     # NOTE: this is needed for PARTIAL_CONDENSING_HPIPM to get expected behavior
     qp_tol = 5e-4
     ocp.solver_options.qp_solver_tol_stat = qp_tol
@@ -162,7 +163,7 @@ def solve_marathos_ocp(setting):
     if INITIALIZE:# initialize solver
         # [ocp_solver.set(i, "x", x0 + (i/N) * (x_goal-x0)) for i in range(N+1)]
         [ocp_solver.set(i, "x", x0) for i in range(N+1)]
-        # [ocp_solver.set(i, "u", 2*(np.random.rand(2) - 0.5)) for i in range(N)]
+        [ocp_solver.set(i, "u", 2*(np.random.rand(nu) - 0.5)) for i in range(N)]
 
     # solve
     status = ocp_solver.solve()
@@ -170,23 +171,18 @@ def solve_marathos_ocp(setting):
     ocp_solver.print_statistics() # encapsulates: stat = ocp_solver.get_stats("statistics")
     sqp_iter = ocp_solver.get_stats('sqp_iter')
     print(f'acados returned status {status}.')
+    time_tot = ocp_solver.get_stats('time_tot')
 
     # ocp_solver.store_iterate(f'it{ocp.solver_options.nlp_solver_max_iter}_{model.name}.json')
 
     # get solution
     simX = np.array([ocp_solver.get(i,"x") for i in range(N+1)])
     simU = np.array([ocp_solver.get(i,"u") for i in range(N)])
-    pi_multiplier = [ocp_solver.get(i, "pi") for i in range(N)]
-    print(f"cost function value = {ocp_solver.get_cost()}")
 
 
     # print summary
     print(f"solved Marathos test problem with settings {setting}")
-    print(f"cost function value = {ocp_solver.get_cost()} after {sqp_iter} SQP iterations")
-    # print(f"alphas: {alphas[:iter]}")
-    # print(f"total number of QP iterations: {sum(qp_iters[:iter])}")
-    # max_infeasibility = np.max(residuals[1:3])
-    # print(f"max infeasibility: {max_infeasibility}")
+    print(f"cost function value = {ocp_solver.get_cost()} after {sqp_iter} SQP iterations in {time_tot*1000:.2f} milliseconds.")
 
     # checks
     if status != 0:
@@ -195,9 +191,7 @@ def solve_marathos_ocp(setting):
     if PLOT:
         plot_linear_mass_system_X(shooting_nodes, simX)
         plot_linear_mass_system_U(shooting_nodes, simU)
-        # plot_linear_mass_system_X(shooting_nodes, simX)
 
-    # import pdb; pdb.set_trace()
     print(f"\n\n----------------------\n")
 
 if __name__ == '__main__':

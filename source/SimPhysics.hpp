@@ -261,23 +261,51 @@ namespace sim
   bool SimStepOcp()
   {
 
+    // for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    // {
+    //   gOcp->x_init[it->second.id] = it->second.position;
+    //   gOcp->x_init[it->second.id+NU] = it->second.velocity;
+    //   gOcp->u_init[it->second.id] = it->second.acceleration;
+    //   gOcp->x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+    //   gOcp->x_goal[it->second.id+NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+    // }
+
+    // gOcp->set_initial_state();
+    // gOcp->set_goal_state();
+
+    // if(!gOcp->solve()) return false;
+    
+    double x_lo[NX] = {0.0};
+    double x_up[NX] = {0.0};
+    double u_lo[NU] = {0.0};
+    double u_up[NU] = {0.0};
+
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      gOcp->x_init[it->second.id] = it->second.position;
-      gOcp->x_init[it->second.id+NU] = it->second.velocity;
-      gOcp->u_init[it->second.id] = it->second.acceleration;
-      gOcp->x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-      gOcp->x_goal[it->second.id+NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-    }
-
-    gOcp->set_initial_state();
-    gOcp->set_goal_state();
-
-    if(!gOcp->solve()) return false;
-
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-    {
-      it->second.acceleration = gOcp->u0[it->second.id];
+      
+      x_lo[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
+      x_up[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
+      x_lo[1] = -gJoints->at(it->first)->getMaxJointVelocity();
+      x_up[1] = gJoints->at(it->first)->getMaxJointVelocity();
+      u_lo[0] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+      u_up[0] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+      
+      gOcp->set_state_bounds(x_lo, x_up);
+      gOcp->set_control_bounds(u_lo, u_up);
+      
+      gOcp->x_init[0] = it->second.position;
+      gOcp->x_init[1] = it->second.velocity;
+      gOcp->u_init[0] = it->second.acceleration;
+      gOcp->x_goal[0] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+      gOcp->x_goal[1] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+      
+      gOcp->set_initial_state();
+      gOcp->set_goal_state();
+      
+      if(!gOcp->solve()) return false;
+      
+      it->second.acceleration = gOcp->u0[0];
+      // it->second.acceleration = gOcp->u0[it->second.id];
       it->second.velocity += gDt*it->second.acceleration;
       it->second.position += gDt*it->second.velocity;
 
