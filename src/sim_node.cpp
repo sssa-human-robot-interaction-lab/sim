@@ -27,7 +27,6 @@ int main(int argc, char ** argv)
 
   if(nh.hasParam("home"))
   {
-    ROS_INFO_STREAM("Found home position");
     std::vector<std::string> name;
     std::vector<double> position;
     nh.getParam("home/name", name);
@@ -37,6 +36,7 @@ int main(int argc, char ** argv)
       gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
     }
     sim::SimStepFk();
+    ROS_INFO_STREAM("Found home position.");
   }
 
   sim::SimROS sim_ros(nh, loop_hz);

@@ -111,9 +111,15 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   ROS_INFO_STREAM("\033[1;36mBuilding simulation scene, this may take a while...\033[0m");
 
+  gTimes->tic();
+
   gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(urdf_model));
 
-  ROS_INFO_STREAM("Collision matrix built!");
+  gTimes->toc();
+
+  ROS_INFO("Collision matrix generated in %.1f s", gTimes->total/1000.f);
+
+  gTimes->total = 0.f;
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
