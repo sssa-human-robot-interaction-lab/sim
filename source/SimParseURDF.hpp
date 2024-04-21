@@ -165,7 +165,11 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
+#if MANIPULATOR_CONVEX
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
+#else
+        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map);
+#endif
         shape->setRestOffset(CONTACT_REST_OFFSET);
         shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
       }

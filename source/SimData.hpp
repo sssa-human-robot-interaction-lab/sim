@@ -1,14 +1,21 @@
 #ifndef SIM_DATA_H
 #define SIM_DATA_H
 
-#include <chrono>
+#include <time.h>
 #include <ctype.h>
 #include <unistd.h>
-#include <time.h>
+
+#include <chrono>
+#include <future>
 #include <iostream>
+
 #include <Eigen/Dense>
 
 #include "PxPhysicsAPI.h"
+
+#include "../source/acados_ocp/include/linear_mass_controller.hpp"
+
+typedef LinearMassController SimOcp;
 
 using namespace physx;
 
@@ -94,20 +101,66 @@ namespace sim
 
      struct SimJointData
      {
-          SimJointData(uint16_t id, std::string name, PxReal speed_limit):
+          SimJointData(uint16_t id, std::string name, PxReal speel_limit):
                id(id),
                name(name),
                speed_limit(speed_limit)
           {};
+
+          void init_ocp(PxReal Tf, PxReal N)
+          {
+               ocp = new LinearMassController(Tf, N);
+          };
+
+          bool solve_ocp(PxReal dt, PxArticulationJointReducedCoordinate* joint)
+          {                              
+               ocp->x_init[0] =position;
+               ocp->x_init[1] =velocity;
+               ocp->u_init[0] =acceleration;
+               ocp->x_goal[0] = joint->getJointPosition(PxArticulationAxis::eSWING2);
+               ocp->x_goal[1] = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               
+               ocp->set_initial_state();
+               ocp->set_goal_state();
+               
+               if(!ocp->solve()) return false;
+               
+               acceleration =ocp->u0[0];
+               velocity += dt*acceleration;
+               position += dt*velocity;
+               velocity_cache =velocity;
+
+               return true;
+          };
+
+          void solve_ocp_async(PxReal dt, PxArticulationJointReducedCoordinate* joint)
+          {
+               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt, joint);
+          };
+
+          bool solve_ocp_wait()
+          {
+               return future.get();
+          };
           
           uint16_t id;
           std::string name;
+
+          std::future<bool> future;
+
           PxReal position = 0.f;
           PxReal velocity = 0.f;
           PxReal speed_limit = 0.f;
           PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
+
+          SimOcp* ocp;
+
+          double x_lo[NX] = {0.0};
+          double x_up[NX] = {0.0};
+          double u_lo[NU] = {0.0};
+          double u_up[NU] = {0.0};
      };
 
      struct SimMeshActorData

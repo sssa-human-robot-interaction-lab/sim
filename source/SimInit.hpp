@@ -10,9 +10,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gDt = 1.f/rate_hz;
 
-  int N = horizon/gDt;
-
-	gOcp = new LinearMassController(horizon, N);
+  gHorizon = horizon;
   
   initPhysics(cpus);
 
@@ -130,6 +128,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
     gArticulation = gPhysics->createArticulationReducedCoordinate();
     gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
     gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
+    gArticulation->setSolverIterationCounts(1U,1U);
   
     std::vector<urdf::LinkConstSharedPtr> chain = chain_links[i];
     fixed_frame = fixed_frames[i];
@@ -138,20 +137,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
     std::map<std::string, PxArticulationLink*> link_map;
     if(chain.front()->getParent() != nullptr)
     {
-      link_map[chain.front()->name] = gArticulation->createLink(NULL, 
-      rigid_actors_map[chain.front()->getParent()->name]->getGlobalPose()* PxTransform(
-        PxVec3(
-          chain.front()->parent_joint->parent_to_joint_origin_transform.position.x,
-          chain.front()->parent_joint->parent_to_joint_origin_transform.position.y,
-          chain.front()->parent_joint->parent_to_joint_origin_transform.position.z
-        ),
-        PxQuat(
-          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.x,
-          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.y,
-          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.z,
-          chain.front()->parent_joint->parent_to_joint_origin_transform.rotation.w
-        )
-      ));
+      link_map[chain.front()->name] = gArticulation->createLink(NULL, rigid_actors_map[chain.front()->getParent()->name]->getGlobalPose()*SimROSMsgToPx(chain.front()->parent_joint->parent_to_joint_origin_transform));
     }
     else
     {
@@ -173,8 +159,6 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gRoot = urdf_model.getRoot()->name;
 
-#if JOINT_OCP
-#else
   double x_lo[NX] = {0.0};
   double x_up[NX] = {0.0};
   double u_lo[NU] = {0.0};
@@ -182,17 +166,16 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
   {
-    x_lo[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
-    x_up[it->second.id] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
-    x_lo[it->second.id+LINEAR_MASS_NU] = -gJoints->at(it->first)->getMaxJointVelocity();
-    x_up[it->second.id+LINEAR_MASS_NU] = gJoints->at(it->first)->getMaxJointVelocity();
-    u_lo[it->second.id] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
-    u_up[it->second.id] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+    x_lo[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
+    x_up[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
+    x_lo[1] = -gJoints->at(it->first)->getMaxJointVelocity();
+    x_up[1] = gJoints->at(it->first)->getMaxJointVelocity();
+    u_lo[0] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+    u_up[0] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+    it->second.init_ocp(horizon, horizon/gDt);
+    it->second.ocp->set_state_bounds(x_lo, x_up);
+    it->second.ocp->set_control_bounds(u_lo, u_up);
   }
-
-  gOcp->set_state_bounds(x_lo, x_up);
-  gOcp->set_control_bounds(u_lo, u_up);
-#endif
 
   rJointState.name.resize(gJointsData->size());
   rJointState.position.resize(gJointsData->size());
@@ -207,7 +190,9 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
   rPose.points.resize(1);
   rSimulationData.data.resize(8);
 
-  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gOcp->horizon() << " s)");
+  gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
+
+  ROS_INFO_STREAM("Initialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s)");
 
   return true;
 }

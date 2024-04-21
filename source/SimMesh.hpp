@@ -85,6 +85,7 @@ namespace sim
 
     meshDesc.sdfDesc = new PxSDFDesc;
     meshDesc.sdfDesc->spacing = mesh_data->spacing;
+    meshDesc.sdfDesc->numThreadsForSdfConstruction = PxThread::getNbPhysicalCores();
 
     return meshDesc;
   }

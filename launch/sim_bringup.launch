@@ -8,7 +8,7 @@
 
     <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
         <param name="loop_hz" value="$(arg loop_hz)"/>
-	<param name="horizon" value="$(arg horizon)"/>
+	    <param name="horizon" value="$(arg horizon)"/>
     </node>
 
     <group unless="$(arg bimanual)">

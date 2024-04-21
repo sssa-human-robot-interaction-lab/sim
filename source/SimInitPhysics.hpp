@@ -140,11 +140,11 @@ void initPhysics(std::vector<int> cpus)
 		{
 			affinityMasks[i] = 1 << cpus[i + 1];
 		}
-		gDispatcher = PxDefaultCpuDispatcherCreate(cpus.size() - 1, affinityMasks);
+		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, affinityMasks);
 	}
 	else
 	{
-		gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
+		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
 	}
 
 	sceneDesc.cpuDispatcher = gDispatcher;
@@ -156,7 +156,7 @@ void initPhysics(std::vector<int> cpus)
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
 #else
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
+	sceneDesc.broadPhaseType = PxBroadPhaseType::ePABP;
 #endif
 
 	sceneDesc.filterShader	= word2KillFilter;
