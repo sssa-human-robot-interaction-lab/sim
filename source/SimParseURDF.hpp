@@ -94,7 +94,7 @@ namespace sim
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eSUBGROUP,0,0));
 
       if (geom->type == urdf::Geometry::CYLINDER)
       {
@@ -171,7 +171,7 @@ namespace sim
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map);
 #endif
         shape->setRestOffset(CONTACT_REST_OFFSET);
-        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eMANIPULATOR,0,0));
       }
     }
   }
@@ -258,7 +258,7 @@ namespace sim
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eOTHER,0,0));
       shape->setLocalPose(SimROSMsgToPx(link->collision->origin));
     }
   }

@@ -206,6 +206,24 @@ namespace sim
           return ptr;
      };
 
+     enum SimActorType
+     {
+          eOTHER,
+          eMANIPULATOR,
+          eSUBGROUP,
+          eTHROW
+     };
+
+     bool SimPreCheckCollisionType(unsigned int type1, unsigned int type2)
+     {
+          if (type1 == SimActorType::eOTHER && type2 == SimActorType::eOTHER)
+               return true;
+          else if (type1 == SimActorType::eOTHER && type2 == SimActorType::eTHROW)
+               return true;
+          else
+               return false;     
+     };
+
      enum SimInv
      {
           eSVF,
