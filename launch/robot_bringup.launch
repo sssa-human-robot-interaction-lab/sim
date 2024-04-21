@@ -2,6 +2,7 @@
 <launch>
 
   <arg name="rviz" default="true"/>
+  <arg name="home" default="false"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="prefix" default=""/>
@@ -62,5 +63,7 @@
     <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>
+
+  <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
 
 </launch>

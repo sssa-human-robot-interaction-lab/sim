@@ -1,8 +1,17 @@
+# vscode settings
 .vscode
+
+# rviz configurations
 .etc
-build
+
+# external scene
 urdf/scenes/external.urdf.xacro
+
+# acados generated files
 *ocp.json
 c_generated_code
 __pycache__
+
+# home joint states
+config/home_joint_states.yaml
 ```

@@ -25,6 +25,20 @@ int main(int argc, char ** argv)
     return -1;
   }
 
+  if(nh.hasParam("home"))
+  {
+    ROS_INFO_STREAM("Found home position");
+    std::vector<std::string> name;
+    std::vector<double> position;
+    nh.getParam("home/name", name);
+    nh.getParam("home/position", position);
+    for (int i = 0; i < name.size(); i++)
+    {
+      gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
+    }
+    sim::SimStepFk();
+  }
+
   sim::SimROS sim_ros(nh, loop_hz);
 
   ros::AsyncSpinner spinner(2);
