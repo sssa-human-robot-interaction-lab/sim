@@ -3,7 +3,12 @@
 
 // Number of simulation threads
 #ifndef SIM_THREADS
-  #define SIM_THREADS 8
+  #define SIM_THREADS 0
+#endif
+
+// Use parallel collision detection
+#ifndef USE_PABP
+  #define USE_PABP 1
 #endif
 
 // Half of the minimum allowed distance between collision shapes
