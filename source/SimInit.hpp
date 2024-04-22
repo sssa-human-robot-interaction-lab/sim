@@ -132,12 +132,13 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
 
   gArticulationPtrBuffer.resize(end_effectors.size());
 
+  gArticulationAggregates = new PxAggregate*[end_effectors.size()];
+
   for (unsigned int i = 0; i < chain_links.size(); ++i)
   {
     
     gArticulation = gPhysics->createArticulationReducedCoordinate();
     gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-    gArticulation->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, false);
     gArticulation->setSolverIterationCounts(1U,1U);
   
     std::vector<urdf::LinkConstSharedPtr> chain = chain_links[i];
@@ -163,7 +164,13 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
     {
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
-    gScene->addArticulation(*gArticulation);
+
+    gArticulationAggregates[i] = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
+
+    gArticulationAggregates[i]->addArticulation(*gArticulation);
+    
+    gScene->addAggregate(*gArticulationAggregates[i]);
+
     gArticulationPtrBuffer[i] = new SimArticulationData(i, gArticulation, link_map[end_effector], fixed_frame, gJointsData->size());
   }   
 

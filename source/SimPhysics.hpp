@@ -48,6 +48,7 @@ namespace sim
   static PxReal jScale = 1.f;
   static PxReal jScaleConfig = 1.f;
   static PxAggregate* gStaticAggregate = NULL;
+  static PxAggregate** gArticulationAggregates = NULL;
 
   static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
