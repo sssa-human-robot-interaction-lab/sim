@@ -175,6 +175,8 @@ void initPhysics(std::vector<int> cpus)
 
 	gScene = gPhysics->createScene(sceneDesc);
 
+	gStaticAggregate = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
+
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
@@ -240,6 +242,7 @@ bool stepPhysics()
 
 void cleanupPhysics()
 {
+	PX_RELEASE(gStaticAggregate);
   PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);

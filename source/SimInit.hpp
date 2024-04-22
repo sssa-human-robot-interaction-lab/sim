@@ -128,6 +128,8 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
     SimInsertOtherLink(other_links[i], rigid_actors_map);  
   }
 
+  gScene->addAggregate(*gStaticAggregate);
+
   gArticulationPtrBuffer.resize(end_effectors.size());
 
   for (unsigned int i = 0; i < chain_links.size(); ++i)

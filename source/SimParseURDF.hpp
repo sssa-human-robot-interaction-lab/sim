@@ -289,7 +289,9 @@ namespace sim
       SimInsertOtherLinkShape(link, link_map);
     }    
 
-    gScene->addActor(*link_map[link->name]);
+    gStaticAggregate->addActor(*link_map[link->name]);
+
+    // gScene->addActor(*link_map[link->name]);
 
   }
 
