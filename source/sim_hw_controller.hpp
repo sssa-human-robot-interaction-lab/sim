@@ -78,6 +78,8 @@ namespace sim_hw_controller
       m_joint_handles[it->second.id] = hw->getHandle(it->first);
     }
 
+    reset();
+
     m_sim = new sim::SimROS(nh, loop_hz);
 
     m_initialized = true;

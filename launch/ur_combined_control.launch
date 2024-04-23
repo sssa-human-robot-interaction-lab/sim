@@ -3,6 +3,7 @@
 
   <arg name="net" default="192.168.56"/>
   <arg name="robot" default="ur10e"/>
+  <arg name="headless" default="false"/>
   <arg name="interactive" default="true"/>
 
   <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />
@@ -15,6 +16,7 @@
     <arg name="script_sender_port" value="50012"/>
     <arg name="trajectory_port" value="50013"/>
     <arg name="script_command_port" value="50014"/>
+    <arg name="headless_mode" value="$(arg headless)"/>
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/left_$(arg robot)_robot_calibration.yaml" />
   </include>
 
@@ -25,6 +27,7 @@
     <arg name="script_sender_port" value="50022"/>
     <arg name="trajectory_port" value="50023"/>
     <arg name="script_command_port" value="50024"/>
+    <arg name="headless_mode" value="$(arg headless)"/>
     <arg name="kinematics_config" value="$(optenv HOME)/.ros/right_$(arg robot)_robot_calibration.yaml" />
   </include>
 
