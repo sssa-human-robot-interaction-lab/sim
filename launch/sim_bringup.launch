@@ -1,11 +1,14 @@
 <?xml version="1.0"?>
 <launch>
-
+    
+    <arg name="loop_hz" default="125"/>
+    <arg name="horizon" default="0.2"/>
     <arg name="bimanual" default="false"/>
     <arg name="interactive" default="true"/>
 
     <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
-        <param name="loop_hz" value="125"/>
+        <param name="loop_hz" value="$(arg loop_hz)"/>
+	    <param name="horizon" value="$(arg horizon)"/>
     </node>
 
     <group unless="$(arg bimanual)">

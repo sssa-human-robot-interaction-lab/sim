@@ -33,6 +33,7 @@ find_package(assimp REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
+  cfg/SimGrasp.cfg
   cfg/SimThrows.cfg
 )
 

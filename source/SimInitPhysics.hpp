@@ -75,8 +75,11 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
-		return PxFilterFlag::eKILL;
+	if (SimPreCheckCollisionType(filterData0.word1, filterData1.word1))
+		return PxFilterFlag::eSUPPRESS;
+	if (filterData0.word1 != SimActorType::eSUBGROUP && filterData1.word1 != SimActorType::eSUBGROUP)
+		if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
+			return PxFilterFlag::eSUPPRESS;
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -89,6 +92,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   dynamic->setMass(0.f);
   dynamic->setLinearVelocity(velocity);
   PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
+	shape->setSimulationFilterData(PxFilterData(0, SimActorType::eTHROW, 0, 0));
 	shape->setRestOffset(CONTACT_REST_OFFSET);
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
@@ -117,6 +121,17 @@ void initPhysics(std::vector<int> cpus)
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 
 	PxCookingParams params(scale);
+#if USE_CUDA
+	params.buildGPUData = true;
+	PxCudaContextManagerDesc cudaContextManagerDesc;
+	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
+	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
+	{
+		gCudaContextManager->release();
+		gCudaContextManager = NULL;
+		printf("Failed to initialize cuda context.\n");
+	}
+#endif
 
 	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
@@ -129,16 +144,28 @@ void initPhysics(std::vector<int> cpus)
 		{
 			affinityMasks[i] = 1 << cpus[i + 1];
 		}
-		gDispatcher = PxDefaultCpuDispatcherCreate(cpus.size() - 1, affinityMasks);
+		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, affinityMasks);
 	}
 	else
 	{
-		gDispatcher = PxDefaultCpuDispatcherCreate(0, NULL);
+		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
 	}
 
 	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
+#if USE_CUDA
+	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
+	sceneDesc.gpuMaxNumPartitions = 1;
+  sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
+	if (!sceneDesc.cudaContextManager)
+		sceneDesc.cudaContextManager = gCudaContextManager;
+#else
+#if USE_PABP
+	sceneDesc.broadPhaseType = PxBroadPhaseType::ePABP;
+#else
+	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
+#endif
+#endif
 
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
@@ -147,6 +174,8 @@ void initPhysics(std::vector<int> cpus)
 	sceneDesc.solverType = PxSolverType::ePGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
+
+	gStaticAggregate = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
@@ -179,13 +208,14 @@ void initPhysics(std::vector<int> cpus)
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
   gCoefficients = new SimCoefficients();
+	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
 	gObstacles = new std::map<std::string, PxRigidDynamic*>();
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
-#ifdef DYNAMIC_ACTORS
+#if DYNAMIC_ACTORS
 	gMeshActors = new std::map<std::string, PxRigidDynamic*>();
 #else
 	gMeshActors = new std::map<std::string, PxRigidStatic*>();
@@ -203,7 +233,7 @@ bool stepPhysics()
 {
   gTimes->time<void>(SimStepIk, &gTimes->ik);
   gTimes->time<void>(SimStepPhysics, &gTimes->px);
-#ifdef OCP
+#if OCP
   if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
 #endif
   gTimes->time<void>(SimStepFk, &gTimes->fk);	
@@ -212,9 +242,13 @@ bool stepPhysics()
 
 void cleanupPhysics()
 {
+	PX_RELEASE(gStaticAggregate);
   PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
+#if USE_CUDA
+	PX_RELEASE(gCudaContextManager);
+#endif
 	PX_RELEASE(gFoundation);
 }

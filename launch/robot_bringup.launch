@@ -2,10 +2,13 @@
 <launch>
 
   <arg name="rviz" default="true"/>
+  <arg name="home" default="false"/>
   <arg name="robot" default="ur10e"/>
   <arg name="scene" default="none"/>
   <arg name="prefix" default=""/>
   <arg name="gripper" default="none"/>
+  <arg name="horizon" default="0.2"/>
+  <arg name="loop_hz" default="125"/>
   <arg name="bimanual" default="false"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
@@ -55,8 +58,12 @@
   </node>
 
   <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
+  	<arg name="loop_hz" value="$(arg loop_hz)"/>
+  	<arg name="horizon" value="$(arg horizon)"/>
     <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>
+
+  <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
 
 </launch>

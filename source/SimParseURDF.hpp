@@ -61,7 +61,7 @@ namespace sim
 
   void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
   {
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
     if(link->visual != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->visual->geometry;
@@ -74,18 +74,18 @@ namespace sim
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-#ifndef GRIPPER_CONVEX
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-#else
+#if GRIPPER_CONVEX
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#else
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }
       else 
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gMaterial);
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
         urdf::Pose pose = link->visual->origin;
 #else
         urdf::Pose pose = link->collision->origin;
@@ -94,7 +94,7 @@ namespace sim
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eSUBGROUP,0,0));
 
       if (geom->type == urdf::Geometry::CYLINDER)
       {
@@ -113,7 +113,7 @@ namespace sim
 
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
 
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
     if(link->visual_array.size())
     {
       urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
@@ -165,9 +165,13 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
+#if MANIPULATOR_CONVEX
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
+#else
+        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map);
+#endif
         shape->setRestOffset(CONTACT_REST_OFFSET);
-        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eMANIPULATOR,0,0));
       }
     }
   }
@@ -211,7 +215,7 @@ namespace sim
       joint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
       joint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
-      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name));
+      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name, link->parent_joint->limits->velocity));
       gJoints->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
     }
     else{
@@ -254,7 +258,7 @@ namespace sim
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],0,0,0));
+      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eOTHER,0,0));
       shape->setLocalPose(SimROSMsgToPx(link->collision->origin));
     }
   }
@@ -285,7 +289,9 @@ namespace sim
       SimInsertOtherLinkShape(link, link_map);
     }    
 
-    gScene->addActor(*link_map[link->name]);
+    gStaticAggregate->addActor(*link_map[link->name]);
+
+    // gScene->addActor(*link_map[link->name]);
 
   }
 

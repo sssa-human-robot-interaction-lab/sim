@@ -6,29 +6,8 @@
 #include <queue>
 #include <vector>
 
-#ifndef CONTACT_REST_OFFSET
-  #define CONTACT_REST_OFFSET 0.004f
-#endif
-
-#ifndef SUBSTEPS
-  #define SUBSTEPS 5.f
-#endif
-
-#ifndef SIGMA
-  #define SIGMA 0.1f
-#endif
-
-#define OCP
-
-#define GRIPPER_VISUAL
-
-// #define DYNAMIC_ACTORS
-
-#define GRIPPER_CONVEX
-
+#include "SimOptions.h"
 #include "SimMath.hpp"
-
-#include "../source/acados_ocp/include/linear_mass_controller.hpp"
 
 extern void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity);
 extern void lockActor(PxRigidDynamic* actor);
@@ -36,6 +15,9 @@ extern void unlockActor(PxRigidDynamic* actor);
 
 namespace sim
 {
+#if USE_CUDA
+  static PxCudaContextManager* gCudaContextManager = NULL;
+#endif
   static PxDefaultAllocator		gAllocator;
   static PxDefaultErrorCallback	gErrorCallback;
   static PxFoundation*			gFoundation		= NULL;
@@ -60,8 +42,13 @@ namespace sim
   static PxTransform* gThrowPose = NULL;
   static PxTransform* gFixedFrameTransform = NULL;
   static PxReal gDt = 0.f;
+  static PxReal gHorizon = 0.f;
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
+  static PxReal jScale = 1.f;
+  static PxReal jScaleConfig = 1.f;
+  static PxAggregate* gStaticAggregate = NULL;
+  static PxAggregate** gArticulationAggregates = NULL;
 
   static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
@@ -74,7 +61,7 @@ namespace sim
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
-#ifdef DYNAMIC_ACTORS
+#if DYNAMIC_ACTORS
   static std::map<std::string, PxRigidDynamic*>* gMeshActors = NULL;
 #else
   static std::map<std::string, PxRigidStatic*>* gMeshActors = NULL;
@@ -87,6 +74,7 @@ namespace sim
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
+  static SimGraspCoefficients* gGraspCoefficients = NULL;
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
@@ -146,7 +134,6 @@ namespace sim
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;
 
-  static LinearMassController* gOcp;
   void SimIkPrepare()
   {
     PxU32 nRows;
@@ -172,7 +159,7 @@ namespace sim
 
     gOperationalSpace->p.update(gPose->p, gTargetPose->p, gTwist->linear);
     gOperationalSpace->o.update(gPose->q, gTargetPose->q, gTwist->angular);
-    gOperationalSpace->o.scale(gCoefficients->rotation);
+    gOperationalSpace->o.scale(gGraspCoefficients->rotation);
     
   }
 
@@ -185,7 +172,7 @@ namespace sim
         gOperationalSpace->update(gCoefficients->gain);
         break;
       case SimTask::eACCELERATION:
-        gOperationalSpace->update(gCoefficients->gain, (0.5f + gCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+        gOperationalSpace->update(gCoefficients->gain, (0.5f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
         break;
     }
 
@@ -204,8 +191,8 @@ namespace sim
             gCache->jointVelocity[it->second.id - jOff] =  gOperationalSpace->q_dot(it->second.id - jOff);
             break;
           case SimTask::eACCELERATION:
-#ifdef OCP
-            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gOcp->horizon()*gOperationalSpace->q_ddot(it->second.id - jOff);
+#if OCP
+            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gHorizon*gOperationalSpace->q_ddot(it->second.id - jOff);
 #else
             gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gDt*gOperationalSpace->q_ddot(it->second.id - jOff);  
 #endif
@@ -218,6 +205,15 @@ namespace sim
 
   void SimStepPrepare()
   {
+    if(jScale != jScaleConfig)
+    {
+      for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        gJoints->at(it->first)->setMaxJointVelocity(jScaleConfig*it->second.speed_limit);
+      }
+      jScale = jScaleConfig;
+    }
+
     for(PxU32 i = 0; i < gThrows->size(); ++i)
     {
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
@@ -234,10 +230,10 @@ namespace sim
 
   void SimStep()
   {
-#ifdef OCP
+#if OCP
     for(float n = 1; n <= SUBSTEPS; ++n)
     {
-      gScene->simulate(gOcp->horizon()/SUBSTEPS);
+      gScene->simulate(gHorizon/(float)SUBSTEPS);
 #else
     {
       gScene->simulate(gDt);
@@ -248,38 +244,30 @@ namespace sim
 
   bool SimStepOcp()
   {
-
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      gOcp->x_init[it->second.id] = it->second.position;
-      gOcp->x_init[it->second.id+NU] = it->second.velocity;
-      gOcp->u_init[it->second.id] = it->second.acceleration;
-      gOcp->x_goal[it->second.id] = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
-      gOcp->x_goal[it->second.id+NU] = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+#if OCP_ASYNC
+      it->second.solve_ocp_async(gDt, gJoints->at(it->first));
     }
 
-    gOcp->set_initial_state();
-    gOcp->set_goal_state();
-
-    if(!gOcp->solve()) return false;
-
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      it->second.acceleration = gOcp->u0[it->second.id];
-      it->second.velocity += gDt*it->second.acceleration;
-      it->second.position += gDt*it->second.velocity;
-
-      it->second.velocity_cache = it->second.velocity;
+      if (!it->second.solve_ocp_wait())
+      {
+        return false;
+      }
     }
+#else
+      it->second.solve_ocp(gDt, gJoints->at(it->first));
+    }
+#endif
 
     return true;
-
   }
 
   void SimFkStep()
   {
     bool update_pose = false;
-
     PxU8 id;
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
@@ -293,7 +281,7 @@ namespace sim
           it->second.position_ptr = nullptr;
           update_pose = true;
         }
-#ifdef OCP
+#if OCP
         gCache->jointPosition[it->second.id - jOff] = it->second.position;
         gCache->jointVelocity[it->second.id - jOff] = it->second.velocity;
       }
@@ -317,7 +305,7 @@ namespace sim
   void SimStepActors()
   {
 
-#ifdef DYNAMIC_ACTORS
+#if DYNAMIC_ACTORS
     if(gCoefficients->lock != SimLock::eNONE)
     {
       switch (gCoefficients->lock)
@@ -383,8 +371,8 @@ namespace sim
 
     if(gThrowsAdd->size())
     {
-      float x = (1.f -gThrowsCoefficients->prec)*(-SIGMA + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*SIGMA))));
-      float y = (1.f -gThrowsCoefficients->prec)*(-SIGMA + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*SIGMA))));
+      float x = (1.f -gThrowsCoefficients->prec)*(-0.1f + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*0.1f))));
+      float y = (1.f -gThrowsCoefficients->prec)*(-0.1f + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*0.1f))));
       createThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
       gThrowsAdd->pop();
     }

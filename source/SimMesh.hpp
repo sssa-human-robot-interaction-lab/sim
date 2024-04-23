@@ -44,7 +44,7 @@ namespace sim
       std::cout << "Unsupported mesh format: " << filename << std::endl;
     }
     
-#ifdef GRIPPER_VISUAL
+#if GRIPPER_VISUAL
     urdf::Pose pose = link->visual->origin;
 #else
     urdf::Pose pose = link->collision->origin;
@@ -85,6 +85,7 @@ namespace sim
 
     meshDesc.sdfDesc = new PxSDFDesc;
     meshDesc.sdfDesc->spacing = mesh_data->spacing;
+    meshDesc.sdfDesc->numThreadsForSdfConstruction = PxThread::getNbPhysicalCores();
 
     return meshDesc;
   }
