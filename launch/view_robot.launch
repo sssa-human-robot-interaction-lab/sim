@@ -5,6 +5,7 @@
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
   <arg name="bimanual" default="false"/>
+  <arg name="joint_state_publisher_gui" default="true"/>
 
   <include file="$(find sim)/launch/robot_bringup.launch">
     <arg name="rviz" value="true"/>
@@ -16,6 +17,6 @@
     <arg name="gripper_state_publisher" value="false"/>
   </include>
   
-  <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>
+  <node if="$(arg joint_state_publisher_gui)" name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>
 
 </launch>
