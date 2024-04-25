@@ -402,11 +402,11 @@ namespace sim
   {
     SimROSSubscribers(ros::NodeHandle& nh)
     {
-      pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 1, sim::SimROSPoseCallback);
-      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 1, sim::SimROSWrenchCallback);
-      throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 1, sim::SimROSRvizThrowCallback);
-      obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 1, sim::SimROSObstacleCallback);
-      state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 1, sim::SimROSSetJointStateCallback);
+      pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
+      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 10, sim::SimROSWrenchCallback);
+      throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
+      obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
+      state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
     }
     ros::Subscriber pose;

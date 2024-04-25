@@ -90,6 +90,7 @@ namespace sim_hw_controller
   template <class HardwareInterface>
   void SimHwController<HardwareInterface>::starting(const ros::Time& time)
   {
+    reset();
   }
 
   template <>
