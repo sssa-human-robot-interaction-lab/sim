@@ -6,6 +6,7 @@
   <arg name="scene" default="none"/>
   <arg name="gripper" default="none"/>
   <arg name="robot_ip" default="127.0.0.1"/>
+  <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
   <arg name="gripper_state_publisher" default="false"/>
 
@@ -21,7 +22,7 @@
     <param name="end_effector" value="tool0"/>
   </group>
 
-  <include if="$(arg interactive)" file="$(find sim)/launch/ur_control.launch">
+  <include if="$(arg autostart)" file="$(find sim)/launch/ur_control.launch">
     <arg name="robot_ip" value="$(arg robot_ip)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>

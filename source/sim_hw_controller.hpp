@@ -105,11 +105,11 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
+    step();
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       m_joint_handles[it->second.id].setCommand(it->second.velocity);
     }
-    step();
   }
 
 } // namespace sim_hw_controller
