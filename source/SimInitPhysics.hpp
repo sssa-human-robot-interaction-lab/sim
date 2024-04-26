@@ -155,7 +155,6 @@ void initPhysics(std::vector<int> cpus)
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #if USE_CUDA
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
-	sceneDesc.gpuMaxNumPartitions = 1;
   sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
@@ -175,7 +174,7 @@ void initPhysics(std::vector<int> cpus)
 
 	gScene = gPhysics->createScene(sceneDesc);
 
-	gStaticAggregate = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
+	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
