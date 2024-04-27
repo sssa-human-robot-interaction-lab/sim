@@ -329,19 +329,13 @@ namespace sim
 
     if(gMeshActorsAdd->size())
     {
-#if DYNAMIC_ACTORS
-#else 
-      gStaticAggregate->addActor(*gMeshActors->at(gMeshActorsAdd->front()));
-#endif
+      gScene->addActor(*gMeshActors->at(gMeshActorsAdd->front()));
       gMeshActorsAdd->pop();
     }
 
     if(gMeshActorsRemove->size())
     {
-#if DYNAMIC_ACTORS
-#else
-      gStaticAggregate->removeActor(*gMeshActors->at(gMeshActorsRemove->front()));
-#endif
+      gScene->removeActor(*gMeshActors->at(gMeshActorsRemove->front()));
       gMeshActors->at(gMeshActorsRemove->front())->release();
       gMeshActors->erase(gMeshActorsRemove->front());
       gMeshActorsData->erase(gMeshActorsRemove->front());

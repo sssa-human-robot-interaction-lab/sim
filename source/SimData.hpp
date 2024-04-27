@@ -215,24 +215,29 @@ namespace sim
           eMESH
      };
 
-     bool SimCheckDisabledCollisionType(unsigned int type1, unsigned int type2)
+     bool SimDoubleCheckCollisionType(unsigned int type1, unsigned int type2, unsigned int label1, unsigned int label2)
      {
-          if (type1 == SimActorType::eOTHER && type2 == SimActorType::eOTHER)
-               return true;
-          else if (type1 == SimActorType::eOTHER && type2 == SimActorType::eTHROW)
-               return SimCheckDisabledCollisionType(type2, type1);
-          else
-               return false;     
+          return (type1 == label1 && type2 == label2) || (type1 == label2 && type2 == label1);
+     }
+
+     bool SimCheckDisabledCollisionType(unsigned int t1, unsigned int t2)
+     {
+          if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eOTHER));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eTHROW));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eMESH));
+          else return false;  
+
+          return true;
      };
 
-     bool SimCheckForcedCollisionType(unsigned int type1, unsigned int type2)
+     bool SimCheckForcedCollisionType(unsigned int t1, unsigned int t2)
      {
-          if (type1 == SimActorType::eSUBGROUP && type2 == SimActorType::eSUBGROUP)
-               return true;
-          else if (type1 == SimActorType::eSUBGROUP && type2 == SimActorType::eMESH)
-               return SimCheckForcedCollisionType(type2, type1);
-          else
-               return false;
+          if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eSUBGROUP));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eTHROW));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eMESH));
+          else return false;
+
+          return true; 
      };
 
      enum SimInv
