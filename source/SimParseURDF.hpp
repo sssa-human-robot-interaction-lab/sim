@@ -75,12 +75,12 @@ namespace sim
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-#if GRIPPER_CONVEX
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-#else
+#if USE_CUDA
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#else
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }
       else 
@@ -166,11 +166,7 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-#if MANIPULATOR_CONVEX
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-#else
-        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map);
-#endif
         shape->setRestOffset(CONTACT_REST_OFFSET);
         shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eMANIPULATOR,0,0));
       }
@@ -291,8 +287,6 @@ namespace sim
     }    
 
     gStaticAggregate->addActor(*link_map[link->name]);
-
-    // gScene->addActor(*link_map[link->name]);
 
   }
 

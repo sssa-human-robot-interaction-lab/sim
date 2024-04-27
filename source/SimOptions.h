@@ -8,7 +8,7 @@
 
 #ifndef CONTACT_REST_OFFSET
   // Half of the minimum allowed distance between collision shapes
-  #define CONTACT_REST_OFFSET 0.001f
+  #define CONTACT_REST_OFFSET 0.004f
 #endif
 
 #ifndef SUBSTEPS
@@ -31,23 +31,16 @@
   #define OCP_ASYNC 1
 #endif
 
-#ifndef MANIPULATOR_CONVEX
-  // Generate convex hulls for collision detection of manipulator links
-  #define MANIPULATOR_CONVEX 1
-#endif
-
 #ifndef GRIPPER_VISUAL
-  // Use the viusalization meshes of the gripper for collision detection
-  #define GRIPPER_VISUAL 0
-#endif
-
-#ifndef GRIPPER_CONVEX
-  // Use the convex hulls of the gripper visualization meshes for collision detection
-  #define GRIPPER_CONVEX 1
+  // @brief Use the viusalization meshes of the gripper for collision detection.
+  // Requires USE_CUDA to directly use the triangle meshes for collision detection.
+  // Otherwise, the meshes are converted to convex hulls.
+  #define GRIPPER_VISUAL 1
 #endif
 
 #ifndef DYNAMIC_ACTORS
-  // Allow runtime insertion of dynamic objects, treated as static objects otherwise
+  // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise
+  // In both cases, USE_CUDA is required to use the triangle meshes for collision detection.
   #define DYNAMIC_ACTORS 0
 #endif
 

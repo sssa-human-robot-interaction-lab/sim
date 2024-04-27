@@ -5,14 +5,14 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int> cpus = {})
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
 {
 
   gDt = 1.f/rate_hz;
 
   gHorizon = horizon;
   
-  initPhysics(cpus);
+  initPhysics();
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))

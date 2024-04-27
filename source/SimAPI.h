@@ -69,31 +69,7 @@ namespace sim
         nh_private.getParam("horizon", horizon);
       }
 
-      std::vector<int> cpus;
-      if(nh_private.hasParam("affinity_mask"))
-      {
-        ROS_INFO_STREAM("Found CPU affinity mask");
-
-        std::string cpus_string;
-        nh_private.getParam("affinity_mask", cpus_string);
-
-        if (cpus_string.empty())
-        {
-          nh_private.getParam("affinity_mask", cpus);
-        }
-        else
-        {
-          cpus = SimParseArgList<int>(cpus_string);
-        }
-
-        if(!SimScheduleCPUs(cpus))
-        {
-          ROS_ERROR_STREAM("Failed to set CPU affinity");
-          return false;
-        }
-      }
-
-      return SimInit(nh, *loop_hz, horizon, cpus);
+      return SimInit(nh, *loop_hz, horizon);
   }
 
 } // namespace sim

@@ -110,6 +110,7 @@ namespace sim
     convexDesc.points.stride = sizeof(PxVec3);
     convexDesc.points.data = reinterpret_cast<const PxVec3*>(&verts[0][0]);
     convexDesc.flags = PxConvexFlag::eCOMPUTE_CONVEX;
+    convexDesc.vertexLimit = 64;
 
     return PxCreateConvexMesh(gCooking->getParams(), convexDesc, gPhysics->getPhysicsInsertionCallback());
   }
