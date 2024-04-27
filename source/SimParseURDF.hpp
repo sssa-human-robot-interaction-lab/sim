@@ -66,20 +66,22 @@ namespace sim
     if(link->visual != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->visual->geometry;
+      urdf::Pose pose = link->visual->origin;
 #else
     if(link->collision != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
+      urdf::Pose pose = link->collision->origin;
 #endif
       PxShape* shape;
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
 #if USE_CUDA
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, 0.001f);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #else
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }

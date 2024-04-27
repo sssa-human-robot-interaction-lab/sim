@@ -8,7 +8,7 @@
 
 #ifndef CONTACT_REST_OFFSET
   // Half of the minimum allowed distance between collision shapes
-  #define CONTACT_REST_OFFSET 0.004f
+  #define CONTACT_REST_OFFSET 0.001f
 #endif
 
 #ifndef SUBSTEPS
@@ -18,7 +18,7 @@
 
 #ifndef USE_CUDA
   // Use the GPU for collision detection
-  #define USE_CUDA 0
+  #define USE_CUDA 1
 #endif
 
 #ifndef OCP
@@ -35,13 +35,13 @@
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.
   // Otherwise, the meshes are converted to convex hulls.
-  #define GRIPPER_VISUAL 1
+  #define GRIPPER_VISUAL 0
 #endif
 
 #ifndef DYNAMIC_ACTORS
   // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise
   // In both cases, USE_CUDA is required to use the triangle meshes for collision detection.
-  #define DYNAMIC_ACTORS 0
+  #define DYNAMIC_ACTORS 1
 #endif
 
 #endif // SIM_OPTIONS_H

@@ -211,17 +211,28 @@ namespace sim
           eOTHER,
           eMANIPULATOR,
           eSUBGROUP,
-          eTHROW
+          eTHROW,
+          eMESH
      };
 
-     bool SimPreCheckCollisionType(unsigned int type1, unsigned int type2)
+     bool SimCheckDisabledCollisionType(unsigned int type1, unsigned int type2)
      {
           if (type1 == SimActorType::eOTHER && type2 == SimActorType::eOTHER)
                return true;
           else if (type1 == SimActorType::eOTHER && type2 == SimActorType::eTHROW)
-               return true;
+               return SimCheckDisabledCollisionType(type2, type1);
           else
                return false;     
+     };
+
+     bool SimCheckForcedCollisionType(unsigned int type1, unsigned int type2)
+     {
+          if (type1 == SimActorType::eSUBGROUP && type2 == SimActorType::eSUBGROUP)
+               return true;
+          else if (type1 == SimActorType::eSUBGROUP && type2 == SimActorType::eMESH)
+               return SimCheckForcedCollisionType(type2, type1);
+          else
+               return false;
      };
 
      enum SimInv

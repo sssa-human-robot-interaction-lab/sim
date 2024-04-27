@@ -75,11 +75,18 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (SimPreCheckCollisionType(filterData0.word1, filterData1.word1))
+	if (SimCheckDisabledCollisionType(filterData0.word1, filterData1.word1))
+	{
 		return PxFilterFlag::eSUPPRESS;
-	if (filterData0.word1 != SimActorType::eSUBGROUP && filterData1.word1 != SimActorType::eSUBGROUP)
-		if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
-			return PxFilterFlag::eSUPPRESS;
+	}
+	else if (SimCheckForcedCollisionType(filterData0.word1, filterData1.word1))
+	{
+		
+	}
+	else if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
+	{
+		return PxFilterFlag::eSUPPRESS;
+	}
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
