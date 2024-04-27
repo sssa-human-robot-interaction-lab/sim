@@ -158,12 +158,6 @@ void initPhysics(std::vector<int> cpus)
   sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
-#else
-#if USE_PABP
-	sceneDesc.broadPhaseType = PxBroadPhaseType::ePABP;
-#else
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
-#endif
 #endif
 
 	sceneDesc.filterShader	= word2KillFilter;

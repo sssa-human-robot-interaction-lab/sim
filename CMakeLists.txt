@@ -5,6 +5,11 @@ set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
 set(PX_BUILD_TYPE release) 
 
+if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked" OR PX_BUILD_TYPE STREQUAL "release")
+else()
+  message(FATAL_ERROR "PX_BUILD_TYPE must be one of debug, checked, or release")
+endif()
+
 include(source/acados_ocp/cmake/acados_ocpConfig.cmake)
 
 add_compile_definitions(NDEBUG)
@@ -29,7 +34,7 @@ find_package(catkin REQUIRED
 )
 
 find_package(VTK REQUIRED)
-find_package(assimp REQUIRED)
+find_package(ASSIMP REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
@@ -51,12 +56,12 @@ target_link_libraries(${PROJECT_NAME}_combined_hw_interface ${catkin_LIBRARIES})
 
 set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 
+  ${acados_ocp_LIBRARIES}
   ${VTK_LIBRARIES}
-  ${acados_ocp_LIBRARIES} assimp
+  ${ASSIMP_LIBRARIES}
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXVehicle_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCharacterKinematic_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCooking_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
@@ -64,9 +69,13 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
 )
 
+if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked")
+  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};cuda")
+endif()
+
 add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 
-target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES} -pg)
+target_link_libraries(${PROJECT_NAME}_node ${${PROJECT_NAME}_LIBRARIES})
 
 add_library(${PROJECT_NAME}_hw_controller
   src/sim_hw_controller.cpp

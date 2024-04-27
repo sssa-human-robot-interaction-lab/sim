@@ -40,7 +40,8 @@ namespace sim
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f - cylinder->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxReal height = cylinder->length/2.f - cylinder->radius;
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, PxClamp(height, 0.0f, PX_MAX_F32)), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {

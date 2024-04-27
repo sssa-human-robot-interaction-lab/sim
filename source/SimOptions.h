@@ -6,14 +6,9 @@
   #define SIM_THREADS 0
 #endif
 
-#ifndef USE_PABP
-  // Use parallel collision detection
-  #define USE_PABP 1
-#endif
-
 #ifndef CONTACT_REST_OFFSET
   // Half of the minimum allowed distance between collision shapes
-  #define CONTACT_REST_OFFSET 0.004
+  #define CONTACT_REST_OFFSET 0.001f
 #endif
 
 #ifndef SUBSTEPS
@@ -52,7 +47,7 @@
 #endif
 
 #ifndef DYNAMIC_ACTORS
-  // Allow runtime insertion of dynamic objects
+  // Allow runtime insertion of dynamic objects, treated as static objects otherwise
   #define DYNAMIC_ACTORS 0
 #endif
 
