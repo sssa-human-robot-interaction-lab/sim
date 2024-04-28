@@ -1,59 +1,58 @@
 #ifndef SIM_OPTIONS_H
 #define SIM_OPTIONS_H
 
-// Number of simulation threads
 #ifndef SIM_THREADS
+  // Number of simulation threads
   #define SIM_THREADS 0
 #endif
 
-// Use parallel collision detection
-#ifndef USE_PABP
-  #define USE_PABP 1
-#endif
-
-// Half of the minimum allowed distance between collision shapes
 #ifndef CONTACT_REST_OFFSET
-  #define CONTACT_REST_OFFSET 0.004
+  // Half of the minimum allowed distance between collision shapes
+  #define CONTACT_REST_OFFSET 0.001f
 #endif
 
-// Simulation substeps per prediction step
 #ifndef SUBSTEPS
+  // Simulation substeps per prediction step
   #define SUBSTEPS 5
 #endif
 
-// Use the GPU for collision detection
 #ifndef USE_CUDA
-  #define USE_CUDA 0
+  // Use the GPU for collision detection
+  #define USE_CUDA 1
 #endif
 
-// Solve optimal control problem to derive joint accelerations
 #ifndef OCP
+  // Solve optimal control problem to derive joint accelerations
   #define OCP 1
 #endif
 
-// Use asynchronous optimization
 #ifndef OCP_ASYNC
+  // Use asynchronous optimization
   #define OCP_ASYNC 1
 #endif
 
-// Generate convex hulls for collision detection of manipulator links
-#ifndef MANIPULATOR_CONVEX
-  #define MANIPULATOR_CONVEX 1
-#endif
-
-// Use the viusalization meshes of the gripper for collision detection
 #ifndef GRIPPER_VISUAL
-  #define GRIPPER_VISUAL 0
+  // @brief Use the viusalization meshes of the gripper for collision detection.
+  // Requires USE_CUDA to directly use the triangle meshes for collision detection.
+  // Otherwise, the meshes are converted to convex hulls.
+  #define GRIPPER_VISUAL 1
 #endif
 
-// Use the convex hulls of the gripper visualization meshes for collision detection
 #ifndef GRIPPER_CONVEX
-  #define GRIPPER_CONVEX 1
+  // @brief Keep the convex hulls of the triangle meshes of the gripper for collision detection,
+  //  even if USE_CUDA is enabled.
+  #define GRIPPER_CONVEX 0
 #endif
 
-// Allow runtime insertion of dynamic objects
 #ifndef DYNAMIC_ACTORS
+  // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise
+  // In both cases, USE_CUDA is required to use the triangle meshes for collision detection.
   #define DYNAMIC_ACTORS 0
+#endif
+
+#ifndef COLLISION_INFO
+  // @brief Print collision information via ROS topic
+  #define COLLISION_INFO 0
 #endif
 
 #endif // SIM_OPTIONS_H

@@ -40,7 +40,8 @@ namespace sim
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, cylinder->length/2.f - cylinder->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxReal height = cylinder->length/2.f - cylinder->radius;
+        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, PxClamp(height, 0.0f, PX_MAX_F32)), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {
@@ -65,21 +66,23 @@ namespace sim
     if(link->visual != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->visual->geometry;
+      urdf::Pose pose = link->visual->origin;
 #else
     if(link->collision != nullptr)
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
+      urdf::Pose pose = link->collision->origin;
 #endif
       PxShape* shape;
       PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
-#if GRIPPER_CONVEX
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, link);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-#else
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, link, 0.001f);
+#if USE_CUDA && !GRIPPER_CONVEX
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, 0.001f);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+#else
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
+        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }
       else 
@@ -94,7 +97,8 @@ namespace sim
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eSUBGROUP,0,0));
+      assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
+      shape->setSimulationFilterData(PxFilterData(SimActorType::eSUBGROUP,gCollisionMatrix->id[link->name],0,0));
 
       if (geom->type == urdf::Geometry::CYLINDER)
       {
@@ -165,13 +169,10 @@ namespace sim
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       if (geom->type == urdf::Geometry::MESH)
       {
-#if MANIPULATOR_CONVEX
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-#else
-        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(geom, link, link_map);
-#endif
         shape->setRestOffset(CONTACT_REST_OFFSET);
-        shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eMANIPULATOR,0,0));
+        assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
+        shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
       }
     }
   }
@@ -258,7 +259,8 @@ namespace sim
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(CONTACT_REST_OFFSET);
-      shape->setSimulationFilterData(PxFilterData(gCollisionMatrix->id[link->name],SimActorType::eOTHER,0,0));
+      assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());       
+      shape->setSimulationFilterData(PxFilterData(SimActorType::eOTHER,gCollisionMatrix->id[link->name],0,0));
       shape->setLocalPose(SimROSMsgToPx(link->collision->origin));
     }
   }
@@ -290,8 +292,6 @@ namespace sim
     }    
 
     gStaticAggregate->addActor(*link_map[link->name]);
-
-    // gScene->addActor(*link_map[link->name]);
 
   }
 

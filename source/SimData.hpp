@@ -211,17 +211,35 @@ namespace sim
           eOTHER,
           eMANIPULATOR,
           eSUBGROUP,
-          eTHROW
+          eTHROW,
+          eMESH
      };
 
-     bool SimPreCheckCollisionType(unsigned int type1, unsigned int type2)
+     bool SimDoubleCheckCollisionType(unsigned int type1, unsigned int type2, unsigned int label1, unsigned int label2)
      {
-          if (type1 == SimActorType::eOTHER && type2 == SimActorType::eOTHER)
-               return true;
-          else if (type1 == SimActorType::eOTHER && type2 == SimActorType::eTHROW)
-               return true;
-          else
-               return false;     
+          return (type1 == label1 && type2 == label2) || (type1 == label2 && type2 == label1);
+     }
+
+     bool SimCheckDisabledCollisionType(unsigned int t1, unsigned int t2)
+     {
+          if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eOTHER));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eTHROW));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eMESH));
+          else return false;  
+
+          return true;
+     };
+
+     bool SimCheckForcedCollisionType(unsigned int t1, unsigned int t2)
+     {
+          if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eSUBGROUP));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eTHROW));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eMANIPULATOR, SimActorType::eTHROW));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eSUBGROUP, SimActorType::eMESH));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eMANIPULATOR, SimActorType::eMESH));
+          else return false;
+
+          return true; 
      };
 
      enum SimInv
@@ -385,6 +403,8 @@ namespace sim
           std::map<std::string, unsigned int> id;
           std::map<unsigned int, std::string> name;
           std::map<unsigned int, std::vector<unsigned int>> matrix;
+          std::queue<std::string> info;
+          std::stringstream strstream;
 
           bool is_disabled(std::string link1, std::string link2)
           {
@@ -396,6 +416,70 @@ namespace sim
           {
                return std::find(matrix[id1].begin(), matrix[id1].end(), id2) != matrix[id1].end()
                     || std::find(matrix[id2].begin(), matrix[id2].end(), id1) != matrix[id2].end();
+          }
+
+          void info_stream(unsigned int id, unsigned int t)
+          {
+               switch (t)
+               {
+                    case SimActorType::eTHROW:
+                         strstream << "*throw*";
+                         break;
+                    case SimActorType::eMESH:
+                         strstream << "*mesh*";
+                         break;
+                    default:
+                         strstream << name[id];
+                         break;
+               }
+               strstream << " (type ";
+               switch (t)
+               {
+               case SimActorType::eMANIPULATOR:
+                    strstream << "MANIPULATOR) ";
+                    break;
+               case SimActorType::eMESH:
+                    strstream << "MESH) ";
+                    break;
+               case SimActorType::eOTHER:
+                    strstream << "OTHER) ";
+                    break;
+               case SimActorType::eSUBGROUP:
+                    strstream << "SUBGROUP) ";
+                    break;
+               case SimActorType::eTHROW:
+                    strstream << "THROW) ";
+                    break;
+               default:
+                    strstream << "UNKOWN " << t << ") ";
+                    break;
+               }
+          }
+
+          void init_stream(unsigned int id1, unsigned int id2, unsigned int t1, unsigned int t2)
+          {
+#if COLLISION_INFO
+               strstream.str("");
+               struct timespec ts;
+               clock_gettime(CLOCK_REALTIME, &ts);
+               strstream << "[SIM] [" << ts.tv_sec << "." << ts.tv_nsec;
+               strstream << "] Pair: ";
+               info_stream(id1, t1);
+               strstream << "- ";
+               info_stream(id2, t2); 
+#endif              
+          }
+
+          void end_stream(const char* status)
+          {
+#if COLLISION_INFO
+                    strstream << status;
+                    if(info.size() > 10)
+                    {
+                         info.pop();
+                    }
+                    info.push(strstream.str());
+#endif
           }
      };
 

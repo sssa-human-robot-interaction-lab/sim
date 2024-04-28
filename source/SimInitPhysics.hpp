@@ -75,11 +75,22 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (SimPreCheckCollisionType(filterData0.word1, filterData1.word1))
-		return PxFilterFlag::eSUPPRESS;
-	if (filterData0.word1 != SimActorType::eSUBGROUP && filterData1.word1 != SimActorType::eSUBGROUP)
-		if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
-			return PxFilterFlag::eSUPPRESS;
+	gCollisionMatrix->init_stream(filterData0.word1, filterData1.word1, filterData0.word0, filterData1.word0);
+	if (SimCheckDisabledCollisionType(filterData0.word0, filterData1.word0))
+	{
+		gCollisionMatrix->end_stream("TYPE DISABLED");
+		return PxFilterFlag::eKILL;
+	}
+	else if (SimCheckForcedCollisionType(filterData0.word0, filterData1.word0))
+	{
+		gCollisionMatrix->end_stream("TYPE FORCED");
+	}
+	else if (gCollisionMatrix->is_disabled(filterData0.word1, filterData1.word1))
+	{
+		gCollisionMatrix->end_stream("MATRIX DISABLED");
+		return PxFilterFlag::eKILL;
+	}
+	gCollisionMatrix->end_stream("ENABLED");
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -92,7 +103,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   dynamic->setMass(0.f);
   dynamic->setLinearVelocity(velocity);
   PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
-	shape->setSimulationFilterData(PxFilterData(0, SimActorType::eTHROW, 0, 0));
+	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
 	shape->setRestOffset(CONTACT_REST_OFFSET);
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
@@ -113,16 +124,11 @@ void unlockActor(PxRigidDynamic* actor)
 	actor->setMass(1e-3f);
 }
 
-void initPhysics(std::vector<int> cpus)
+void initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
-	PxTolerancesScale scale;
-	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
-
-	PxCookingParams params(scale);
 #if USE_CUDA
-	params.buildGPUData = true;
 	PxCudaContextManagerDesc cudaContextManagerDesc;
 	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
 	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
@@ -133,49 +139,47 @@ void initPhysics(std::vector<int> cpus)
 	}
 #endif
 
+	PxTolerancesScale scale;
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
+
+	PxCookingParams params(scale);
+
+#if USE_CUDA
+	params.buildGPUData = true;
+	params.meshPreprocessParams |= PxMeshPreprocessingFlag::eDISABLE_CLEAN_MESH;
+	params.meshPreprocessParams |= PxMeshPreprocessingFlag::eDISABLE_ACTIVE_EDGES_PRECOMPUTE;
+#endif
+
 	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
 
-	if(cpus.size() > 1)
-	{
-		physx::PxU32 affinityMasks[cpus.size() - 1];
-		for (int i = 0; i < cpus.size() - 1; i++)
-		{
-			affinityMasks[i] = 1 << cpus[i + 1];
-		}
-		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, affinityMasks);
-	}
-	else
-	{
-		gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
-	}
-
-	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #if USE_CUDA
-	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
-	sceneDesc.gpuMaxNumPartitions = 1;
-  sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
+	
+	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 #else
-#if USE_PABP
-	sceneDesc.broadPhaseType = PxBroadPhaseType::ePABP;
-#else
-	sceneDesc.broadPhaseType = PxBroadPhaseType::eABP;
+	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #endif
-#endif
+
+	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
+	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+
+#if USE_CUDA
+	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
+	sceneDesc.gpuMaxNumPartitions = 8;
+#endif
 
 	sceneDesc.limits.maxNbActors = 32;
 	sceneDesc.solverType = PxSolverType::ePGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
 
-	gStaticAggregate = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
+	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
 	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);

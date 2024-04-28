@@ -5,14 +5,14 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int> cpus = {})
+bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
 {
 
   gDt = 1.f/rate_hz;
 
   gHorizon = horizon;
   
-  initPhysics(cpus);
+  initPhysics();
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
@@ -165,7 +165,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon, std::vector<int>
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
 
-    gArticulationAggregates[i] = gPhysics->createAggregate(32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
+    gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
 
     gArticulationAggregates[i]->addArticulation(*gArticulation);
     
