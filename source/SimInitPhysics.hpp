@@ -128,12 +128,7 @@ void initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
-	PxTolerancesScale scale;
-	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
-
-	PxCookingParams params(scale);
 #if USE_CUDA
-	params.buildGPUData = true;
 	PxCudaContextManagerDesc cudaContextManagerDesc;
 	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
 	if (gCudaContextManager && !gCudaContextManager->contextIsValid())
@@ -144,23 +139,38 @@ void initPhysics()
 	}
 #endif
 
+	PxTolerancesScale scale;
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
+
+	PxCookingParams params(scale);
+
+#if USE_CUDA
+	params.buildGPUData = true;
+#endif
+
 	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
 	PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
 
-	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
-
-	sceneDesc.cpuDispatcher = gDispatcher;
-	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #if USE_CUDA
-	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
-  sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
 	if (!sceneDesc.cudaContextManager)
 		sceneDesc.cudaContextManager = gCudaContextManager;
+	
+	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
+#else
+	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #endif
+
+	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
+	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+
+#if USE_CUDA
+	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
+	sceneDesc.gpuMaxNumPartitions = 8;
+#endif
 
 	sceneDesc.limits.maxNbActors = 32;
 	sceneDesc.solverType = PxSolverType::ePGS;
