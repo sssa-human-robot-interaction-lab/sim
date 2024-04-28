@@ -30,7 +30,20 @@ int main(int argc, char ** argv)
     std::vector<std::string> name;
     std::vector<double> position;
     nh.getParam("home/name", name);
+    for (auto name_ : name)
+    {
+      if (gJointsData->find(name_) == gJointsData->end())
+      {
+        ROS_ERROR_STREAM("Joint '" << name_ << "' not found.");
+        return -1;
+      }
+    }
     nh.getParam("home/position", position);
+    if (name.size() != position.size())
+    {
+      ROS_ERROR_STREAM("Number of names and positions do not match.");
+      return -1;
+    }
     for (int i = 0; i < name.size(); i++)
     {
       gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
