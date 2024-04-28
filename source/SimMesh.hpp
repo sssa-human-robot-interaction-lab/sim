@@ -57,7 +57,6 @@ namespace sim
       mesh_data->vertices[i][1] = vert.y;
       mesh_data->vertices[i][2] = vert.z;
     }
-
   }
 
   PxTriangleMeshDesc SimCreateTriangleMeshDesc(const SimTriangleMeshData* mesh_data)
@@ -85,6 +84,8 @@ namespace sim
     SimParseMesh(geom, origin, &mesh_data);
 
     PxTriangleMeshDesc meshDesc = SimCreateTriangleMeshDesc(&mesh_data);
+
+    assert(PxValidateTriangleMesh(gCooking->getParams(), meshDesc) == true);
 
     return PxCreateTriangleMesh(gCooking->getParams(), meshDesc, gPhysics->getPhysicsInsertionCallback());
   }

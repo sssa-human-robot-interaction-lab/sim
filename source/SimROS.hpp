@@ -191,13 +191,13 @@ namespace sim
 #endif
 
     gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
-    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
 
     PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(&mesh_data), gPhysics->getPhysicsInsertionCallback());
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gGraspMaterial);
     
     shape->setSimulationFilterData(PxFilterData(SimActorType::eMESH,0,0,0));
 
+    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
     gMeshActorsAdd->push(msg->ns);
   }
 

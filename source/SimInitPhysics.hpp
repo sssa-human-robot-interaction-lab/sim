@@ -146,6 +146,8 @@ void initPhysics()
 
 #if USE_CUDA
 	params.buildGPUData = true;
+	params.meshPreprocessParams |= PxMeshPreprocessingFlag::eDISABLE_CLEAN_MESH;
+	params.meshPreprocessParams |= PxMeshPreprocessingFlag::eDISABLE_ACTIVE_EDGES_PRECOMPUTE;
 #endif
 
 	gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
