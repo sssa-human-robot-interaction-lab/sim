@@ -38,10 +38,21 @@
   #define GRIPPER_VISUAL 1
 #endif
 
+#ifndef GRIPPER_CONVEX
+  // @brief Keep the convex hulls of the triangle meshes of the gripper for collision detection,
+  //  even if USE_CUDA is enabled.
+  #define GRIPPER_CONVEX 0
+#endif
+
 #ifndef DYNAMIC_ACTORS
   // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise
   // In both cases, USE_CUDA is required to use the triangle meshes for collision detection.
   #define DYNAMIC_ACTORS 0
+#endif
+
+#ifndef COLLISION_INFO
+  // @brief Print collision information via ROS topic
+  #define COLLISION_INFO 0
 #endif
 
 #endif // SIM_OPTIONS_H

@@ -7,6 +7,9 @@
 
 #include <sensor_msgs/JointState.h>
 #include <std_msgs/Float64MultiArray.h>
+#if COLLISION_INFO
+#include <std_msgs/String.h>
+#endif
 #include <geometry_msgs/WrenchStamped.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
@@ -41,11 +44,19 @@ namespace sim
         std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
         pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
       }
+#if COLLISION_INFO
+      collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
+      collision_info_msg = new std_msgs::String();
+#endif
     }
     ros::Publisher joint_states;
     ros::Publisher simulation_data;
     ros::Publisher scene_markers;
     ros::Publisher* pose;
+#if COLLISION_INFO
+    ros::Publisher collision_info;
+    std_msgs::String* collision_info_msg;
+#endif
   };
 
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
@@ -174,18 +185,18 @@ namespace sim
 
 #if DYNAMIC_ACTORS
     gMeshActors->emplace(msg->ns, gPhysics->createRigidDynamic(SimROSMsgToPx(msg->pose)));
-    gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
     lockActor(gMeshActors->at(msg->ns));
 #else
     gMeshActors->emplace(msg->ns, gPhysics->createRigidStatic(SimROSMsgToPx(msg->pose)));
 #endif
 
+    gMeshActors->at(msg->ns)->setName(msg->ns.c_str());
     gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
 
     PxTriangleMesh* pxmesh = PxCreateTriangleMesh(gCooking->getParams(), SimCreateTriangleMeshDesc(&mesh_data), gPhysics->getPhysicsInsertionCallback());
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*gMeshActors->at(msg->ns), PxTriangleMeshGeometry(pxmesh), *gGraspMaterial);
     
-    shape->setSimulationFilterData(PxFilterData(0,SimActorType::eMESH,0,0));
+    shape->setSimulationFilterData(PxFilterData(SimActorType::eMESH,0,0,0));
 
     gMeshActorsAdd->push(msg->ns);
   }
@@ -238,6 +249,15 @@ namespace sim
       rPose.controlled_frame = it->name;
       pub->pose[it->id].publish(rPose);
     }
+
+#if COLLISION_INFO
+    for(int i = 0; i < gCollisionMatrix->info.size(); i++)
+    {
+      pub->collision_info_msg->data = gCollisionMatrix->info.front();
+      pub->collision_info.publish(*pub->collision_info_msg);
+      gCollisionMatrix->info.pop();
+    }
+#endif
 
 #warning punlish gSeparationRaw
 

@@ -75,18 +75,22 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 	PX_UNUSED(attributes1);
 	PX_UNUSED(constantBlock);
 	PX_UNUSED(constantBlockSize);
-	if (SimCheckDisabledCollisionType(filterData0.word1, filterData1.word1))
+	gCollisionMatrix->init_stream(filterData0.word1, filterData1.word1, filterData0.word0, filterData1.word0);
+	if (SimCheckDisabledCollisionType(filterData0.word0, filterData1.word0))
 	{
-		return PxFilterFlag::eSUPPRESS;
+		gCollisionMatrix->end_stream("TYPE DISABLED");
+		return PxFilterFlag::eKILL;
 	}
-	else if (SimCheckForcedCollisionType(filterData0.word1, filterData1.word1))
+	else if (SimCheckForcedCollisionType(filterData0.word0, filterData1.word0))
 	{
-		
+		gCollisionMatrix->end_stream("TYPE FORCED");
 	}
-	else if (gCollisionMatrix->is_disabled(filterData0.word0, filterData1.word0))
+	else if (gCollisionMatrix->is_disabled(filterData0.word1, filterData1.word1))
 	{
-		return PxFilterFlag::eSUPPRESS;
+		gCollisionMatrix->end_stream("MATRIX DISABLED");
+		return PxFilterFlag::eKILL;
 	}
+	gCollisionMatrix->end_stream("ENABLED");
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -99,7 +103,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   dynamic->setMass(0.f);
   dynamic->setLinearVelocity(velocity);
   PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
-	shape->setSimulationFilterData(PxFilterData(0, SimActorType::eTHROW, 0, 0));
+	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
 	shape->setRestOffset(CONTACT_REST_OFFSET);
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
