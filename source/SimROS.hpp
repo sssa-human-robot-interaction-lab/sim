@@ -37,22 +37,17 @@ namespace sim
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
-
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
         std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
         pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
       }
-
 #if COLLISION_INFO
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
       msg_collision_info = new std_msgs::String();
 #endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
-
-      distance = nh.advertise<std_msgs::Float64>("min_distance", 1);
-      msg_distance = new std_msgs::Float64();
     }
 
     void publish_params()
@@ -73,8 +68,6 @@ namespace sim
     std_msgs::String* msg_collision_info;
 #endif
     ros::Publisher params;
-    ros::Publisher distance;
-    std_msgs::Float64* msg_distance;
   };
 
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
@@ -277,14 +270,6 @@ namespace sim
     }
 #endif
 
-    for (int i = 0; i < gMinDistance->size(); i++)
-    {
-      if(i == 0) pub->msg_distance->data = gMinDistance->front();
-      if(gMinDistance->front() < pub->msg_distance->data) pub->msg_distance->data = gMinDistance->front();
-      gMinDistance->pop();
-    }
-    pub->distance.publish(*pub->msg_distance);
-
     rSimulationData.data[0] = gTimes->ik;
     rSimulationData.data[1] = gTimes->step_prep;
     rSimulationData.data[2] = gTimes->step;
@@ -303,7 +288,9 @@ namespace sim
     int i = 0;
     std::deque<PxTransform> throws = *gThrowsTransforms;
     std::deque<PxVec3> contacts;
+    std::deque<PxVec3> mild_contacts;
     std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
+    std::copy(gMildContacts->begin(), gMildContacts->end(), std::back_inserter(mild_contacts));
     visualization_msgs::MarkerArray markers;
     while(throws.size() > 50) throws.pop_front();
     while(throws.size())
@@ -353,6 +340,28 @@ namespace sim
       i++;
     }
     i = 2*PX_MAX_U8;
+    while(contacts.size())
+    {
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.ns = "mild_contacts";
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(contacts.front());
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.05f;
+      marker.scale.y = 0.05f;
+      marker.scale.z = 0.05f;
+      marker.color.a = 0.8f;
+      marker.color.g = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      contacts.pop_front();
+      i++;
+    }
+    i = 3*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
       visualization_msgs::Marker marker;
@@ -375,7 +384,7 @@ namespace sim
       markers.markers.push_back(marker);
       i++;
     }
-    i = 3*PX_MAX_U8;
+    i = 4*PX_MAX_U8;
     for (auto it : *gMeshActorsData)
     {
       visualization_msgs::Marker marker;

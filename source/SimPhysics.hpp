@@ -52,7 +52,6 @@ namespace sim
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
-  static std::deque<PxVec3>* gContacts = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
   static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
@@ -66,8 +65,11 @@ namespace sim
   static std::queue<std::string>* gMeshActorsAdd = NULL;
   static std::queue<std::string>* gMeshActorsRemove = NULL;
   static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
-  static std::queue<PxReal>* gMinDistance = NULL;
   static std::string gRoot;
+
+  static std::vector<PxContactPairPoint>* gContactPoints = NULL;
+  static std::deque<PxVec3>* gContacts = NULL;
+  static std::deque<PxVec3>* gMildContacts = NULL;
 
   static SimOperationalSpace* gOperationalSpace = NULL;
   static SimCoefficients* gCoefficients = NULL;
@@ -230,16 +232,16 @@ namespace sim
 
   void SimStep()
   {
-    *gEnableContactReport = true;
+    *gEnableContactReport = false;
     for(float n = 1; n <= gParams->substeps; ++n)
     {
+      if(n == gParams->substeps) *gEnableContactReport = true;
 #if OCP
-        gScene->simulate(gParams->horizon/(float)gParams->substeps);
+      gScene->simulate(gParams->horizon/(float)gParams->substeps);
 #else
-        gScene->simulate(gDt/(float)gParams->substeps);
+      gScene->simulate(gDt/(float)gParams->substeps);
 #endif
       gScene->fetchResults(true);
-      if(n == 1) *gEnableContactReport = false;
     }
   }
 

@@ -49,25 +49,20 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	{
 		if(!*gEnableContactReport) return;
 		PX_UNUSED((pairHeader));
-		std::vector<PxContactPairPoint> contactPoints;
-		float minSeparation = PX_MAX_F32;
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
-			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount)
+			if(pairs[i].contactCount)
 			{
-				contactPoints.resize(contactCount);
-				pairs[i].extractContacts(&contactPoints[0], contactCount);
+				if(gContactPoints->capacity() < pairs[i].contactCount) gContactPoints->resize(pairs[i].contactCount);
+				pairs[i].extractContacts(&gContactPoints->front(), pairs[i].contactCount);
 
-				for(PxU32 j=0;j<contactCount;j++)
+				for(PxU32 j=0;j<pairs[i].contactCount;j++)
 				{						
-					if(contactPoints[j].separation < minSeparation) minSeparation = contactPoints[j].separation;
-					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
+					if(gContactPoints->at(j).separation < 0) gContacts->push_back(gContactPoints->at(j).position);
+					if(gContactPoints->at(j).separation < 2.f*gParams->contact_rest_offset) gMildContacts->push_back(gContactPoints->at(j).position);
 				}
 			}
 		}
-		if(minSeparation < PX_MAX_F32) gMinDistance->push(minSeparation);
-		if(gMinDistance->size() > 100) gMinDistance->pop();
 	}
 };
 
@@ -210,9 +205,11 @@ void initPhysics()
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>();
-	gContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
+
+	gContacts = new std::deque<PxVec3>();
+	gMildContacts = new std::deque<PxVec3>();
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
   gCoefficients = new SimCoefficients();
@@ -232,8 +229,6 @@ void initPhysics()
 	gMeshActorsAdd = new std::queue<std::string>();
 	gMeshActorsRemove = new std::queue<std::string>();
 	gMeshActorsModify = new std::queue<std::pair<std::string, PxTransform>>();
-
-	gMinDistance = new std::queue<PxReal>();
 
 	gTimes = new SimTimes();	
 
