@@ -35,9 +35,6 @@ namespace sim
   static PxSpatialVelocity* gTwist = NULL;
   static PxArticulationCache* gCache = NULL;
   static PxSpatialForce* gWrench = NULL;
-  static PxReal gSeparation = PX_MAX_F32;
-  static PxReal gSeparationRaw = 0.0;
-  static PxReal gSeparationInv = 0.0;
   static PxShape** gShapes = NULL;
   static PxTransform* gThrowPose = NULL;
   static PxTransform* gFixedFrameTransform = NULL;
@@ -69,6 +66,7 @@ namespace sim
   static std::queue<std::string>* gMeshActorsAdd = NULL;
   static std::queue<std::string>* gMeshActorsRemove = NULL;
   static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
+  static std::queue<PxReal>* gMinDistance = NULL;
   static std::string gRoot;
 
   static SimOperationalSpace* gOperationalSpace = NULL;
@@ -78,6 +76,8 @@ namespace sim
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
+
+  static bool* gEnableContactReport = NULL;
 
   struct SimArticulationData
   {
@@ -230,15 +230,16 @@ namespace sim
 
   void SimStep()
   {
-#if OCP
+    *gEnableContactReport = true;
     for(float n = 1; n <= gParams->substeps; ++n)
     {
-      gScene->simulate(gParams->horizon/(float)gParams->substeps);
+#if OCP
+        gScene->simulate(gParams->horizon/(float)gParams->substeps);
 #else
-    {
-      gScene->simulate(gDt);
+        gScene->simulate(gDt/(float)gParams->substeps);
 #endif
       gScene->fetchResults(true);
+      if(n == 1) *gEnableContactReport = false;
     }
   }
 

@@ -6,8 +6,9 @@
 #include <tf/transform_listener.h>
 
 #include <sensor_msgs/JointState.h>
-#include <std_msgs/Float64MultiArray.h>
 #include <std_msgs/String.h>
+#include <std_msgs/Float64.h>
+#include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/WrenchStamped.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
@@ -36,7 +37,7 @@ namespace sim
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
-      
+
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
@@ -46,9 +47,12 @@ namespace sim
 
 #if COLLISION_INFO
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
-      collision_info_msg = new std_msgs::String();
+      msg_collision_info = new std_msgs::String();
 #endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
+
+      distance = nh.advertise<std_msgs::Float64>("min_distance", 1);
+      msg_distance = new std_msgs::Float64();
     }
 
     void publish_params()
@@ -66,9 +70,11 @@ namespace sim
     ros::Publisher* pose;
 #if COLLISION_INFO
     ros::Publisher collision_info;
-    std_msgs::String* collision_info_msg;
+    std_msgs::String* msg_collision_info;
 #endif
     ros::Publisher params;
+    ros::Publisher distance;
+    std_msgs::Float64* msg_distance;
   };
 
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
@@ -265,16 +271,19 @@ namespace sim
 #if COLLISION_INFO
     for(int i = 0; i < gCollisionMatrix->info.size(); i++)
     {
-      pub->collision_info_msg->data = gCollisionMatrix->info.front();
-      pub->collision_info.publish(*pub->collision_info_msg);
+      pub->msg_collision_info->data = gCollisionMatrix->info.front();
+      pub->collision_info.publish(*pub->msg_collision_info);
       gCollisionMatrix->info.pop();
     }
 #endif
 
-#warning punlish gSeparationRaw
-
-#warning remove gSeparationRaw
-    gSeparationRaw = 1.f;
+    for (int i = 0; i < gMinDistance->size(); i++)
+    {
+      if(i == 0) pub->msg_distance->data = gMinDistance->front();
+      if(gMinDistance->front() < pub->msg_distance->data) pub->msg_distance->data = gMinDistance->front();
+      gMinDistance->pop();
+    }
+    pub->distance.publish(*pub->msg_distance);
 
     rSimulationData.data[0] = gTimes->ik;
     rSimulationData.data[1] = gTimes->step_prep;

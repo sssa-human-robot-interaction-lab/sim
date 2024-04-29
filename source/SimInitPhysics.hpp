@@ -47,8 +47,10 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	void onAdvance(const PxRigidBody*const*, const PxTransform*, const PxU32) {}
 	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
 	{
+		if(!*gEnableContactReport) return;
 		PX_UNUSED((pairHeader));
 		std::vector<PxContactPairPoint> contactPoints;
+		float minSeparation = PX_MAX_F32;
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			PxU32 contactCount = pairs[i].contactCount;
@@ -59,11 +61,13 @@ class PxContactReportCallback: public PxSimulationEventCallback
 
 				for(PxU32 j=0;j<contactCount;j++)
 				{						
-					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
+					if(contactPoints[j].separation < minSeparation) minSeparation = contactPoints[j].separation;
 					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
 				}
 			}
 		}
+		if(minSeparation < PX_MAX_F32) gMinDistance->push(minSeparation);
+		if(gMinDistance->size() > 100) gMinDistance->pop();
 	}
 };
 
@@ -229,8 +233,11 @@ void initPhysics()
 	gMeshActorsRemove = new std::queue<std::string>();
 	gMeshActorsModify = new std::queue<std::pair<std::string, PxTransform>>();
 
-	gTimes = new SimTimes();
-	
+	gMinDistance = new std::queue<PxReal>();
+
+	gTimes = new SimTimes();	
+
+	gEnableContactReport = new bool(true);
 }
 
 bool stepPhysics()
