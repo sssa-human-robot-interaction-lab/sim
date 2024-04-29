@@ -18,8 +18,7 @@ int main(int argc, char ** argv)
   ros::NodeHandle nh;
   ros::NodeHandle nh_private("~");
 
-  int loop_hz = 125;
-  if(!sim::SimROSInit(nh, &loop_hz, nh_private))
+  if(!sim::SimROSInit(nh,nh_private))
   {
     ROS_ERROR_STREAM("Failed to initialize simulation");
     return -1;
@@ -52,7 +51,8 @@ int main(int argc, char ** argv)
     ROS_INFO_STREAM("Found home position.");
   }
 
-  sim::SimROS sim_ros(nh, loop_hz);
+  sim::SimROS sim_ros(nh, gParams->loop_hz);
+  sim_ros.pub->publish_params();
 
   ros::AsyncSpinner spinner(2);
   spinner.start();
@@ -60,7 +60,7 @@ int main(int argc, char ** argv)
   struct timespec deadline;
   clock_gettime(CLOCK_MONOTONIC, &deadline);
 
-  unsigned int nsec = NANO/loop_hz;
+  unsigned int nsec = NANO/gParams->loop_hz;
 
   while (ros::ok())
   {

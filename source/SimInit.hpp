@@ -5,13 +5,11 @@
 #include "SimParseURDF.hpp"
 #include "SimROS.hpp"
 
-bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
+bool SimInit(ros::NodeHandle nh)
 {
 
-  gDt = 1.f/rate_hz;
+  gDt = 1.f/gParams->loop_hz;
 
-  gHorizon = horizon;
-  
   initPhysics();
 
   urdf::Model urdf_model;
@@ -189,7 +187,7 @@ bool SimInit(ros::NodeHandle nh, PxReal rate_hz, float horizon)
     x_up[1] = gJoints->at(it->first)->getMaxJointVelocity();
     u_lo[0] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
     u_up[0] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
-    it->second.init_ocp(horizon, horizon/gDt);
+    it->second.init_ocp(gParams->horizon, gParams->horizon/gDt);
     it->second.ocp->set_state_bounds(x_lo, x_up);
     it->second.ocp->set_control_bounds(u_lo, u_up);
   }

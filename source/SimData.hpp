@@ -483,6 +483,14 @@ namespace sim
           }
      };
 
+     struct SimInitParams
+     {
+          int loop_hz = 100;
+          int substeps = 5;
+          PxReal horizon = 0.2f;
+          PxReal contact_rest_offset = 0.004f;
+     };
+
 } // namespace sim
 
 #endif // SIM_DATA_H

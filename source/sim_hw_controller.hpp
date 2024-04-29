@@ -65,8 +65,7 @@ namespace sim_hw_controller
   {
     if (m_initialized) return true;
 
-    int loop_hz = 60;
-    if(!sim::SimROSInit(nh, &loop_hz, nh))
+    if(!sim::SimROSInit(nh, nh))
     {
       ROS_ERROR_STREAM("Failed to initialize simulation");
       return false;
@@ -80,7 +79,8 @@ namespace sim_hw_controller
 
     reset();
 
-    m_sim = new sim::SimROS(nh, loop_hz);
+    m_sim = new sim::SimROS(nh, gParams->loop_hz);
+    m_sim->pub->publish_params();
 
     m_initialized = true;
 

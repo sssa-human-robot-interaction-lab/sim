@@ -96,7 +96,7 @@ namespace sim
         origin.p = PxVec3(pose.position.x, pose.position.y, pose.position.z);
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
-      shape->setRestOffset(CONTACT_REST_OFFSET);
+      shape->setRestOffset(gParams->contact_rest_offset);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eSUBGROUP,gCollisionMatrix->id[link->name],0,0));
 
@@ -170,7 +170,7 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
         PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map); 
-        shape->setRestOffset(CONTACT_REST_OFFSET);
+        shape->setRestOffset(gParams->contact_rest_offset);
         assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
         shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
       }
@@ -258,7 +258,7 @@ namespace sim
       {
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
-      shape->setRestOffset(CONTACT_REST_OFFSET);
+      shape->setRestOffset(gParams->contact_rest_offset);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());       
       shape->setSimulationFilterData(PxFilterData(SimActorType::eOTHER,gCollisionMatrix->id[link->name],0,0));
       shape->setLocalPose(SimROSMsgToPx(link->collision->origin));

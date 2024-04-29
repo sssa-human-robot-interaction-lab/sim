@@ -7,9 +7,7 @@
 
 #include <sensor_msgs/JointState.h>
 #include <std_msgs/Float64MultiArray.h>
-#if COLLISION_INFO
 #include <std_msgs/String.h>
-#endif
 #include <geometry_msgs/WrenchStamped.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
@@ -38,17 +36,30 @@ namespace sim
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
+      
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
         std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
         pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
       }
+
 #if COLLISION_INFO
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
       collision_info_msg = new std_msgs::String();
 #endif
+      params = nh.advertise<std_msgs::String>("sim_params", 1, true);
     }
+
+    void publish_params()
+    {
+      std::stringstream strstream;
+      strstream << "loop_hz,substeps,horizon,contact_rest_offset\n" << gParams->loop_hz << "," << gParams->substeps << "," << gParams->horizon << "," << gParams->contact_rest_offset;
+      std_msgs::String msg;
+      msg.data = strstream.str();
+      params.publish(msg);
+    }
+
     ros::Publisher joint_states;
     ros::Publisher simulation_data;
     ros::Publisher scene_markers;
@@ -57,6 +68,7 @@ namespace sim
     ros::Publisher collision_info;
     std_msgs::String* collision_info_msg;
 #endif
+    ros::Publisher params;
   };
 
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
@@ -470,7 +482,6 @@ namespace sim
     SimROSTimers* timers;
     SimROSDynamicReconfigure* reconfigure;
   };
-
 } // namespace sim
 
 #endif // SIM_ROS_HPP

@@ -6,16 +6,6 @@
   #define SIM_THREADS 0
 #endif
 
-#ifndef CONTACT_REST_OFFSET
-  // Half of the minimum allowed distance between collision shapes
-  #define CONTACT_REST_OFFSET 0.004f
-#endif
-
-#ifndef SUBSTEPS
-  // Simulation substeps per prediction step
-  #define SUBSTEPS 5
-#endif
-
 #ifndef USE_CUDA
   // Use the GPU for collision detection
   #define USE_CUDA 0

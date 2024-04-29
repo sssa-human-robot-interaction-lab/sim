@@ -56,20 +56,31 @@ namespace sim
     return result;
   }
 
-  bool SimROSInit(ros::NodeHandle nh, int* loop_hz, ros::NodeHandle nh_private)
+  bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
   {
+    	gParams = new SimInitParams();
+      
       if(nh_private.hasParam("loop_hz"))
       {
-        nh_private.getParam("loop_hz", *loop_hz);
+        nh_private.getParam("loop_hz", gParams->loop_hz);
       }
 
-      float horizon = 0.2f;
       if(nh_private.hasParam("horizon"))
       {
-        nh_private.getParam("horizon", horizon);
+        nh_private.getParam("horizon", gParams->horizon);
       }
 
-      return SimInit(nh, *loop_hz, horizon);
+      if(nh_private.hasParam("substeps"))
+      {
+        nh_private.getParam("substeps", gParams->substeps);
+      }
+
+      if(nh_private.hasParam("contact_rest_offset"))
+      {
+        nh_private.getParam("contact_rest_offset", gParams->contact_rest_offset);
+      }
+      
+      return SimInit(nh);
   }
 
 } // namespace sim

@@ -42,7 +42,6 @@ namespace sim
   static PxTransform* gThrowPose = NULL;
   static PxTransform* gFixedFrameTransform = NULL;
   static PxReal gDt = 0.f;
-  static PxReal gHorizon = 0.f;
   static PxU8 jOff = 0;
   static PxU8 jDofs = 0;
   static PxReal jScale = 1.f;
@@ -78,6 +77,7 @@ namespace sim
   static SimThrowsCoefficients* gThrowsCoefficients = NULL;
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
+  static SimInitParams* gParams = NULL;
 
   struct SimArticulationData
   {
@@ -192,7 +192,7 @@ namespace sim
             break;
           case SimTask::eACCELERATION:
 #if OCP
-            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gHorizon*gOperationalSpace->q_ddot(it->second.id - jOff);
+            gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gParams->horizon*gOperationalSpace->q_ddot(it->second.id - jOff);
 #else
             gCache->jointVelocity[it->second.id - jOff] =  it->second.velocity + gDt*gOperationalSpace->q_ddot(it->second.id - jOff);  
 #endif
@@ -231,9 +231,9 @@ namespace sim
   void SimStep()
   {
 #if OCP
-    for(float n = 1; n <= SUBSTEPS; ++n)
+    for(float n = 1; n <= gParams->substeps; ++n)
     {
-      gScene->simulate(gHorizon/(float)SUBSTEPS);
+      gScene->simulate(gParams->horizon/(float)gParams->substeps);
 #else
     {
       gScene->simulate(gDt);
