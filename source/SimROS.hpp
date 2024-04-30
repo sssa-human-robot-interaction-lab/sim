@@ -279,20 +279,9 @@ namespace sim
   void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
   {
     int i = 0;
-    std::deque<PxTransform> throws = *gThrowsTransforms;
-#if ENABLE_CONTACT_REPORT
-    std::deque<PxVec3> contacts;
-    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
-#if SHOW_MILD_CONTACTS
-    std::deque<PxVec3> mild_contacts;
-    std::copy(gMildContacts->begin(), gMildContacts->end(), std::back_inserter(mild_contacts));
-#endif
-#endif
     visualization_msgs::MarkerArray markers;
-    while(throws.size() > 50) throws.pop_front();
-    while(throws.size())
+    for (auto it : *gThrowsTransforms)
     {
-      PxTransform pose = throws.front();
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
@@ -300,7 +289,7 @@ namespace sim
       marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(pose.p);
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.1f;
       marker.scale.y = 0.1f;
@@ -311,12 +300,11 @@ namespace sim
       marker.color.b = 1.f;
       marker.lifetime = ros::Duration(0.1f);
       markers.markers.push_back(marker);
-      throws.pop_front();
       i++;
     }
 #if ENABLE_CONTACT_REPORT
     i = PX_MAX_U8;
-    while(contacts.size())
+    for(auto it : *gContacts)
     {
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
@@ -325,7 +313,7 @@ namespace sim
       marker.ns = "contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(contacts.front());
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -334,12 +322,11 @@ namespace sim
       marker.color.r = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      contacts.pop_front();
       i++;
     }
 #if SHOW_MILD_CONTACTS
     i = 2*PX_MAX_U8;
-    while(mild_contacts.size())
+    for(auto it : *gMildContacts)
     {
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
@@ -348,7 +335,7 @@ namespace sim
       marker.ns = "mild_contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(mild_contacts.front());
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -357,7 +344,7 @@ namespace sim
       marker.color.g = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      mild_contacts.pop_front();
+      gMildContacts->pop_front();
       i++;
     }
 #endif

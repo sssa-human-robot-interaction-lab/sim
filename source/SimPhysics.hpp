@@ -157,6 +157,14 @@ namespace sim
       gThrowsRemove->pop_front();
     }
 
+    while (gThrows->size() > 50)
+    {
+      gScene->removeActor(*gThrows->front());
+      gThrows->front()->release();
+      gThrows->pop_front();
+      gThrowsTransforms->pop_front();
+    }
+
     if(gThrows->size())
     {
       if(gThrows->front()->getGlobalPose().p.magnitude() > 5.f)
