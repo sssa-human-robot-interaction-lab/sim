@@ -26,6 +26,11 @@
   #define IK_ASYNC 1
 #endif
 
+#ifndef SHOW_MILD_CONTACTS
+  // Show mild contacts (no compentration but offset violated) in the visualization
+  #define SHOW_MILD_CONTACTS 0
+#endif
+
 #ifndef GRIPPER_VISUAL
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.

@@ -59,7 +59,9 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				for(PxU32 j=0;j<pairs[i].contactCount;j++)
 				{						
 					if(gContactPoints->at(j).separation <= 0.f) gContacts->push_back(gContactPoints->at(j).position);
+#if SHOW_MILD_CONTACTS
 					else if(gContactPoints->at(j).separation > 0.f && gContactPoints->at(j).separation < 2.f*gParams->contact_rest_offset) gMildContacts->push_back(gContactPoints->at(j).position);
+#endif
 				}
 			}
 		}

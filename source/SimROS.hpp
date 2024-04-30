@@ -281,9 +281,11 @@ namespace sim
     int i = 0;
     std::deque<PxTransform> throws = *gThrowsTransforms;
     std::deque<PxVec3> contacts;
-    std::deque<PxVec3> mild_contacts;
     std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
+#if SHOW_MILD_CONTACTS
+    std::deque<PxVec3> mild_contacts;
     std::copy(gMildContacts->begin(), gMildContacts->end(), std::back_inserter(mild_contacts));
+#endif
     visualization_msgs::MarkerArray markers;
     while(throws.size() > 50) throws.pop_front();
     while(throws.size())
@@ -332,6 +334,7 @@ namespace sim
       contacts.pop_front();
       i++;
     }
+#if SHOW_MILD_CONTACTS
     i = 2*PX_MAX_U8;
     while(mild_contacts.size())
     {
@@ -354,6 +357,7 @@ namespace sim
       mild_contacts.pop_front();
       i++;
     }
+#endif
     i = 3*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
