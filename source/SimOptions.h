@@ -26,6 +26,11 @@
   #define IK_ASYNC 1
 #endif
 
+#ifndef ENABLE_CONTACT_REPORT
+  // Enable contact visualization
+  #define ENABLE_CONTACT_REPORT 1
+#endif
+
 #ifndef SHOW_MILD_CONTACTS
   // Show mild contacts (no compentration but offset violated) in the visualization
   #define SHOW_MILD_CONTACTS 0
