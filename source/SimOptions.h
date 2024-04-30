@@ -21,6 +21,11 @@
   #define OCP_ASYNC 1
 #endif
 
+#ifndef IK_ASYNC
+  // If multiple kinematic chains are present, solve the IK problems asynchronously
+  #define IK_ASYNC 1
+#endif
+
 #ifndef GRIPPER_VISUAL
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.

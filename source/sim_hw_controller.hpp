@@ -14,11 +14,10 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
-    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    for(auto articulation_ptr : gArticulationPtrBuffer)
     {
-      gArticulationPtr->assign();
-      sync();
-      *gTargetPose = gLink->getGlobalPose();
+      sync(articulation_ptr);
+      *articulation_ptr->target_pose = articulation_ptr->effector->getGlobalPose();
     }
     for(auto it : m_joint_handles)
     {
@@ -30,10 +29,9 @@ namespace sim_hw_controller
   void SimHwController<HardwareInterface>::step()
   {
     gTimes->tic();
-    for(auto gArticulationPtr : gArticulationPtrBuffer)
+    for(auto articulation_ptr : gArticulationPtrBuffer)
     {
-      gArticulationPtr->assign();
-      sync();
+      sync(articulation_ptr);
     }
     gTimes->time<void>(SimStepIk, &gTimes->ik);
     gTimes->time<void>(SimStepPhysics, &gTimes->px);
@@ -45,19 +43,20 @@ namespace sim_hw_controller
   }
 
   template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync()
+  void SimHwController<HardwareInterface>::sync(SimArticulationData* articulation_ptr)
   {
     PxU8 id;
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-      id = it->second.id - jOff;
-      if(id >= 0 && id < jDofs)
+      id = it->second.id - articulation_ptr->joint_data_offset;
+      if(id >= 0 && id < articulation_ptr->dofs)
+      
       {
-        gCache->jointPosition[it->second.id - jOff] = m_joint_handles[it->second.id].getPosition();
+        articulation_ptr->cache->jointPosition[it->second.id - articulation_ptr->joint_data_offset] = m_joint_handles[it->second.id].getPosition();
         it->second.position = m_joint_handles[it->second.id].getPosition();
       }
     }
-    gArticulation->applyCache(*gCache, PxArticulationCacheFlag::ePOSITION);
+    articulation_ptr->articulation->applyCache(*articulation_ptr->cache, PxArticulationCacheFlag::ePOSITION);
   }
 
   template <class HardwareInterface>

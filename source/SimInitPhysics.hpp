@@ -196,8 +196,6 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gWrench = new PxSpatialForce();
-
   gJoints = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
@@ -213,6 +211,7 @@ void initPhysics()
 	gContactPoints = new std::vector<PxContactPairPoint>();
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
+	
   gCoefficients = new SimCoefficients();
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();

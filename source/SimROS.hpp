@@ -9,7 +9,6 @@
 #include <std_msgs/String.h>
 #include <std_msgs/Float64.h>
 #include <std_msgs/Float64MultiArray.h>
-#include <geometry_msgs/WrenchStamped.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
 #include <dynamic_reconfigure/server.h>
@@ -88,11 +87,6 @@ namespace sim
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
     *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*SimROSMsgToPx(msg->transform);
-  }
-
-  void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
-  {
-    *gWrench = SimROSMsgToPx(*msg);
   }
 
   void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
@@ -216,7 +210,6 @@ namespace sim
   {  
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    // gCoefficients->wrench = config.wrench;
     gCoefficients->task = SimTask(config.task);
 
     jScaleConfig = config.scale;
@@ -455,7 +448,6 @@ namespace sim
     SimROSSubscribers(ros::NodeHandle& nh)
     {
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
-      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 10, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
@@ -464,7 +456,6 @@ namespace sim
 #endif
     }
     ros::Subscriber pose;
-    ros::Subscriber wrench;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;

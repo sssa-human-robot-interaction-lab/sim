@@ -8,22 +8,6 @@
 namespace sim
 {
 
-  bool SimScheduleCPUs(std::vector<int> cpus)
-  {
-    cpu_set_t cpu_set;
-    CPU_ZERO(&cpu_set);
-    for (auto it : cpus)
-    {
-      CPU_SET(it, &cpu_set);
-    }
-
-    if (sched_setaffinity(getpid(), sizeof(cpu_set_t), &cpu_set) == -1)
-    {
-      return false;
-    }
-    return true;
-  }
-  
   template <typename T>
   T SimParseArg(const std::string& input) 
   {

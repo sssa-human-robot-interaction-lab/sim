@@ -29,7 +29,7 @@ namespace sim_hw_controller
 
       virtual void reset();
 
-      virtual void sync();
+      virtual void sync(sim::SimArticulationData* articulation_ptr);
       
       virtual void step();
 

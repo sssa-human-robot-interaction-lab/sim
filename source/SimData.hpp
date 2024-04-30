@@ -268,12 +268,7 @@ namespace sim
           PxReal gain = 5.f;
           PxReal lambda = 25.f;
           PxReal scale = 1.f;
-
-#warning "SimCoefficients: wrench is always 0.f"
-          PxReal wrench = 0.f;  
-
           SimTask task = SimTask::eACCELERATION;
-
 #warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
      };
