@@ -402,6 +402,9 @@ namespace sim
 
     while(gContacts->size() > 50)gContacts->pop_front();
     if(gContacts->size())gContacts->pop_front();
+
+    while(gMildContacts->size() > 50)gMildContacts->pop_front();
+    if(gMildContacts->size())gMildContacts->pop_front();
   }
 
   void SimStepIk()

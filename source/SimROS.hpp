@@ -340,7 +340,7 @@ namespace sim
       i++;
     }
     i = 2*PX_MAX_U8;
-    while(contacts.size())
+    while(mild_contacts.size())
     {
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
@@ -349,7 +349,7 @@ namespace sim
       marker.ns = "mild_contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(contacts.front());
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(mild_contacts.front());
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -358,7 +358,7 @@ namespace sim
       marker.color.g = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      contacts.pop_front();
+      mild_contacts.pop_front();
       i++;
     }
     i = 3*PX_MAX_U8;
@@ -477,11 +477,11 @@ namespace sim
     {
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+      viz = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;
-    ros::Timer throws;
+    ros::Timer viz;
     ros::Timer tf;
     tf::TransformListener* listener;
   };

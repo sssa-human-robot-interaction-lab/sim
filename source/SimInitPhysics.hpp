@@ -53,13 +53,13 @@ class PxContactReportCallback: public PxSimulationEventCallback
 		{
 			if(pairs[i].contactCount)
 			{
-				if(gContactPoints->capacity() < pairs[i].contactCount) gContactPoints->resize(pairs[i].contactCount);
+				if(gContactPoints->size() < pairs[i].contactCount) gContactPoints->resize(pairs[i].contactCount);
 				pairs[i].extractContacts(&gContactPoints->front(), pairs[i].contactCount);
 
 				for(PxU32 j=0;j<pairs[i].contactCount;j++)
 				{						
-					if(gContactPoints->at(j).separation < 0) gContacts->push_back(gContactPoints->at(j).position);
-					if(gContactPoints->at(j).separation < 2.f*gParams->contact_rest_offset) gMildContacts->push_back(gContactPoints->at(j).position);
+					if(gContactPoints->at(j).separation <= 0.f) gContacts->push_back(gContactPoints->at(j).position);
+					else if(gContactPoints->at(j).separation > 0.f && gContactPoints->at(j).separation < 2.f*gParams->contact_rest_offset) gMildContacts->push_back(gContactPoints->at(j).position);
 				}
 			}
 		}
@@ -210,6 +210,7 @@ void initPhysics()
 
 	gContacts = new std::deque<PxVec3>();
 	gMildContacts = new std::deque<PxVec3>();
+	gContactPoints = new std::vector<PxContactPairPoint>();
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
   gCoefficients = new SimCoefficients();
