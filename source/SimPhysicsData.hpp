@@ -1,0 +1,249 @@
+#ifndef SIM_PHYSICS_DATA_HPP
+#define SIM_PHYSICS_DATA_HPP
+
+#include <map>
+#include <deque>
+#include <queue>
+#include <vector>
+
+#include <future>
+
+#include "SimMath.hpp"
+
+namespace sim
+{
+#if USE_CUDA
+  static PxCudaContextManager* gCudaContextManager = NULL;
+#endif
+  static PxDefaultAllocator		gAllocator;
+  static PxDefaultErrorCallback	gErrorCallback;
+  static PxFoundation*			gFoundation		= NULL;
+  static PxPhysics*				gPhysics		= NULL;
+  static PxCooking*				gCooking		= NULL;
+  static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
+  static PxScene*					gScene			= NULL;
+  static PxMaterial*				gMaterial		= NULL;
+
+  static PxMaterial* gGraspMaterial	= NULL;
+  static PxMaterial* gObstacleMaterial	= NULL;
+
+  static PxShape** gShapes = NULL;
+
+  static PxTransform* gThrowPose = NULL;
+  static PxTransform* gFixedFrameTransform = NULL;
+
+  static PxReal gDt = 0.f;
+  static PxReal jScale = 1.f;
+  static PxReal jScaleConfig = 1.f;
+
+  static PxAggregate* gStaticAggregate = NULL;
+  static PxAggregate** gArticulationAggregates = NULL;
+
+  static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
+  static std::map<std::string, SimJointData>* gJointsData = NULL;
+  static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
+
+  static std::deque<PxRigidDynamic*>* gThrows = NULL;
+  static std::deque<PxTransform>* gThrowsTransforms = NULL;
+  static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
+  static std::queue<PxTransform>* gThrowsAdd = NULL;
+
+  static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
+  static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
+  static std::queue<std::string>* gObstaclesAdd = NULL;
+
+#if DYNAMIC_ACTORS
+  static std::map<std::string, PxRigidDynamic*>* gMeshActors = NULL;
+#else
+  static std::map<std::string, PxRigidStatic*>* gMeshActors = NULL;
+#endif
+
+  static std::map<std::string, SimMeshActorData>* gMeshActorsData = NULL;
+  static std::queue<std::string>* gMeshActorsAdd = NULL;
+  static std::queue<std::string>* gMeshActorsRemove = NULL;
+  static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
+
+  static std::string gRoot;
+
+  static std::vector<PxContactPairPoint>* gContactPoints = NULL;
+  static std::deque<PxVec3>* gContacts = NULL;
+  static std::deque<PxVec3>* gMildContacts = NULL;
+
+  static SimCoefficients* gCoefficients = NULL;
+  static SimGraspCoefficients* gGraspCoefficients = NULL;
+  static SimThrowsCoefficients* gThrowsCoefficients = NULL;
+
+  static SimTimes* gTimes = NULL;
+  static SimCollisionMatrix* gCollisionMatrix = NULL;
+  static SimInitParams* gParams = NULL;
+
+  static bool* gEnableContactReport = NULL;
+
+  struct SimArticulationData
+  {
+    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
+      id(id),
+      fixed_frame(fixed_frame),
+      articulation(articulation),
+      effector(effector)
+    {
+      dofs = articulation->getDofs();
+      joint_data_offset = scene_joints - dofs;
+
+      name = effector->getName();
+
+      cache = articulation->createCache();
+      
+      pose = new PxTransform(effector->getGlobalPose().p, effector->getGlobalPose().q);
+      target_pose = new PxTransform(*pose);
+      fixed_root_transform = new PxTransform(articulation->getRootGlobalPose());
+      
+      twist = new PxSpatialVelocity();
+      wrench = new PxSpatialForce();
+      
+      wrench->force = PxVec3(0);
+      wrench->torque = PxVec3(0);
+      
+      op = new SimOperationalSpace(dofs);
+
+      articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
+      articulation->computeDenseJacobian(*cache, jrows, jcols);
+      J = new Eigen::MatrixXf(jrows, jcols);
+    };
+
+    void solve_ik()
+    {
+      articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
+      articulation->computeDenseJacobian(*cache, jrows, jcols);
+
+      for (PxU32 i = 0; i < 6; ++i)
+      {
+        for (PxU32 j = 0; j < jcols; ++j)
+        {
+          op->jac(i,j) = cache->denseJacobian[(jrows - 6 + i)*jcols + j];
+        }
+      }
+
+      pose->p = effector->getGlobalPose().p;
+      pose->q = effector->getGlobalPose().q;
+
+      twist->linear = effector->getLinearVelocity();
+      twist->angular = effector->getAngularVelocity();
+
+      op->p.update(pose->p, target_pose->p, twist->linear);
+      op->o.update(pose->q, target_pose->q, twist->angular);
+      op->o.scale(gGraspCoefficients->rotation);
+
+      SimPseudoInverse(&gCoefficients->pinv, op, gCoefficients->lambda);
+      switch(gCoefficients->task)
+      {
+        case SimTask::eVELOCITY:
+          op->update(gCoefficients->gain);
+          break;
+        case SimTask::eACCELERATION:
+          op->update(gCoefficients->gain, (0.5f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+          break;
+      }
+
+      PxU8 id;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          switch(gCoefficients->task)
+          {
+            case SimTask::eVELOCITY:
+              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot(it->second.id - joint_data_offset);
+              break;
+            case SimTask::eACCELERATION:
+#if OCP
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot(it->second.id - joint_data_offset);
+#else
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot(it->second.id - joint_data_offset);  
+#endif
+              break;
+          }
+        }
+      }
+      articulation->applyCache(*cache, PxArticulationCacheFlag::eVELOCITY);
+    }
+
+    void solve_ik_async()
+    {
+      future = std::async(std::launch::async, &SimArticulationData::solve_ik, this);
+    }
+
+    void solve_ik_wait()
+    {
+      future.get();
+    }
+
+    void solve_fk()
+    {
+      bool update_pose = false;
+      PxU8 id;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          if (it->second.position_ptr != nullptr)
+          {
+            it->second.position = *it->second.position_ptr;
+            it->second.velocity = 0.0;
+            it->second.position_ptr = nullptr;
+            update_pose = true;
+          }
+#if OCP
+          cache->jointPosition[it->second.id - joint_data_offset] = it->second.position;
+          cache->jointVelocity[it->second.id - joint_data_offset] = it->second.velocity;
+        }
+      }
+      articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+#else
+        it->second.velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
+        it->second.position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+      }
+#endif
+
+      if (update_pose)
+      {
+        target_pose->p = effector->getGlobalPose().p;
+        target_pose->q = effector->getGlobalPose().q;
+      }
+    }
+
+    std::future<void> future;
+
+    PxU8 id;
+    PxU8 dofs;
+    PxU8 joint_data_offset;
+
+    PxU32 jrows;
+    PxU32 jcols;
+
+    Eigen::MatrixXf* J;
+
+    std::string name;
+    std::string fixed_frame;
+    
+    PxArticulationReducedCoordinate* articulation;
+    PxArticulationCache* cache;
+    PxArticulationLink* effector;
+    
+    PxTransform* pose;
+    PxTransform* target_pose;
+    PxTransform* fixed_root_transform;
+    
+    PxSpatialVelocity* twist;
+    PxSpatialForce* wrench;
+    
+    SimOperationalSpace* op;
+  };
+
+  static std::vector<SimArticulationData*> gArticulationPtrBuffer;
+
+} // namespace sim
+
+#endif // SIM_PHYSICS_DATA_HPP

@@ -6,9 +6,9 @@
 #include <tf/transform_listener.h>
 
 #include <sensor_msgs/JointState.h>
-#include <std_msgs/Float64MultiArray.h>
 #include <std_msgs/String.h>
-#include <geometry_msgs/WrenchStamped.h>
+#include <std_msgs/Float64.h>
+#include <std_msgs/Float64MultiArray.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
 #include <dynamic_reconfigure/server.h>
@@ -36,17 +36,15 @@ namespace sim
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
-      
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
         std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
         pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
       }
-
 #if COLLISION_INFO
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
-      collision_info_msg = new std_msgs::String();
+      msg_collision_info = new std_msgs::String();
 #endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
     }
@@ -66,7 +64,7 @@ namespace sim
     ros::Publisher* pose;
 #if COLLISION_INFO
     ros::Publisher collision_info;
-    std_msgs::String* collision_info_msg;
+    std_msgs::String* msg_collision_info;
 #endif
     ros::Publisher params;
   };
@@ -89,11 +87,6 @@ namespace sim
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
     *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*SimROSMsgToPx(msg->transform);
-  }
-
-  void SimROSWrenchCallback(const geometry_msgs::Wrench::ConstPtr& msg)
-  {
-    *gWrench = SimROSMsgToPx(*msg);
   }
 
   void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
@@ -171,7 +164,7 @@ namespace sim
 
       if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
       {
-#warning mesh_resource modify not implemented
+#warning mesh_resource modify not implemented (only pose modify)
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
       }
       return;
@@ -209,7 +202,7 @@ namespace sim
     
     shape->setSimulationFilterData(PxFilterData(SimActorType::eMESH,0,0,0));
 
-    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
+    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose), SimROSMsgToPx(msg->scale)));
     gMeshActorsAdd->push(msg->ns);
   }
 
@@ -217,8 +210,8 @@ namespace sim
   {  
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
-    // gCoefficients->wrench = config.wrench;
     gCoefficients->task = SimTask(config.task);
+    gCoefficients->pinv = SimInv(config.pinv);
 
     jScaleConfig = config.scale;
   }
@@ -265,16 +258,11 @@ namespace sim
 #if COLLISION_INFO
     for(int i = 0; i < gCollisionMatrix->info.size(); i++)
     {
-      pub->collision_info_msg->data = gCollisionMatrix->info.front();
-      pub->collision_info.publish(*pub->collision_info_msg);
+      pub->msg_collision_info->data = gCollisionMatrix->info.front();
+      pub->collision_info.publish(*pub->msg_collision_info);
       gCollisionMatrix->info.pop();
     }
 #endif
-
-#warning punlish gSeparationRaw
-
-#warning remove gSeparationRaw
-    gSeparationRaw = 1.f;
 
     rSimulationData.data[0] = gTimes->ik;
     rSimulationData.data[1] = gTimes->step_prep;
@@ -292,14 +280,9 @@ namespace sim
   void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
   {
     int i = 0;
-    std::deque<PxTransform> throws = *gThrowsTransforms;
-    std::deque<PxVec3> contacts;
-    std::copy(gContacts->begin(), gContacts->end(), std::back_inserter(contacts));
     visualization_msgs::MarkerArray markers;
-    while(throws.size() > 50) throws.pop_front();
-    while(throws.size())
+    for (auto it : *gThrowsTransforms)
     {
-      PxTransform pose = throws.front();
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
       marker.header.stamp = ros::Time::now();
@@ -307,7 +290,7 @@ namespace sim
       marker.ns = "throws";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(pose.p);
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.1f;
       marker.scale.y = 0.1f;
@@ -318,11 +301,11 @@ namespace sim
       marker.color.b = 1.f;
       marker.lifetime = ros::Duration(0.1f);
       markers.markers.push_back(marker);
-      throws.pop_front();
       i++;
     }
+#if ENABLE_CONTACT_REPORT
     i = PX_MAX_U8;
-    while(contacts.size())
+    for(auto it : *gContacts)
     {
       visualization_msgs::Marker marker;
       marker.header.frame_id = gRoot;
@@ -331,7 +314,7 @@ namespace sim
       marker.ns = "contacts";
       marker.type = visualization_msgs::Marker::SPHERE;
       marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(contacts.front());
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
@@ -340,10 +323,34 @@ namespace sim
       marker.color.r = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      contacts.pop_front();
       i++;
     }
+#if SHOW_MILD_CONTACTS
     i = 2*PX_MAX_U8;
+    for(auto it : *gMildContacts)
+    {
+      visualization_msgs::Marker marker;
+      marker.header.frame_id = gRoot;
+      marker.header.stamp = ros::Time::now();
+      marker.id = i;
+      marker.ns = "mild_contacts";
+      marker.type = visualization_msgs::Marker::SPHERE;
+      marker.action = visualization_msgs::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
+      marker.pose.orientation.w = 1.f;
+      marker.scale.x = 0.05f;
+      marker.scale.y = 0.05f;
+      marker.scale.z = 0.05f;
+      marker.color.a = 0.8f;
+      marker.color.g = 1.f;
+      marker.lifetime = ros::Duration(1.0f);
+      markers.markers.push_back(marker);
+      gMildContacts->pop_front();
+      i++;
+    }
+#endif
+#endif
+    i = 3*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
       visualization_msgs::Marker marker;
@@ -366,7 +373,7 @@ namespace sim
       markers.markers.push_back(marker);
       i++;
     }
-    i = 3*PX_MAX_U8;
+    i = 4*PX_MAX_U8;
     for (auto it : *gMeshActorsData)
     {
       visualization_msgs::Marker marker;
@@ -377,9 +384,7 @@ namespace sim
       marker.type = visualization_msgs::Marker::MESH_RESOURCE;
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose = SimPxToROSMsg<geometry_msgs::Pose>(it.second.origin);
-      marker.scale.x = 0.001f;
-      marker.scale.y = 0.001f;
-      marker.scale.z = 0.001f;
+      marker.scale = SimPxToROSMsg<geometry_msgs::Vector3>(it.second.scale);
       marker.color.a = 1.f;
       marker.color.r = 1.f;
       marker.mesh_resource = it.second.mesh_resource;
@@ -437,16 +442,12 @@ namespace sim
     SimROSSubscribers(ros::NodeHandle& nh)
     {
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
-      wrench = nh.subscribe<geometry_msgs::Wrench>("target_wrench", 10, sim::SimROSWrenchCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
-#if USE_CUDA
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
-#endif
     }
     ros::Subscriber pose;
-    ros::Subscriber wrench;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;
@@ -459,11 +460,11 @@ namespace sim
     {
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      throws = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+      viz = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
     }
     ros::Timer update;
-    ros::Timer throws;
+    ros::Timer viz;
     ros::Timer tf;
     tf::TransformListener* listener;
   };

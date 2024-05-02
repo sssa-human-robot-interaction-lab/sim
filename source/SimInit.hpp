@@ -135,9 +135,9 @@ bool SimInit(ros::NodeHandle nh)
   for (unsigned int i = 0; i < chain_links.size(); ++i)
   {
     
-    gArticulation = gPhysics->createArticulationReducedCoordinate();
-    gArticulation->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
-    gArticulation->setSolverIterationCounts(1U,1U);
+    PxArticulationReducedCoordinate* new_articulation_ptr = gPhysics->createArticulationReducedCoordinate();
+    new_articulation_ptr->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
+    new_articulation_ptr->setSolverIterationCounts(1U,1U);
   
     std::vector<urdf::LinkConstSharedPtr> chain = chain_links[i];
     fixed_frame = fixed_frames[i];
@@ -146,16 +146,16 @@ bool SimInit(ros::NodeHandle nh)
     std::map<std::string, PxArticulationLink*> link_map;
     if(chain.front()->getParent() != nullptr)
     {
-      link_map[chain.front()->name] = gArticulation->createLink(NULL, rigid_actors_map[chain.front()->getParent()->name]->getGlobalPose()*SimROSMsgToPx(chain.front()->parent_joint->parent_to_joint_origin_transform));
+      link_map[chain.front()->name] = new_articulation_ptr->createLink(NULL, rigid_actors_map[chain.front()->getParent()->name]->getGlobalPose()*SimROSMsgToPx(chain.front()->parent_joint->parent_to_joint_origin_transform));
     }
     else
     {
-      link_map[chain.front()->name] = gArticulation->createLink(NULL, PxTransform(PxIdentity));
+      link_map[chain.front()->name] = new_articulation_ptr->createLink(NULL, PxTransform(PxIdentity));
     }
     SimInsertChainLinkShape(chain.front(), link_map);
     for (unsigned int i = 0; i < chain.size(); i++)
     {
-      SimInsertChainLink(chain[i], link_map);  
+      SimInsertChainLink(new_articulation_ptr, chain[i], link_map);  
     }
     
     for (unsigned int j = 0; j < subgroup_links[i].size(); j++)
@@ -165,11 +165,11 @@ bool SimInit(ros::NodeHandle nh)
 
     gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
 
-    gArticulationAggregates[i]->addArticulation(*gArticulation);
+    gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);
     
     gScene->addAggregate(*gArticulationAggregates[i]);
 
-    gArticulationPtrBuffer[i] = new SimArticulationData(i, gArticulation, link_map[end_effector], fixed_frame, gJointsData->size());
+    gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
   }   
 
   gRoot = urdf_model.getRoot()->name;
@@ -207,7 +207,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
-  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s)\033[0m");
+  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s, nodes: " << gJointsData->begin()->second.ocp->nodes() << ")\033[0m");
   
   return true;
 }

@@ -8,22 +8,6 @@
 namespace sim
 {
 
-  bool SimScheduleCPUs(std::vector<int> cpus)
-  {
-    cpu_set_t cpu_set;
-    CPU_ZERO(&cpu_set);
-    for (auto it : cpus)
-    {
-      CPU_SET(it, &cpu_set);
-    }
-
-    if (sched_setaffinity(getpid(), sizeof(cpu_set_t), &cpu_set) == -1)
-    {
-      return false;
-    }
-    return true;
-  }
-  
   template <typename T>
   T SimParseArg(const std::string& input) 
   {
@@ -75,9 +59,11 @@ namespace sim
         nh_private.getParam("substeps", gParams->substeps);
       }
 
-      if(nh_private.hasParam("contact_rest_offset"))
+      if(nh_private.hasParam("contact_threshold"))
       {
-        nh_private.getParam("contact_rest_offset", gParams->contact_rest_offset);
+        float contact_threshold;
+        nh_private.getParam("contact_threshold", contact_threshold);
+        gParams->contact_rest_offset = contact_threshold/2.f;
       }
       
       return SimInit(nh);

@@ -47,20 +47,21 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	void onAdvance(const PxRigidBody*const*, const PxTransform*, const PxU32) {}
 	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
 	{
+		if(!*gEnableContactReport) return;
 		PX_UNUSED((pairHeader));
-		std::vector<PxContactPairPoint> contactPoints;
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
-			PxU32 contactCount = pairs[i].contactCount;
-			if(contactCount)
+			if(pairs[i].contactCount)
 			{
-				contactPoints.resize(contactCount);
-				pairs[i].extractContacts(&contactPoints[0], contactCount);
+				if(gContactPoints->size() < pairs[i].contactCount) gContactPoints->resize(pairs[i].contactCount);
+				pairs[i].extractContacts(&gContactPoints->front(), pairs[i].contactCount);
 
-				for(PxU32 j=0;j<contactCount;j++)
+				for(PxU32 j=0;j<pairs[i].contactCount;j++)
 				{						
-					if(contactPoints[j].separation < gSeparationRaw) gSeparationRaw = contactPoints[j].separation;
-					if(contactPoints[j].separation < 0) gContacts->push_back(contactPoints[j].position);
+					if(gContactPoints->at(j).separation <= 0.f) gContacts->push_back(gContactPoints->at(j).position);
+#if SHOW_MILD_CONTACTS
+					else if(gContactPoints->at(j).separation > 0.f && gContactPoints->at(j).separation < 2.f*gParams->contact_rest_offset) gMildContacts->push_back(gContactPoints->at(j).position);
+#endif
 				}
 			}
 		}
@@ -197,8 +198,6 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gWrench = new PxSpatialForce();
-
   gJoints = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
@@ -206,11 +205,15 @@ void initPhysics()
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>();
-	gContacts = new std::deque<PxVec3>();
 	gThrowsAdd = new std::queue<PxTransform>();
 	gThrowPose = new PxTransform(PxIdentity);
 
+	gContacts = new std::deque<PxVec3>();
+	gMildContacts = new std::deque<PxVec3>();
+	gContactPoints = new std::vector<PxContactPairPoint>();
+
 	gFixedFrameTransform = new PxTransform(PxIdentity);
+	
   gCoefficients = new SimCoefficients();
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
@@ -229,8 +232,9 @@ void initPhysics()
 	gMeshActorsRemove = new std::queue<std::string>();
 	gMeshActorsModify = new std::queue<std::pair<std::string, PxTransform>>();
 
-	gTimes = new SimTimes();
-	
+	gTimes = new SimTimes();	
+
+	gEnableContactReport = new bool(true);
 }
 
 bool stepPhysics()

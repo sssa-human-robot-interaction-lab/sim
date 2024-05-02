@@ -74,3 +74,5 @@ sim_hw_velocity_controller:
    end_effector: left_tool0 right_tool0
    loop_hz: *loop_hz
    horizon: 0.2
+   substeps: 5
+   contact_threshold: 0.005

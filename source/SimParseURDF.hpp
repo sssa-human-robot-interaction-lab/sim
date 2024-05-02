@@ -177,16 +177,16 @@ namespace sim
     }
   }
 
-  void SimInsertChainLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
+  void SimInsertChainLink(PxArticulationReducedCoordinate* articulation_ptr, urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
 
     if(link_map.find(link->name) != link_map.end())
         return;
 
     if(link_map.find(link->getParent()->name) == link_map.end())
-      SimInsertChainLink(link->getParent(), link_map);
+      SimInsertChainLink(articulation_ptr, link->getParent(), link_map);
       
-    link_map[link->name] = gArticulation->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
+    link_map[link->name] = articulation_ptr->createLink(link_map[link->getParent()->name], PxTransform(PxIdentity));
     link_map[link->name]->setName(link->name.c_str());
 
     SimInsertChainLinkShape(link, link_map);

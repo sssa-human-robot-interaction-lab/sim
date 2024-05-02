@@ -169,4 +169,9 @@ class LinearMassController
             return N * nlp_in->Ts[0];
         };
 
+        int nodes()
+        {
+            return nlp_dims->N;
+        };
+
 };

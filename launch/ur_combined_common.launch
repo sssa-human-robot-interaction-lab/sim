@@ -38,7 +38,7 @@
   <param name="script_command_port" value="$(arg script_command_port)"/>
   <rosparam command="load" file="$(arg kinematics_config)" />
   <param name="script_file" value="$(arg urscript_file)"/>
-  <param name="non_blocking_read" value="true"/>
+  <param name="non_blocking_read" value="false"/>
   <param name="output_recipe_file" value="$(arg rtde_output_recipe_file)"/>
   <param name="input_recipe_file" value="$(arg rtde_input_recipe_file)"/>
   <param name="headless_mode" value="$(arg headless_mode)"/>

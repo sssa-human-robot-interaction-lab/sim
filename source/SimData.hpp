@@ -101,7 +101,7 @@ namespace sim
 
      struct SimJointData
      {
-          SimJointData(uint16_t id, std::string name, PxReal speel_limit):
+          SimJointData(uint16_t id, std::string name, PxReal speed_limit):
                id(id),
                name(name),
                speed_limit(speed_limit)
@@ -165,12 +165,14 @@ namespace sim
 
      struct SimMeshActorData
      {
-          SimMeshActorData(std::string mesh_resource, PxTransform origin):
+          SimMeshActorData(std::string mesh_resource, PxTransform origin, PxVec3 scale):
                mesh_resource(mesh_resource),
-               origin(origin)
+               origin(origin),
+               scale(scale)
           {};
           std::string mesh_resource;
           PxTransform origin;
+          PxVec3 scale;
      };
 
      struct SimTriangleMeshData
@@ -268,13 +270,7 @@ namespace sim
           PxReal gain = 5.f;
           PxReal lambda = 25.f;
           PxReal scale = 1.f;
-
-#warning "SimCoefficients: wrench is always 0.f"
-          PxReal wrench = 0.f;  
-
           SimTask task = SimTask::eACCELERATION;
-
-#warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
      };
 
