@@ -3,12 +3,16 @@
     
     <arg name="loop_hz" default="125"/>
     <arg name="horizon" default="0.2"/>
+    <arg name="substeps" default="5"/>
     <arg name="bimanual" default="false"/>
     <arg name="interactive" default="true"/>
+    <arg name="contact_threshold" default="0.005"/>
 
     <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
         <param name="loop_hz" value="$(arg loop_hz)"/>
 	    <param name="horizon" value="$(arg horizon)"/>
+        <param name="substeps" value="$(arg substeps)"/>
+        <param name="contact_threshold" value="$(arg contact_threshold)"/>
     </node>
 
     <group unless="$(arg bimanual)">

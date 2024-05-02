@@ -7,13 +7,17 @@
   <arg name="scene" default="none"/>
   <arg name="prefix" default=""/>
   <arg name="gripper" default="none"/>
-  <arg name="horizon" default="0.2"/>
-  <arg name="loop_hz" default="125"/>
   <arg name="bimanual" default="false"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
   <arg name="gripper_state_publisher" default="true"/>
   <arg name="gripper_state_out_topic" default="raw" />
+
+  <!-- sim parameters -->
+  <arg name="horizon" default="0.2"/>
+  <arg name="loop_hz" default="125"/>
+  <arg name="substeps" default="5"/>
+  <arg name="contact_threshold" default="0.005"/>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
@@ -60,8 +64,10 @@
   <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
   	<arg name="loop_hz" value="$(arg loop_hz)"/>
   	<arg name="horizon" value="$(arg horizon)"/>
+    <arg name="substeps" value="$(arg substeps)"/>
     <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="interactive" value="$(arg interactive)"/>
+    <arg name="contact_threshold" value="$(arg contact_threshold)"/>
   </include>
 
   <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />

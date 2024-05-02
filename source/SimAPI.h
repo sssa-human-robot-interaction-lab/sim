@@ -59,9 +59,11 @@ namespace sim
         nh_private.getParam("substeps", gParams->substeps);
       }
 
-      if(nh_private.hasParam("contact_rest_offset"))
+      if(nh_private.hasParam("contact_threshold"))
       {
-        nh_private.getParam("contact_rest_offset", gParams->contact_rest_offset);
+        float contact_threshold;
+        nh_private.getParam("contact_threshold", contact_threshold);
+        gParams->contact_rest_offset = contact_threshold/2.f;
       }
       
       return SimInit(nh);
