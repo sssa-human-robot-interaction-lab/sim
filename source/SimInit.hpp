@@ -207,7 +207,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
-  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s)\033[0m");
+  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s, nodes: " << gJointsData->begin()->second.ocp->nodes() << ")\033[0m");
   
   return true;
 }

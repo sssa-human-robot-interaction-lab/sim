@@ -40,7 +40,7 @@
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.
   // Otherwise, the meshes are converted to convex hulls.
-  #define GRIPPER_VISUAL 0
+  #define GRIPPER_VISUAL 1
 #endif
 
 #ifndef GRIPPER_CONVEX
@@ -50,9 +50,8 @@
 #endif
 
 #ifndef DYNAMIC_ACTORS
-  // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise
-  // In both cases, USE_CUDA is required to use the triangle meshes for collision detection.
-  #define DYNAMIC_ACTORS 0
+  // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise. Requires USE_CUDA.
+  #define DYNAMIC_ACTORS 0 * USE_CUDA
 #endif
 
 #ifndef COLLISION_INFO

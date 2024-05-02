@@ -164,7 +164,7 @@ namespace sim
 
       if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
       {
-#warning mesh_resource modify not implemented
+#warning mesh_resource modify not implemented (only pose modify)
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
       }
       return;
@@ -202,7 +202,7 @@ namespace sim
     
     shape->setSimulationFilterData(PxFilterData(SimActorType::eMESH,0,0,0));
 
-    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose)));
+    gMeshActorsData->emplace(msg->ns, SimMeshActorData(msg->mesh_resource, SimROSMsgToPx(msg->pose), SimROSMsgToPx(msg->scale)));
     gMeshActorsAdd->push(msg->ns);
   }
 
@@ -383,9 +383,7 @@ namespace sim
       marker.type = visualization_msgs::Marker::MESH_RESOURCE;
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose = SimPxToROSMsg<geometry_msgs::Pose>(it.second.origin);
-      marker.scale.x = 0.001f;
-      marker.scale.y = 0.001f;
-      marker.scale.z = 0.001f;
+      marker.scale = SimPxToROSMsg<geometry_msgs::Vector3>(it.second.scale);
       marker.color.a = 1.f;
       marker.color.r = 1.f;
       marker.mesh_resource = it.second.mesh_resource;
@@ -446,9 +444,7 @@ namespace sim
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
-#if USE_CUDA
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
-#endif
     }
     ros::Subscriber pose;
     ros::Subscriber throws;
