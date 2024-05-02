@@ -271,7 +271,6 @@ namespace sim
           PxReal lambda = 25.f;
           PxReal scale = 1.f;
           SimTask task = SimTask::eACCELERATION;
-#warning "SimCoefficients: pinv is not used"
           SimInv pinv = SimInv::eTAN;
      };
 

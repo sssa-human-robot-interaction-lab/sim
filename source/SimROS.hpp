@@ -211,6 +211,7 @@ namespace sim
     gCoefficients->gain = config.gain;
     gCoefficients->lambda = config.lambda;
     gCoefficients->task = SimTask(config.task);
+    gCoefficients->pinv = SimInv(config.pinv);
 
     jScaleConfig = config.scale;
   }
