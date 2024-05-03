@@ -101,18 +101,30 @@ namespace sim
 
      struct SimJointData
      {
-          SimJointData(uint16_t id, std::string name, PxReal speed_limit):
+          SimJointData(uint16_t id, std::string name, PxArticulationJointReducedCoordinate* joint):
                id(id),
                name(name),
-               speed_limit(speed_limit)
-          {};
+               joint(joint)
+          {
+               speed_limit = joint->getMaxJointVelocity();
+          };
 
           void init_ocp(PxReal Tf, PxReal N)
           {
                ocp = new LinearMassController(Tf, N);
+
+               x_lo[0] = joint->getLimitParams(PxArticulationAxis::eSWING2).low;
+               x_up[0] = joint->getLimitParams(PxArticulationAxis::eSWING2).high;
+               x_lo[1] = -joint->getMaxJointVelocity();
+               x_up[1] = joint->getMaxJointVelocity();
+               u_lo[0] = -joint->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+               u_up[0] = joint->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
+
+               ocp->set_state_bounds(x_lo, x_up);
+               ocp->set_control_bounds(u_lo, u_up);
           };
 
-          bool solve_ocp(PxReal dt, PxArticulationJointReducedCoordinate* joint)
+          bool solve_ocp(PxReal dt)
           {                              
                ocp->x_init[0] =position;
                ocp->x_init[1] =velocity;
@@ -133,14 +145,22 @@ namespace sim
                return true;
           };
 
-          void solve_ocp_async(PxReal dt, PxArticulationJointReducedCoordinate* joint)
+          void solve_ocp_async(PxReal dt)
           {
-               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt, joint);
+               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt);
           };
 
           bool solve_ocp_wait()
           {
                return future.get();
+          };
+
+          void update_state_bounds(PxReal speed_scale)
+          {          
+               joint->setMaxJointVelocity(speed_scale*speed_limit);
+               x_lo[1] = -speed_scale*speed_limit;
+               x_up[1] = speed_scale*speed_limit;
+               ocp->set_state_bounds(x_lo, x_up);
           };
           
           uint16_t id;
@@ -154,6 +174,8 @@ namespace sim
           PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
           PxReal* position_ptr = nullptr;
+
+          PxArticulationJointReducedCoordinate* joint = nullptr;
 
           SimOcp* ocp;
 
@@ -334,7 +356,6 @@ namespace sim
                e_dot = -angular_twist;
           }
 
-#warning to check
           void scale(PxReal scale)
           {
                e *= scale;

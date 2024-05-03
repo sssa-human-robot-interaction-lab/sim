@@ -198,7 +198,6 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gJoints = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 

@@ -39,7 +39,6 @@ namespace sim
   static PxAggregate* gStaticAggregate = NULL;
   static PxAggregate** gArticulationAggregates = NULL;
 
-  static std::map<std::string, PxArticulationJointReducedCoordinate*>* gJoints = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
 
@@ -141,7 +140,7 @@ namespace sim
           op->update(gCoefficients->gain);
           break;
         case SimTask::eACCELERATION:
-          op->update(gCoefficients->gain, (0.5f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+          op->update(gCoefficients->gain, (1.f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
           break;
       }
 
@@ -185,6 +184,7 @@ namespace sim
       PxU8 id;
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
+#if OCP
         id = it->second.id - joint_data_offset;
         if(id >= 0 && id < dofs)
         {
@@ -195,15 +195,14 @@ namespace sim
             it->second.position_ptr = nullptr;
             update_pose = true;
           }
-#if OCP
           cache->jointPosition[it->second.id - joint_data_offset] = it->second.position;
           cache->jointVelocity[it->second.id - joint_data_offset] = it->second.velocity;
         }
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #else
-        it->second.velocity = gJoints->at(it->first)->getJointVelocity(PxArticulationAxis::eSWING2);
-        it->second.position = gJoints->at(it->first)->getJointPosition(PxArticulationAxis::eSWING2);
+        it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
+        it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
       }
 #endif
 

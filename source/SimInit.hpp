@@ -174,22 +174,9 @@ bool SimInit(ros::NodeHandle nh)
 
   gRoot = urdf_model.getRoot()->name;
 
-  double x_lo[NX] = {0.0};
-  double x_up[NX] = {0.0};
-  double u_lo[NU] = {0.0};
-  double u_up[NU] = {0.0};
-
   for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
   {
-    x_lo[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).low;
-    x_up[0] = gJoints->at(it->first)->getLimitParams(PxArticulationAxis::eSWING2).high;
-    x_lo[1] = -gJoints->at(it->first)->getMaxJointVelocity();
-    x_up[1] = gJoints->at(it->first)->getMaxJointVelocity();
-    u_lo[0] = -gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
-    u_up[0] = gJoints->at(it->first)->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
     it->second.init_ocp(gParams->horizon, gParams->horizon/gDt);
-    it->second.ocp->set_state_bounds(x_lo, x_up);
-    it->second.ocp->set_control_bounds(u_lo, u_up);
   }
 
   rJointState.name.resize(gJointsData->size());

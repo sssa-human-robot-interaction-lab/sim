@@ -59,4 +59,14 @@
   #define COLLISION_INFO 0
 #endif
 
+#ifndef SAFETY_POS_MARGIN
+  // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
+  #define SAFETY_POS_MARGIN 0.95f
+#endif
+
+#ifndef SAFETY_VEL_MARGIN
+  // @brief Safety margin on the joint velocity limits (0.95 means 95% of the maximum joint velocity is used for the simulation)
+  #define SAFETY_VEL_MARGIN 0.95f
+#endif
+
 #endif // SIM_OPTIONS_H
