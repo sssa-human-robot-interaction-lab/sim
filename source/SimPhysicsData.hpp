@@ -140,7 +140,7 @@ namespace sim
           op->update(gCoefficients->gain);
           break;
         case SimTask::eACCELERATION:
-          op->update(gCoefficients->gain, (1.f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
+          op->update(gCoefficients->gain, (0.5f + gGraspCoefficients->damping)*2.f*sqrt(gCoefficients->gain));
           break;
       }
 

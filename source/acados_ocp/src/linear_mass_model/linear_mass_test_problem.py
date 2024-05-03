@@ -41,7 +41,7 @@ script_directory = os.path.dirname(os.path.abspath(sys.argv[0]))
 
 ## SETTINGS:
 INITIALIZE = False
-PLOT = True
+PLOT = False
 COMBO = 0
 
 # an OCP to test Marathos effect an second order correction
