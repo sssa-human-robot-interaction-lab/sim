@@ -41,7 +41,7 @@ script_directory = os.path.dirname(os.path.abspath(sys.argv[0]))
 
 ## SETTINGS:
 INITIALIZE = False
-PLOT = False
+PLOT = True
 COMBO = 0
 
 # an OCP to test Marathos effect an second order correction
@@ -113,14 +113,19 @@ def solve_marathos_ocp(setting):
     ocp.cost.yref = np.zeros((ny, ))
 
     # terminal constraint
-    x_goal = np.random.randn(nx)
+    # x_goal = np.random.randn(nx)
+    x_goal = np.array([1.0, 0.0])
     ocp.constraints.idxbx_e = np.array(range(nx))
     ocp.constraints.lbx_e = x_goal
     ocp.constraints.ubx_e = x_goal
     
     # set constraints
-    x0 = np.random.randn(nx)
+    # x0 = np.random.randn(nx)
+    x0 = np.zeros(nx)
     ocp.constraints.x0 = x0
+    # ocp.constraints.idxbx = np.array(range(nx))
+    # ocp.constraints.lbx = -4*np.ones((nx, ))
+    # ocp.constraints.ubx = 4*np.ones((nx, ))
     
     # set options
     ocp.solver_options.qp_solver = qp_solver # FULL_CONDENSING_QPOASES

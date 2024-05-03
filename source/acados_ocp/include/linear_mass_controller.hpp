@@ -126,6 +126,12 @@ class LinearMassController
             ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "ubx", x_goal);
         };
 
+        void set_goal_state(double* x_lo, double* x_up)
+        {
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "lbx", x_lo);
+            ocp_nlp_constraints_model_set(nlp_config, nlp_dims, nlp_in, N, "ubx", x_up);
+        };
+
         void set_state_bounds(double* x_lo, double* x_up)
         {
             for (int i = 0; i < N; i++)

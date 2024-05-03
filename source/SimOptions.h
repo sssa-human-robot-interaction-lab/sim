@@ -18,7 +18,7 @@
 
 #ifndef OCP_ASYNC
   // Use asynchronous optimization
-  #define OCP_ASYNC 1
+  #define OCP_ASYNC 0
 #endif
 
 #ifndef IK_ASYNC

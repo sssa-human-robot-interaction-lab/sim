@@ -124,23 +124,51 @@ namespace sim
                ocp->set_control_bounds(u_lo, u_up);
           };
 
+          PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
+          {
+               return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
+          }
+
           bool solve_ocp(PxReal dt)
-          {                              
+          {             
+               px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
+               px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               px_acceleration = compute_action(ocp->horizon(), position, velocity, px_position, px_velocity);
+#if 0            
                ocp->x_init[0] =position;
                ocp->x_init[1] =velocity;
                ocp->u_init[0] =acceleration;
-               ocp->x_goal[0] = joint->getJointPosition(PxArticulationAxis::eSWING2);
-               ocp->x_goal[1] = joint->getJointVelocity(PxArticulationAxis::eSWING2);
-               
-               ocp->set_initial_state();
+#if 0
+               ocp->x_goal[0] = px_position;
+               ocp->x_goal[1] = px_velocity;
                ocp->set_goal_state();
+#else
+#ifndef OCP_MARGIN
+     #define OCP_MARGIN 0.01f
+#endif
+               px_position >= 0 ? xe_lo[0] = (1.f - OCP_MARGIN)*px_position : xe_lo[0] = px_position;
+               px_position >= 0 ? xe_up[0] = px_position : xe_up[0] = (1.f - OCP_MARGIN)*px_position;
+               px_velocity >= 0 ? xe_lo[1] = (1.f - OCP_MARGIN)*px_velocity : xe_lo[1] = px_velocity;
+               px_velocity >= 0 ? xe_up[1] = px_velocity : xe_up[1] = (1.f - OCP_MARGIN)*px_velocity;
+               ocp->set_goal_state(xe_lo, xe_up);
+#endif              
+               ocp->set_initial_state();
                
                if(!ocp->solve()) return false;
-               
+                              
                acceleration =ocp->u0[0];
                velocity += dt*acceleration;
+#else
+               velocity += dt*px_acceleration;
+#endif
+#if 0
+#ifndef CLAMP_MARGIN
+     #define CLAMP_MARGIN 0.3f
+#endif
+               if(px_velocity > CLAMP_MARGIN) velocity = PxClamp(velocity, 0.f, joint->getMaxJointVelocity());
+               else if(px_velocity < -CLAMP_MARGIN) velocity = PxClamp(velocity, -joint->getMaxJointVelocity(), 0.f);
+#endif
                position += dt*velocity;
-               velocity_cache =velocity;
 
                return true;
           };
@@ -170,15 +198,22 @@ namespace sim
 
           PxReal position = 0.f;
           PxReal velocity = 0.f;
-          PxReal speed_limit = 0.f;
-          PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
+
+          PxReal px_position = 0.f;
+          PxReal px_velocity = 0.f;
+          PxReal px_acceleration = 0.f;
+          
+          PxReal speed_limit = 0.f;
+
           PxReal* position_ptr = nullptr;
 
           PxArticulationJointReducedCoordinate* joint = nullptr;
 
           SimOcp* ocp;
-
+          
+          double xe_lo[NX] = {0.0};
+          double xe_up[NX] = {0.0};
           double x_lo[NX] = {0.0};
           double x_up[NX] = {0.0};
           double u_lo[NU] = {0.0};
