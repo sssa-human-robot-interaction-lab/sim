@@ -130,7 +130,7 @@ namespace sim
     {
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.045f), *gObstacleMaterial);
       shape->setContactOffset(0.2f);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));

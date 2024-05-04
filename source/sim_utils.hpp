@@ -21,6 +21,11 @@ void nsleep(struct timespec* deadline, unsigned int nsec, unsigned int nsec_busy
 
   clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
 
+  if (nsec_busy_wait == 0)
+  {
+    return;
+  }
+
   deadline->tv_nsec += nsec_busy_wait;
 
   if (deadline->tv_nsec >= NANO) 
@@ -33,12 +38,13 @@ void nsleep(struct timespec* deadline, unsigned int nsec, unsigned int nsec_busy
   while (true)
   {
     clock_gettime(CLOCK_MONOTONIC, &now);
-    if (now.tv_sec > deadline->tv_sec)
+    if (now.tv_sec >= deadline->tv_sec)
     {
-      if (now.tv_nsec > deadline->tv_nsec)
-      {
-        break;
-      }
+      break;
+    }
+    else if (now.tv_sec == deadline->tv_sec && now.tv_nsec >= deadline->tv_nsec)
+    {
+      break;
     }
     usleep(10);
   }
