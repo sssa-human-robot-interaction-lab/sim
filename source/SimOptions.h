@@ -23,7 +23,7 @@
 
 #ifndef IK_ASYNC
   // If multiple kinematic chains are present, solve the IK problems asynchronously
-  #define IK_ASYNC 1
+  #define IK_ASYNC 0
 #endif
 
 #ifndef ENABLE_CONTACT_REPORT

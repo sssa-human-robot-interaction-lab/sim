@@ -164,7 +164,7 @@ void initPhysics()
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #endif
 
-	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
+	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL, PxDefaultCpuDispatcherWaitForWorkMode::eYIELD_PROCESSOR);
 	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;

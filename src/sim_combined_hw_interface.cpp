@@ -2,17 +2,7 @@
 #include <controller_manager/controller_manager.h>
 #include <combined_robot_hw/combined_robot_hw.h>
 
-void nsleep(struct timespec* deadline, unsigned int nsec)
-{
-#define NANO 1000000000
-  deadline->tv_nsec += nsec;
-  if(deadline->tv_nsec >= NANO) 
-  {
-      deadline->tv_nsec -= NANO;
-      deadline->tv_sec++;
-  }
-  clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
-}
+#include "../source/sim_utils.hpp"
 
 int main(int argc, char** argv)
 {
@@ -44,6 +34,9 @@ int main(int argc, char** argv)
 
   ros::Duration period(1.0 / loop_hz);
 
+  unsigned int nsec = NANO / loop_hz;
+  unsigned int nsec_busy_wait = 0.5f * MICRO; // 0.5 ms
+
   struct timespec deadline;
   clock_gettime(CLOCK_MONOTONIC, &deadline);
 
@@ -53,7 +46,7 @@ int main(int argc, char** argv)
     cm.update(ros::Time::now(), period);
     hw.write(ros::Time::now(), period);
     
-    nsleep(&deadline, period.toNSec());
+    nsleep(&deadline, nsec, nsec_busy_wait);
   }
 }
 

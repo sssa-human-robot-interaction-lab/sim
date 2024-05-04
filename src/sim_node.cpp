@@ -1,16 +1,6 @@
 #include "../source/SimAPI.h"
 
-void nsleep(struct timespec* deadline, unsigned int nsec)
-{
-#define NANO 1000000000
-  deadline->tv_nsec += nsec;
-  if(deadline->tv_nsec >= NANO) 
-  {
-      deadline->tv_nsec -= NANO;
-      deadline->tv_sec++;
-  }
-  clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
-}
+#include "../source/sim_utils.hpp"
 
 int main(int argc, char ** argv)
 {
@@ -24,7 +14,7 @@ int main(int argc, char ** argv)
     return -1;
   }
 
-  if(nh.hasParam("home"))
+  if(nh.hasParam("home/name") && nh.hasParam("home/position"))
   {
     std::vector<std::string> name;
     std::vector<double> position;
@@ -38,6 +28,7 @@ int main(int argc, char ** argv)
       }
     }
     nh.getParam("home/position", position);
+    ROS_INFO_STREAM("Found home position.");
     if (name.size() != position.size())
     {
       ROS_ERROR_STREAM("Number of names and positions do not match.");
@@ -48,7 +39,6 @@ int main(int argc, char ** argv)
       gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
     }
     sim::SimStepFk();
-    ROS_INFO_STREAM("Found home position.");
   }
 
   sim::SimROS sim_ros(nh, gParams->loop_hz);
@@ -61,17 +51,22 @@ int main(int argc, char ** argv)
   clock_gettime(CLOCK_MONOTONIC, &deadline);
 
   unsigned int nsec = NANO/gParams->loop_hz;
+  unsigned int nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
+
+  ROS_DEBUG("Sleep time: %d ns (busy wait: %d ns)", nsec, nsec_busy_wait);
+
+  ros::Rate loop_rate(gParams->loop_hz);
 
   while (ros::ok())
   {
+    
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
 
-    nsleep(&deadline, nsec);
+    nsleep(&deadline, nsec, nsec_busy_wait);
 
-    ROS_DEBUG_STREAM("Loop time: " << gTimes->total << "ms");
   }
 
   spinner.stop();
