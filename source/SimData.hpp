@@ -135,11 +135,11 @@ namespace sim
                if (match_velocities) px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
                else px_velocity = 0.f;
                px_acceleration = compute_action(ocp->horizon(), position, velocity, px_position, px_velocity);
-#if 0         
+#if 1         
                ocp->x_init[0] =position;
                ocp->x_init[1] =velocity;
                ocp->u_init[0] =acceleration;
-#if 0
+#if 1
                ocp->x_goal[0] = px_position;
                ocp->x_goal[1] = px_velocity;
                ocp->set_goal_state();
@@ -159,7 +159,7 @@ namespace sim
                if(!ocp->solve()) return false;
                               
                acceleration =ocp->u0[0];
-               velocity += dt*acceleration;
+               velocity += ugain*dt*acceleration;
 #else
                velocity += ugain*dt*px_acceleration;
 #endif
