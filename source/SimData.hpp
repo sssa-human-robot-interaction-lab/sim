@@ -129,12 +129,13 @@ namespace sim
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
           }
 
-          bool solve_ocp(PxReal dt)
+          bool solve_ocp(PxReal dt, PxReal ugain, bool match_velocities)
           {             
                px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
-               px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               if (match_velocities) px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               else px_velocity = 0.f;
                px_acceleration = compute_action(ocp->horizon(), position, velocity, px_position, px_velocity);
-#if 0            
+#if 0         
                ocp->x_init[0] =position;
                ocp->x_init[1] =velocity;
                ocp->u_init[0] =acceleration;
@@ -146,10 +147,11 @@ namespace sim
 #ifndef OCP_MARGIN
      #define OCP_MARGIN 0.01f
 #endif
-               px_position >= 0 ? xe_lo[0] = (1.f - OCP_MARGIN)*px_position : xe_lo[0] = px_position;
-               px_position >= 0 ? xe_up[0] = px_position : xe_up[0] = (1.f - OCP_MARGIN)*px_position;
-               px_velocity >= 0 ? xe_lo[1] = (1.f - OCP_MARGIN)*px_velocity : xe_lo[1] = px_velocity;
-               px_velocity >= 0 ? xe_up[1] = px_velocity : xe_up[1] = (1.f - OCP_MARGIN)*px_velocity;
+               if (px_position >= 0 && px_velocity >= 0){xe_lo[0] = px_position*(1.f - OCP_MARGIN); xe_up[0] = px_position;}
+               else if (px_position >= 0 && px_velocity < 0){xe_lo[0] = px_position; xe_up[0] = px_position*(1.f + OCP_MARGIN);}
+               else if (px_position < 0 && px_velocity >= 0){xe_lo[0] = px_position*(1.f + OCP_MARGIN); xe_up[0] = px_position;}
+               else if (px_position < 0 && px_velocity < 0){xe_lo[0] = px_position; xe_up[0] = px_position*(1.f - OCP_MARGIN);}
+               xe_lo[1] = px_velocity; xe_up[1] = px_velocity;
                ocp->set_goal_state(xe_lo, xe_up);
 #endif              
                ocp->set_initial_state();
@@ -159,7 +161,7 @@ namespace sim
                acceleration =ocp->u0[0];
                velocity += dt*acceleration;
 #else
-               velocity += dt*px_acceleration;
+               velocity += ugain*dt*px_acceleration;
 #endif
 #if 0
 #ifndef CLAMP_MARGIN
@@ -173,9 +175,9 @@ namespace sim
                return true;
           };
 
-          void solve_ocp_async(PxReal dt)
+          void solve_ocp_async(PxReal dt, PxReal ugain, bool match_velocities)
           {
-               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt);
+               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt, ugain, match_velocities);
           };
 
           bool solve_ocp_wait()
@@ -315,7 +317,7 @@ namespace sim
           eACCELERATION
      };
 
-     enum SimLock
+     enum SimEnabled
      {
           eOFF,
           eON,
@@ -325,17 +327,19 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal damping = 0.f;
+          PxReal ugain = 1.f;
           PxReal lambda = 25.f;
           PxReal scale = 1.f;
           SimTask task = SimTask::eACCELERATION;
           SimInv pinv = SimInv::eTAN;
+          bool match_vel = false;
      };
 
      struct SimGraspCoefficients
      {
           PxReal rotation = 1.f;
-          PxReal damping = 0.f; 
-          SimLock lock = SimLock::eNONE;         
+          SimEnabled lock = SimEnabled::eNONE;         
      };
 
      struct SimThrowsCoefficients

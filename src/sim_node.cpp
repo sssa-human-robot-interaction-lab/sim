@@ -50,8 +50,8 @@ int main(int argc, char ** argv)
   struct timespec deadline;
   clock_gettime(CLOCK_MONOTONIC, &deadline);
 
-  unsigned int nsec = NANO/gParams->loop_hz;
-  unsigned int nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
+  long nsec = NANO/gParams->loop_hz;
+  long nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
 
   ROS_DEBUG("Sleep time: %d ns (busy wait: %d ns)", nsec, nsec_busy_wait);
 

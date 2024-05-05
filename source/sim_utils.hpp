@@ -5,11 +5,11 @@
 #include <chrono>
 #include <unistd.h>
 
-void nsleep(struct timespec* deadline, unsigned int nsec, unsigned int nsec_busy_wait = 0)
+void nsleep(struct timespec* deadline, long nsec, long nsec_busy_wait = 0L)
 {
 
-#define NANO 1000000000
-#define MICRO 1000000
+#define NANO 1000000000L
+#define MICRO 1000000L
 
   deadline->tv_nsec += nsec - nsec_busy_wait;
 
@@ -21,7 +21,7 @@ void nsleep(struct timespec* deadline, unsigned int nsec, unsigned int nsec_busy
 
   clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
 
-  if (nsec_busy_wait == 0)
+  if (nsec_busy_wait == 0L)
   {
     return;
   }

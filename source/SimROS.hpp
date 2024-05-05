@@ -211,9 +211,12 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
+    gCoefficients->damping = config.damping;
+    gCoefficients->ugain = config.ugain;
     gCoefficients->lambda = config.lambda;
     gCoefficients->task = SimTask(config.task);
     gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->match_vel = SimEnabled(config.match_velocity); 
 
     jScaleConfig = config.scale;
   }
@@ -221,8 +224,7 @@ namespace sim
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
   {  
     gGraspCoefficients->rotation = config.rotation;
-    gGraspCoefficients->damping = config.damping;
-    gGraspCoefficients->lock = SimLock(config.lock_mesh_actors);
+    gGraspCoefficients->lock = SimEnabled(config.lock_mesh_actors);
     gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
   }
 

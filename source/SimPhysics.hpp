@@ -58,7 +58,7 @@ namespace sim
     for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
 #if OCP_ASYNC
-      it->second.solve_ocp_async(gDt);
+      it->second.solve_ocp_async(gDt, gCoefficients->ugain, gCoefficients->match_vel);
     }
 
     for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -69,7 +69,7 @@ namespace sim
       }
     }
 #else
-      it->second.solve_ocp(gDt);
+      it->second.solve_ocp(gDt, gCoefficients->ugain, gCoefficients->match_vel);
     }
 #endif
 
