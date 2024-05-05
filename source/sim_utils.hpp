@@ -38,11 +38,7 @@ void nsleep(struct timespec* deadline, long nsec, long nsec_busy_wait = 0L)
   while (true)
   {
     clock_gettime(CLOCK_MONOTONIC, &now);
-    if (now.tv_sec >= deadline->tv_sec)
-    {
-      break;
-    }
-    else if (now.tv_sec == deadline->tv_sec && now.tv_nsec >= deadline->tv_nsec)
+    if (now.tv_sec >= deadline->tv_sec && now.tv_nsec >= deadline->tv_nsec)
     {
       break;
     }

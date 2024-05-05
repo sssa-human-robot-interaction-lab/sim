@@ -50,15 +50,16 @@ int main(int argc, char ** argv)
   struct timespec deadline;
   clock_gettime(CLOCK_MONOTONIC, &deadline);
 
-  long nsec = NANO/gParams->loop_hz;
-  long nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
+  unsigned int nsec = NANO/gParams->loop_hz;
+  unsigned int nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
 
   ROS_DEBUG("Sleep time: %d ns (busy wait: %d ns)", nsec, nsec_busy_wait);
 
-  ros::Rate loop_rate(gParams->loop_hz);
+  std::chrono::high_resolution_clock::time_point start;
 
   while (ros::ok())
   {
+    start = std::chrono::high_resolution_clock::now();
     
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
@@ -66,6 +67,8 @@ int main(int argc, char ** argv)
     }
 
     nsleep(&deadline, nsec, nsec_busy_wait);
+
+    ROS_DEBUG_STREAM("Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f << " ms");
 
   }
 
