@@ -1,5 +1,7 @@
 #include "../source/SimAPI.h"
 
+#include <sched.h>
+
 int main(int argc, char ** argv)
 {
   ros::init(argc, argv, "sim");
@@ -45,11 +47,17 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
-  sim::SimROSRate rate(gParams->loop_hz);
+  sim::SimROSRate rate(gParams->loop_hz, 1.f);
 
   ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
 
   std::chrono::high_resolution_clock::time_point start;
+
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  CPU_SET(0, &mask);
+  int result = sched_setaffinity(0, sizeof(mask), &mask);
+  if (result != 0) ROS_WARN_STREAM("Failed to set process affinity.");
 
   start = std::chrono::high_resolution_clock::now();
   

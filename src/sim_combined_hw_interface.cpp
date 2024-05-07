@@ -4,6 +4,8 @@
 
 #include "../source/SimROSRate.hpp"
 
+#include <sched.h>
+
 int main(int argc, char** argv)
 {
   ros::init(argc, argv, "ur_combined_hw");
@@ -34,7 +36,13 @@ int main(int argc, char** argv)
 
   ros::Duration period(1.0 / loop_hz);
   
-  sim::SimROSRate rate(loop_hz);
+  sim::SimROSRate rate(loop_hz, 1.f);
+
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  CPU_SET(0, &mask);
+  int result = sched_setaffinity(0, sizeof(mask), &mask);
+  if (result != 0) ROS_ERROR_STREAM("Failed to set process affinity.");
 
   rate.start();
 

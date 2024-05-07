@@ -3,7 +3,7 @@
 
 #ifndef SIM_THREADS
   // Number of simulation threads
-  #define SIM_THREADS 0
+  #define SIM_THREADS 1
 #endif
 
 #ifndef USE_CUDA
