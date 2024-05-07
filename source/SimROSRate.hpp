@@ -9,11 +9,11 @@ namespace sim
 
   struct SimROSRate
     {
-      SimROSRate(float loop_hz)
+      SimROSRate(float loop_hz, float msec_busy_wait = 0.5f)
       {
-	zero = ros::Duration(0);
+	      zero = ros::Duration(0);
         nsec = ros::Duration().fromNSec(1e9/loop_hz);
-        nsec_busy_wait = ros::Duration().fromNSec(0.5f*1e6); // 0.5 ms
+        nsec_busy_wait = ros::Duration().fromNSec(msec_busy_wait*1e6);
       }
 
       void start()
@@ -25,11 +25,12 @@ namespace sim
       {
 
         wait = deadline - ros::Time::now();
-	if(wait < zero)
-	{
-	  start();
-	  return false;
-	}
+        
+        if(wait < zero)
+        {
+          start();
+          return false;
+        }
         wait.sleep();
 
         error = ros::Time::now() - deadline;
@@ -37,12 +38,12 @@ namespace sim
         deadline = ros::Time::now() + nsec_busy_wait - error;
         while (ros::Time::now() < deadline)
         {
-          //usleep(1);
+          usleep(1);
         }
 
         start();
 
-	return true;
+	      return true;
       }
 
       ros::Duration zero;
