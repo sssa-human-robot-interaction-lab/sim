@@ -2,7 +2,7 @@
 #include <controller_manager/controller_manager.h>
 #include <combined_robot_hw/combined_robot_hw.h>
 
-#include "../source/sim_utils.hpp"
+#include "../source/SimROSRate.hpp"
 
 int main(int argc, char** argv)
 {
@@ -33,12 +33,10 @@ int main(int argc, char** argv)
   nh.getParam("hardware_control_loop/loop_hz", loop_hz);
 
   ros::Duration period(1.0 / loop_hz);
+  
+  sim::SimROSRate rate(loop_hz);
 
-  unsigned int nsec = NANO / loop_hz;
-  unsigned int nsec_busy_wait = 0.5f * MICRO; // 0.5 ms
-
-  struct timespec deadline;
-  clock_gettime(CLOCK_MONOTONIC, &deadline);
+  rate.start();
 
   while (ros::ok())
   {
@@ -46,7 +44,7 @@ int main(int argc, char** argv)
     cm.update(ros::Time::now(), period);
     hw.write(ros::Time::now(), period);
     
-    nsleep(&deadline, nsec, nsec_busy_wait);
+    rate.sleep();
   }
 }
 

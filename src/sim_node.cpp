@@ -1,7 +1,5 @@
 #include "../source/SimAPI.h"
 
-#include "../source/sim_utils.hpp"
-
 int main(int argc, char ** argv)
 {
   ros::init(argc, argv, "sim");
@@ -47,29 +45,30 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
-  struct timespec deadline;
-  clock_gettime(CLOCK_MONOTONIC, &deadline);
+  sim::SimROSRate rate(gParams->loop_hz);
 
-  unsigned int nsec = NANO/gParams->loop_hz;
-  unsigned int nsec_busy_wait = 0.5f*MICRO; // 0.5 ms
-
-  ROS_DEBUG("Sleep time: %d ns (busy wait: %d ns)", nsec, nsec_busy_wait);
+  ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
 
   std::chrono::high_resolution_clock::time_point start;
 
+  start = std::chrono::high_resolution_clock::now();
+  
+  rate.start();
+
   while (ros::ok())
   {
-    start = std::chrono::high_resolution_clock::now();
     
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
 
-    nsleep(&deadline, nsec, nsec_busy_wait);
+    rate.sleep();
 
     ROS_DEBUG_STREAM("Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f << " ms");
 
+    start = std::chrono::high_resolution_clock::now();
+  
   }
 
   spinner.stop();

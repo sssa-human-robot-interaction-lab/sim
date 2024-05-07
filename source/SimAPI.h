@@ -2,6 +2,7 @@
 #define SIM_API_H
 
 #include "SimInit.hpp"
+#include "SimROSRate.hpp"
 
 namespace sim
 {
