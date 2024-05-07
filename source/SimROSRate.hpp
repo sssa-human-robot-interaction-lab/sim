@@ -11,18 +11,25 @@ namespace sim
     {
       SimROSRate(float loop_hz)
       {
+	zero = ros::Duration(0);
         nsec = ros::Duration().fromNSec(1e9/loop_hz);
         nsec_busy_wait = ros::Duration().fromNSec(0.5f*1e6); // 0.5 ms
       }
-      
+
       void start()
       {
         deadline = ros::Time::now() + nsec - nsec_busy_wait;
       }
 
-      void sleep()
+      bool sleep()
       {
+
         wait = deadline - ros::Time::now();
+	if(wait < zero)
+	{
+	  start();
+	  return false;
+	}
         wait.sleep();
 
         error = ros::Time::now() - deadline;
@@ -30,12 +37,15 @@ namespace sim
         deadline = ros::Time::now() + nsec_busy_wait - error;
         while (ros::Time::now() < deadline)
         {
-          usleep(1);
+          //usleep(1);
         }
 
         start();
+
+	return true;
       }
-      
+
+      ros::Duration zero;
       ros::Time deadline;
       ros::Duration nsec;
       ros::Duration nsec_busy_wait;
