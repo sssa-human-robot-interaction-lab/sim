@@ -18,6 +18,9 @@ namespace sim_hw_controller
     {
       sync(articulation_ptr);
       *articulation_ptr->target_pose = articulation_ptr->effector->getGlobalPose();
+#if USE_POSE_DELTA
+      articulation_ptr->reset_fixed_frame_transform();
+#endif
     }
     for(auto it : m_joint_handles)
     {

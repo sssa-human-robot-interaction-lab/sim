@@ -96,6 +96,9 @@ namespace sim
       pose = new PxTransform(effector->getGlobalPose().p, effector->getGlobalPose().q);
       target_pose = new PxTransform(*pose);
       fixed_root_transform = new PxTransform(articulation->getRootGlobalPose());
+
+      fixed_frame_transform = new PxTransform(PxIdentity);
+      reset_fixed_frame_transform();
       
       twist = new PxSpatialVelocity();
       wrench = new PxSpatialForce();
@@ -109,6 +112,14 @@ namespace sim
       articulation->computeDenseJacobian(*cache, jrows, jcols);
       J = new Eigen::MatrixXf(jrows, jcols);
     };
+
+    void reset_fixed_frame_transform()
+    {
+      fixed_frame_transform->p = effector->getGlobalPose().p;
+      fixed_frame_transform->q = effector->getGlobalPose().q;
+      fixed_frame_transform->p = fixed_frame_transform->p - fixed_root_transform->p;
+      fixed_frame_transform->q = fixed_root_transform->q.getConjugate() * fixed_frame_transform->q;
+    }
 
     void solve_ik()
     {
@@ -210,6 +221,9 @@ namespace sim
       {
         target_pose->p = effector->getGlobalPose().p;
         target_pose->q = effector->getGlobalPose().q;
+#if USE_POSE_DELTA
+        reset_fixed_frame_transform();
+#endif
       }
     }
 
@@ -234,6 +248,7 @@ namespace sim
     PxTransform* pose;
     PxTransform* target_pose;
     PxTransform* fixed_root_transform;
+    PxTransform* fixed_frame_transform;
     
     PxSpatialVelocity* twist;
     PxSpatialForce* wrench;
