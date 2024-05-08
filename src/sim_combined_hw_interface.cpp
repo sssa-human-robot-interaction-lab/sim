@@ -8,7 +8,7 @@
 
 int main(int argc, char** argv)
 {
-  ros::init(argc, argv, "ur_combined_hw");
+  ros::init(argc, argv, "sim_combined_hw");
 
   ros::AsyncSpinner spinner(4);
   spinner.start();

@@ -27,15 +27,10 @@ Three steps to combine classical IK, impulsive contact dynamics and optimal cont
 Tested on Ubuntu 20.04 LTS.
 
 - [PhysX release 104.1](https://github.com/NVIDIA-Omniverse/PhysX.git)
-- [acados](https://docs.acados.org/installation/index.html)/[acados_template](https://docs.acados.org/python_interface/index.html)
 
 **Build**
 
 Create or choose a `catkin` workspace where clone the repository.
-
-Generate `acados` C code
-
-    python /path/to/sim_pkg/source/acados/src/linear_mass_test_problem.py
 
 Check `rosdep` dependencies and build the workspace.
 

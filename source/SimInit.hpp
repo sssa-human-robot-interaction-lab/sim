@@ -174,11 +174,6 @@ bool SimInit(ros::NodeHandle nh)
 
   gRoot = urdf_model.getRoot()->name;
 
-  for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-  {
-    it->second.init_ocp(gParams->horizon, gParams->horizon/gDt);
-  }
-
   rJointState.name.resize(gJointsData->size());
   rJointState.position.resize(gJointsData->size());
   rJointState.velocity.resize(gJointsData->size());
@@ -194,7 +189,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
-  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gJointsData->begin()->second.ocp->horizon() << " s)\033[0m");
+  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gParams->horizon << " s)\033[0m");
   
   return true;
 }

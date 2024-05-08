@@ -13,10 +13,6 @@
 
 #include "PxPhysicsAPI.h"
 
-#include "../source/acados_ocp/include/linear_mass_controller.hpp"
-
-typedef LinearMassController SimOcp;
-
 using namespace physx;
 
 namespace sim
@@ -109,94 +105,32 @@ namespace sim
                speed_limit = joint->getMaxJointVelocity();
           };
 
-          void init_ocp(PxReal Tf, PxReal N)
-          {
-               ocp = new LinearMassController(Tf, N);
-
-               x_lo[0] = joint->getLimitParams(PxArticulationAxis::eSWING2).low;
-               x_up[0] = joint->getLimitParams(PxArticulationAxis::eSWING2).high;
-               x_lo[1] = -joint->getMaxJointVelocity();
-               x_up[1] = joint->getMaxJointVelocity();
-               u_lo[0] = -joint->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
-               u_up[0] = joint->getDriveParams(PxArticulationAxis::eSWING2).maxForce;
-
-               ocp->set_state_bounds(x_lo, x_up);
-               ocp->set_control_bounds(u_lo, u_up);
-          };
-
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
           }
 
-          bool solve_ocp(PxReal dt, PxReal ugain, bool match_velocities)
+          bool solve_ocp(PxReal horizon, PxReal dt, PxReal ugain, bool match_velocities)
           {             
                px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
                if (match_velocities) px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
                else px_velocity = 0.f;
-               px_acceleration = compute_action(ocp->horizon(), position, velocity, px_position, px_velocity);
-#if 0         
-               ocp->x_init[0] =position;
-               ocp->x_init[1] =velocity;
-               ocp->u_init[0] =acceleration;
-#if 1
-               ocp->x_goal[0] = px_position;
-               ocp->x_goal[1] = px_velocity;
-               ocp->set_goal_state();
-#else
-#ifndef OCP_MARGIN
-     #define OCP_MARGIN 0.01f
-#endif
-               if (px_position >= 0 && px_velocity >= 0){xe_lo[0] = px_position*(1.f - OCP_MARGIN); xe_up[0] = px_position;}
-               else if (px_position >= 0 && px_velocity < 0){xe_lo[0] = px_position; xe_up[0] = px_position*(1.f + OCP_MARGIN);}
-               else if (px_position < 0 && px_velocity >= 0){xe_lo[0] = px_position*(1.f + OCP_MARGIN); xe_up[0] = px_position;}
-               else if (px_position < 0 && px_velocity < 0){xe_lo[0] = px_position; xe_up[0] = px_position*(1.f - OCP_MARGIN);}
-               xe_lo[1] = px_velocity; xe_up[1] = px_velocity;
-               ocp->set_goal_state(xe_lo, xe_up);
-#endif              
-               ocp->set_initial_state();
-               
-               if(!ocp->solve()) return false;
-                              
-               acceleration =ocp->u0[0];
-#else
+               px_acceleration = compute_action(horizon, position, velocity, px_position, px_velocity);
+
                acceleration = px_acceleration;
-#endif
                velocity += ugain*dt*acceleration;
-#if 0
-#ifndef CLAMP_MARGIN
-     #define CLAMP_MARGIN 0.3f
-#endif
-               if(px_velocity > CLAMP_MARGIN) velocity = PxClamp(velocity, 0.f, joint->getMaxJointVelocity());
-               else if(px_velocity < -CLAMP_MARGIN) velocity = PxClamp(velocity, -joint->getMaxJointVelocity(), 0.f);
-#endif
                position += dt*velocity;
 
                return true;
           };
 
-          void solve_ocp_async(PxReal dt, PxReal ugain, bool match_velocities)
-          {
-               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt, ugain, match_velocities);
-          };
-
-          bool solve_ocp_wait()
-          {
-               return future.get();
-          };
-
           void update_state_bounds(PxReal speed_scale)
           {          
                joint->setMaxJointVelocity(speed_scale*speed_limit);
-               x_lo[1] = -speed_scale*speed_limit;
-               x_up[1] = speed_scale*speed_limit;
-               ocp->set_state_bounds(x_lo, x_up);
           };
           
           uint16_t id;
           std::string name;
-
-          std::future<bool> future;
 
           PxReal position = 0.f;
           PxReal velocity = 0.f;
@@ -211,15 +145,6 @@ namespace sim
           PxReal* position_ptr = nullptr;
 
           PxArticulationJointReducedCoordinate* joint = nullptr;
-
-          SimOcp* ocp;
-          
-          double xe_lo[NX] = {0.0};
-          double xe_up[NX] = {0.0};
-          double x_lo[NX] = {0.0};
-          double x_up[NX] = {0.0};
-          double u_lo[NU] = {0.0};
-          double u_up[NU] = {0.0};
      };
 
      struct SimMeshActorData
