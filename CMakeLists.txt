@@ -10,8 +10,6 @@ else()
   message(FATAL_ERROR "PX_BUILD_TYPE must be one of debug, checked, or release")
 endif()
 
-include(source/acados_ocp/cmake/acados_ocpConfig.cmake)
-
 add_compile_definitions(NDEBUG)
 
 find_package(catkin REQUIRED
@@ -47,7 +45,6 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
   ${VTK_INCLUDE_DIRS}
-  ${acados_ocp_INCLUDE_DIRS}
   )
 
 add_executable(${PROJECT_NAME}_combined_hw_interface src/${PROJECT_NAME}_combined_hw_interface.cpp)
@@ -56,7 +53,6 @@ target_link_libraries(${PROJECT_NAME}_combined_hw_interface ${catkin_LIBRARIES})
 
 set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 
-  ${acados_ocp_LIBRARIES}
   ${VTK_LIBRARIES}
   ${ASSIMP_LIBRARIES}
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a

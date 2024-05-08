@@ -1,16 +1,6 @@
 #include "../source/SimAPI.h"
 
-void nsleep(struct timespec* deadline, unsigned int nsec)
-{
-#define NANO 1000000000
-  deadline->tv_nsec += nsec;
-  if(deadline->tv_nsec >= NANO) 
-  {
-      deadline->tv_nsec -= NANO;
-      deadline->tv_sec++;
-  }
-  clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
-}
+#include <sched.h>
 
 int main(int argc, char ** argv)
 {
@@ -24,7 +14,7 @@ int main(int argc, char ** argv)
     return -1;
   }
 
-  if(nh.hasParam("home"))
+  if(nh.hasParam("home/name") && nh.hasParam("home/position"))
   {
     std::vector<std::string> name;
     std::vector<double> position;
@@ -38,6 +28,7 @@ int main(int argc, char ** argv)
       }
     }
     nh.getParam("home/position", position);
+    ROS_INFO_STREAM("Found home position.");
     if (name.size() != position.size())
     {
       ROS_ERROR_STREAM("Number of names and positions do not match.");
@@ -48,7 +39,6 @@ int main(int argc, char ** argv)
       gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
     }
     sim::SimStepFk();
-    ROS_INFO_STREAM("Found home position.");
   }
 
   sim::SimROS sim_ros(nh, gParams->loop_hz);
@@ -57,21 +47,36 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
-  struct timespec deadline;
-  clock_gettime(CLOCK_MONOTONIC, &deadline);
+  sim::SimROSRate rate(gParams->loop_hz, 1.f);
 
-  unsigned int nsec = NANO/gParams->loop_hz;
+  ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
+
+  std::chrono::high_resolution_clock::time_point start;
+
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  CPU_SET(0, &mask);
+  int result = sched_setaffinity(0, sizeof(mask), &mask);
+  if (result != 0) ROS_WARN_STREAM("Failed to set process affinity.");
+
+  start = std::chrono::high_resolution_clock::now();
+  
+  rate.start();
 
   while (ros::ok())
   {
+    
     if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
     {
       ROS_ERROR_STREAM("Failed to solve OCP!");
     }
 
-    nsleep(&deadline, nsec);
+    rate.sleep();
 
-    ROS_DEBUG_STREAM("Loop time: " << gTimes->total << "ms");
+    ROS_DEBUG_STREAM("Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f << " ms");
+
+    start = std::chrono::high_resolution_clock::now();
+  
   }
 
   spinner.stop();

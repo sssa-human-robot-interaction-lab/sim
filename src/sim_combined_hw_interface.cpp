@@ -2,21 +2,13 @@
 #include <controller_manager/controller_manager.h>
 #include <combined_robot_hw/combined_robot_hw.h>
 
-void nsleep(struct timespec* deadline, unsigned int nsec)
-{
-#define NANO 1000000000
-  deadline->tv_nsec += nsec;
-  if(deadline->tv_nsec >= NANO) 
-  {
-      deadline->tv_nsec -= NANO;
-      deadline->tv_sec++;
-  }
-  clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, deadline, NULL);
-}
+#include "../source/SimROSRate.hpp"
+
+#include <sched.h>
 
 int main(int argc, char** argv)
 {
-  ros::init(argc, argv, "ur_combined_hw");
+  ros::init(argc, argv, "sim_combined_hw");
 
   ros::AsyncSpinner spinner(4);
   spinner.start();
@@ -43,9 +35,16 @@ int main(int argc, char** argv)
   nh.getParam("hardware_control_loop/loop_hz", loop_hz);
 
   ros::Duration period(1.0 / loop_hz);
+  
+  sim::SimROSRate rate(loop_hz, 1.f);
 
-  struct timespec deadline;
-  clock_gettime(CLOCK_MONOTONIC, &deadline);
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  CPU_SET(0, &mask);
+  int result = sched_setaffinity(0, sizeof(mask), &mask);
+  if (result != 0) ROS_ERROR_STREAM("Failed to set process affinity.");
+
+  rate.start();
 
   while (ros::ok())
   {
@@ -53,7 +52,7 @@ int main(int argc, char** argv)
     cm.update(ros::Time::now(), period);
     hw.write(ros::Time::now(), period);
     
-    nsleep(&deadline, period.toNSec());
+    rate.sleep();
   }
 }
 

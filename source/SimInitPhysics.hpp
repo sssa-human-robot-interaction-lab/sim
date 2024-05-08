@@ -164,7 +164,7 @@ void initPhysics()
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #endif
 
-	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL);
+	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL, PxDefaultCpuDispatcherWaitForWorkMode::eYIELD_THREAD);
 	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;
@@ -198,7 +198,6 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gJoints = new std::map<std::string, PxArticulationJointReducedCoordinate*>();
   gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 

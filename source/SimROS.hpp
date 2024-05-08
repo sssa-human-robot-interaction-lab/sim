@@ -34,6 +34,7 @@ namespace sim
     SimROSPublishers(ros::NodeHandle& nh)
     {
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
+      px_joint_states = nh.advertise<sensor_msgs::JointState>("px_joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
@@ -59,6 +60,7 @@ namespace sim
     }
 
     ros::Publisher joint_states;
+    ros::Publisher px_joint_states;
     ros::Publisher simulation_data;
     ros::Publisher scene_markers;
     ros::Publisher* pose;
@@ -128,7 +130,7 @@ namespace sim
     {
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.045f), *gObstacleMaterial);
       shape->setContactOffset(0.2f);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
@@ -209,9 +211,12 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
     gCoefficients->gain = config.gain;
+    gCoefficients->damping = config.damping;
+    gCoefficients->ugain = config.ugain;
     gCoefficients->lambda = config.lambda;
     gCoefficients->task = SimTask(config.task);
     gCoefficients->pinv = SimInv(config.pinv);
+    gCoefficients->match_vel = SimEnabled(config.match_velocity); 
 
     jScaleConfig = config.scale;
   }
@@ -219,8 +224,7 @@ namespace sim
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
   {  
     gGraspCoefficients->rotation = config.rotation;
-    gGraspCoefficients->damping = config.damping;
-    gGraspCoefficients->lock = SimLock(config.lock_mesh_actors);
+    gGraspCoefficients->lock = SimEnabled(config.lock_mesh_actors);
     gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
   }
 
@@ -243,6 +247,14 @@ namespace sim
       rJointState.effort[it->second.id] = it->second.acceleration;
     }
     pub->joint_states.publish(rJointState);
+
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      rJointState.position[it->second.id] = it->second.px_position;
+      rJointState.velocity[it->second.id] = it->second.px_velocity;
+      rJointState.effort[it->second.id] = it->second.px_acceleration;
+    }
+    pub->px_joint_states.publish(rJointState);
 
     for(auto it : gArticulationPtrBuffer)
     {

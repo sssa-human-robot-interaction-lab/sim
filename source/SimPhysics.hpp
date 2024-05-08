@@ -17,7 +17,7 @@ namespace sim
     {
       for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
-        gJoints->at(it->first)->setMaxJointVelocity(jScaleConfig*it->second.speed_limit);
+        it->second.update_state_bounds(jScaleConfig);
       }
       jScale = jScaleConfig;
     }
@@ -57,21 +57,8 @@ namespace sim
   {
     for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-#if OCP_ASYNC
-      it->second.solve_ocp_async(gDt, gJoints->at(it->first));
+      it->second.solve_ocp(gParams->horizon, gDt, gCoefficients->ugain, gCoefficients->match_vel);
     }
-
-    for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-    {
-      if (!it->second.solve_ocp_wait())
-      {
-        return false;
-      }
-    }
-#else
-      it->second.solve_ocp(gDt, gJoints->at(it->first));
-    }
-#endif
 
     return true;
   }

@@ -213,11 +213,10 @@ namespace sim
       joint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
       joint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
       joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, link->parent_joint->limits->effort, PxArticulationDriveType::eNONE);
-      joint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower, link->parent_joint->limits->upper);
+      joint->setLimit(PxArticulationAxis::eSWING2, link->parent_joint->limits->lower*SAFETY_POS_MARGIN, link->parent_joint->limits->upper*SAFETY_POS_MARGIN);
       joint->setMaxJointVelocity(link->parent_joint->limits->velocity);
 
-      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name, link->parent_joint->limits->velocity));
-      gJoints->emplace(link->parent_joint->name,link_map[link->name]->getInboundJoint());
+      gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name, link_map[link->name]->getInboundJoint()));
     }
     else{
       joint->setJointType(PxArticulationJointType::eFIX);

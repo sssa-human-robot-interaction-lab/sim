@@ -13,10 +13,6 @@
 
 #include "PxPhysicsAPI.h"
 
-#include "../source/acados_ocp/include/linear_mass_controller.hpp"
-
-typedef LinearMassController SimOcp;
-
 using namespace physx;
 
 namespace sim
@@ -101,66 +97,54 @@ namespace sim
 
      struct SimJointData
      {
-          SimJointData(uint16_t id, std::string name, PxReal speed_limit):
+          SimJointData(uint16_t id, std::string name, PxArticulationJointReducedCoordinate* joint):
                id(id),
                name(name),
-               speed_limit(speed_limit)
-          {};
-
-          void init_ocp(PxReal Tf, PxReal N)
+               joint(joint)
           {
-               ocp = new LinearMassController(Tf, N);
+               speed_limit = joint->getMaxJointVelocity();
           };
 
-          bool solve_ocp(PxReal dt, PxArticulationJointReducedCoordinate* joint)
-          {                              
-               ocp->x_init[0] =position;
-               ocp->x_init[1] =velocity;
-               ocp->u_init[0] =acceleration;
-               ocp->x_goal[0] = joint->getJointPosition(PxArticulationAxis::eSWING2);
-               ocp->x_goal[1] = joint->getJointVelocity(PxArticulationAxis::eSWING2);
-               
-               ocp->set_initial_state();
-               ocp->set_goal_state();
-               
-               if(!ocp->solve()) return false;
-               
-               acceleration =ocp->u0[0];
-               velocity += dt*acceleration;
+          PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
+          {
+               return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
+          }
+
+          bool solve_ocp(PxReal horizon, PxReal dt, PxReal ugain, bool match_velocities)
+          {             
+               px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
+               if (match_velocities) px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               else px_velocity = 0.f;
+               px_acceleration = compute_action(horizon, position, velocity, px_position, px_velocity);
+
+               acceleration = px_acceleration;
+               velocity += ugain*dt*acceleration;
                position += dt*velocity;
-               velocity_cache =velocity;
 
                return true;
           };
 
-          void solve_ocp_async(PxReal dt, PxArticulationJointReducedCoordinate* joint)
-          {
-               future = std::async(std::launch::async, &SimJointData::solve_ocp, this, dt, joint);
-          };
-
-          bool solve_ocp_wait()
-          {
-               return future.get();
+          void update_state_bounds(PxReal speed_scale)
+          {          
+               joint->setMaxJointVelocity(speed_scale*speed_limit);
           };
           
           uint16_t id;
           std::string name;
 
-          std::future<bool> future;
-
           PxReal position = 0.f;
           PxReal velocity = 0.f;
-          PxReal speed_limit = 0.f;
-          PxReal velocity_cache = 0.f;
           PxReal acceleration = 0.f;
+
+          PxReal px_position = 0.f;
+          PxReal px_velocity = 0.f;
+          PxReal px_acceleration = 0.f;
+          
+          PxReal speed_limit = 0.f;
+
           PxReal* position_ptr = nullptr;
 
-          SimOcp* ocp;
-
-          double x_lo[NX] = {0.0};
-          double x_up[NX] = {0.0};
-          double u_lo[NU] = {0.0};
-          double u_up[NU] = {0.0};
+          PxArticulationJointReducedCoordinate* joint = nullptr;
      };
 
      struct SimMeshActorData
@@ -258,7 +242,7 @@ namespace sim
           eACCELERATION
      };
 
-     enum SimLock
+     enum SimEnabled
      {
           eOFF,
           eON,
@@ -268,17 +252,19 @@ namespace sim
      struct SimCoefficients
      {
           PxReal gain = 5.f;
+          PxReal damping = 0.f;
+          PxReal ugain = 1.f;
           PxReal lambda = 25.f;
           PxReal scale = 1.f;
           SimTask task = SimTask::eACCELERATION;
           SimInv pinv = SimInv::eTAN;
+          bool match_vel = false;
      };
 
      struct SimGraspCoefficients
      {
           PxReal rotation = 1.f;
-          PxReal damping = 0.f; 
-          SimLock lock = SimLock::eNONE;         
+          SimEnabled lock = SimEnabled::eNONE;         
      };
 
      struct SimThrowsCoefficients
@@ -334,7 +320,6 @@ namespace sim
                e_dot = -angular_twist;
           }
 
-#warning to check
           void scale(PxReal scale)
           {
                e *= scale;

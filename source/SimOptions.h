@@ -3,7 +3,7 @@
 
 #ifndef SIM_THREADS
   // Number of simulation threads
-  #define SIM_THREADS 0
+  #define SIM_THREADS 1
 #endif
 
 #ifndef USE_CUDA
@@ -18,12 +18,12 @@
 
 #ifndef OCP_ASYNC
   // Use asynchronous optimization
-  #define OCP_ASYNC 1
+  #define OCP_ASYNC 0
 #endif
 
 #ifndef IK_ASYNC
   // If multiple kinematic chains are present, solve the IK problems asynchronously
-  #define IK_ASYNC 1
+  #define IK_ASYNC 0
 #endif
 
 #ifndef ENABLE_CONTACT_REPORT
@@ -57,6 +57,16 @@
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
   #define COLLISION_INFO 0
+#endif
+
+#ifndef SAFETY_POS_MARGIN
+  // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
+  #define SAFETY_POS_MARGIN 0.95f
+#endif
+
+#ifndef SAFETY_VEL_MARGIN
+  // @brief Safety margin on the joint velocity limits (0.95 means 95% of the maximum joint velocity is used for the simulation)
+  #define SAFETY_VEL_MARGIN 0.95f
 #endif
 
 #endif // SIM_OPTIONS_H

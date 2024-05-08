@@ -1,9 +1,8 @@
 #ifndef SIM_API_H
 #define SIM_API_H
 
-#include <sched.h>
-
 #include "SimInit.hpp"
+#include "SimROSRate.hpp"
 
 namespace sim
 {
