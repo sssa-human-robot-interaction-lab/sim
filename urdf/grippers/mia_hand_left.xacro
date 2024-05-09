@@ -9,13 +9,19 @@
 
 <robot name="mia_hand_left" xmlns:xacro="http://wiki.ros.org/xacro" xmlns:body="http://playerstage.sourceforge.net/gazebo/xmlschema/#body" xmlns:controller="http://playerstage.sourceforge.net/gazebo/xmlschema/#controller" xmlns:geom="http://playerstage.sourceforge.net/gazebo/xmlschema/#geom" xmlns:interface="http://playerstage.sourceforge.net/gazebo/xmlschema/#interface" xmlns:joint="http://playerstage.sourceforge.net/gazebo/xmlschema/#slider" xmlns:sensor="http://playerstage.sourceforge.net/gazebo/xmlschema/#sensor">
 
-  <xacro:macro name="mia_hand_robot_left" params="prefix:='' joint_limits_parameters_file:='$(find mia_hand_description)/calibration/joint_limits_default.yaml' " >
+  <xacro:macro name="mia_hand_robot_left" params="prefix='' calibration_dir=''" >
 
-      <!-- Include the macro to read yaml File-->
-      <xacro:include filename="$(find mia_hand_description)/urdf/inc/mia_hand_common.xacro" />
-      <!-- Load configuration data from the provided .yaml files -->
+    <!-- Include the macro to read yaml File-->
+    <xacro:include filename="$(find mia_hand_description)/urdf/inc/mia_hand_common.xacro" />
+    <!-- Load configuration data from the provided .yaml files -->
+    <xacro:if value="${calibration_dir != ''}">
       <xacro:read_model_data
-        joint_limits_parameters_file="${joint_limits_parameters_file}"/>
+        joint_limits_parameters_file="${calibration_dir}/joint_limits.yaml"/>
+    </xacro:if>
+    <xacro:if value="${calibration_dir == ''}">
+      <xacro:read_model_data
+        joint_limits_parameters_file="$(find mia_hand_description)/calibration/joint_limits.yaml"/>
+    </xacro:if>
 
 	  <!-- URDF of the hand using loaded data -->
 	  <link name="${prefix}hand_ee_link">
