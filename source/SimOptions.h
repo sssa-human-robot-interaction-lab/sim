@@ -6,6 +6,11 @@
   #define SIM_THREADS 1
 #endif
 
+#ifndef USE_POSE_DELTA
+  // Use pose deltas to control the robot
+  #define USE_POSE_DELTA 0
+#endif
+
 #ifndef USE_CUDA
   // Use the GPU for collision detection
   #define USE_CUDA 0

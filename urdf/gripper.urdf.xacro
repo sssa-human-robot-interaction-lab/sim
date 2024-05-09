@@ -20,12 +20,12 @@
 
       <xacro:if value="${prefix in ['','right_']}">
         <xacro:include filename="$(find sim)/urdf/grippers/mia_hand.xacro"/>
-        <xacro:mia_hand_robot prefix="${prefix}"/>
+        <xacro:mia_hand_robot prefix="${prefix}" calibration_dir="$(optenv RIGHT_HAND_DIR '')"/>
       </xacro:if>
       
       <xacro:if value="${prefix == 'left_'}">
         <xacro:include filename="$(find sim)/urdf/grippers/mia_hand_left.xacro"/>
-        <xacro:mia_hand_robot_left prefix="${prefix}"/>
+        <xacro:mia_hand_robot_left prefix="${prefix}" calibration_dir="$(optenv LEFT_HAND_DIR '')"/>
       </xacro:if>
 
       <link name="${prefix}URflange">

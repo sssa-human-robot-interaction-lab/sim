@@ -11,6 +11,10 @@
 #include <std_msgs/Float64MultiArray.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 
+#if USE_POSE_DELTA
+  #include <std_srvs/Trigger.h>
+#endif
+
 #include <dynamic_reconfigure/server.h>
 
 #include <visualization_msgs/Marker.h>
@@ -88,7 +92,14 @@ namespace sim
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
+#if USE_POSE_DELTA
+    PxTransform delta_pose = SimROSMsgToPx(msg->transform);
+    delta_pose.p = (*gArticulationPtrBuffer[id]->fixed_frame_transform).p + delta_pose.p;
+    delta_pose.q = (delta_pose.q * (*gArticulationPtrBuffer[id]->fixed_frame_transform).q).getNormalized();
+    *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*delta_pose;
+#else
     *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*SimROSMsgToPx(msg->transform);
+#endif  
   }
 
   void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
@@ -489,11 +500,27 @@ namespace sim
       sub = new SimROSSubscribers(nh);
       timers = new SimROSTimers(nh, pub, loop_hz);
       reconfigure = new SimROSDynamicReconfigure(nh);
+#if USE_POSE_DELTA
+      reset_zero_pose_service = new ros::ServiceServer(nh.advertiseService("reset_zero_pose", &SimROS::reset_zero_pose, this));
+#endif  
     }
     SimROSPublishers* pub;
     SimROSSubscribers* sub;
     SimROSTimers* timers;
     SimROSDynamicReconfigure* reconfigure;
+#if USE_POSE_DELTA
+    private:
+      bool reset_zero_pose(std_srvs::Trigger::Request& req, std_srvs::Trigger::Response& res)
+      {
+        for(auto it : gArticulationPtrBuffer)
+        {
+          it->reset_fixed_frame_transform();
+        }
+        res.success = true;
+        return true;
+      }
+      ros::ServiceServer* reset_zero_pose_service;
+#endif
   };
 } // namespace sim
 
