@@ -8,7 +8,7 @@
 
 #ifndef USE_POSE_DELTA
   // Use pose deltas to control the robot
-  #define USE_POSE_DELTA 1
+  #define USE_POSE_DELTA 0
 #endif
 
 #ifndef USE_CUDA
