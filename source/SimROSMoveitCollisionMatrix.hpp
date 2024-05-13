@@ -62,8 +62,10 @@ namespace sim
                 std::string link2 = static_cast<std::string>(user_disabled_pairs[i][1]);
                 if(cm.id.find(link1) != cm.id.end() && cm.id.find(link2) != cm.id.end())
                 {
-                  cm.matrix[cm.id[link1]].erase(std::remove(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2])), cm.matrix[cm.id[link1]].end();
-                  cm.matrix[cm.id[link2]].erase(std::remove(cm.matrix[cm.id[link2]].begin(), cm.matrix[cm.id[link2]].end(), cm.id[link1])), cm.matrix[cm.id[link2]].end();
+                  if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
+                  {
+                    cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
+                  }
                 }
               }
             }
