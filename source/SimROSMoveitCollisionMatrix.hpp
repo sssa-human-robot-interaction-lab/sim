@@ -65,6 +65,7 @@ namespace sim
                   if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
                   {
                     cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
+                    ROS_WARN_STREAM("User disabled collision between " << link1 << " and " << link2);
                   }
                 }
               }
