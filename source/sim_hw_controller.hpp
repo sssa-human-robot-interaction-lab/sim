@@ -95,8 +95,8 @@ namespace sim_hw_controller
           return false;
         }
       }
-      nh.getParam("home/min_position", min_position);
-      nh.getParam("home/max_position", max_position);
+      nh.getParam("joint_limits/min_position", min_position);
+      nh.getParam("joint_limits/max_position", max_position);
       ROS_INFO_STREAM("Found joint limits.");
       if (name.size() != min_position.size() || name.size() != max_position.size())
       {
@@ -105,9 +105,9 @@ namespace sim_hw_controller
       }
       for (int i = 0; i < name.size(); i++)
       {
-        if(m_joint_handles[gJointsData->at(name[i]).id].getPosition() > min_position[i] || m_joint_handles[gJointsData->at(name[i]).id].getPosition() < max_position[i])
+        if(m_joint_handles[gJointsData->at(name[i]).id].getPosition() < min_position[i] || m_joint_handles[gJointsData->at(name[i]).id].getPosition() > max_position[i])
         {
-          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits.");
+          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits (actual: " << m_joint_handles[gJointsData->at(name[i]).id].getPosition() << ")");
           return false;
         }
         gJointsData->at(name[i]).joint->setLimit(PxArticulationAxis::eSWING2, min_position[i], max_position[i]);
