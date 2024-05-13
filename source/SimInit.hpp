@@ -111,7 +111,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gTimes->tic();
 
-  gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(urdf_model));
+  gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(&nh, urdf_model));
 
   gTimes->toc();
 
