@@ -39,14 +39,9 @@ namespace sim
       }
     }
 
-    for (auto it : cm.matrix)
-    {
-      it.second.shrink_to_fit();
-    }
-
-    XmlRpc::XmlRpcValue user_disabled_pairs;
     if(nh->hasParam("user_disabled_pairs"))
     {
+      XmlRpc::XmlRpcValue user_disabled_pairs;
       nh->getParam("user_disabled_pairs", user_disabled_pairs);
       if(user_disabled_pairs.getType() == XmlRpc::XmlRpcValue::TypeArray)
       {
@@ -73,6 +68,25 @@ namespace sim
           }
         }
       }
+    }
+
+    if(nh->hasParam("user_forced_link_checks"))
+    {
+      std::vector<std::string> user_forced_link_checks;
+      nh->getParam("user_forced_link_checks", user_forced_link_checks);
+      for (auto link : user_forced_link_checks)
+      {
+        if(cm.id.find(link) != cm.id.end())
+        {
+          cm.matrix[cm.id[link]].clear();
+          ROS_WARN_STREAM_ONCE("User forced link checks for " << link);
+        }
+      }
+    }
+
+    for (auto it : cm.matrix)
+    {
+      it.second.shrink_to_fit();
     }
 
     return cm; 
