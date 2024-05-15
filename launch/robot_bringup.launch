@@ -10,7 +10,7 @@
   <arg name="bimanual" default="false"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
-  <arg name="disabled_pairs" default="false"/>
+  <arg name="user_collisions" default="false"/>
   <arg name="gripper_state_publisher" default="true"/>
   <arg name="gripper_state_out_topic" default="raw" />
 
@@ -73,6 +73,6 @@
 
   <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
 
-  <rosparam if="$(arg disabled_pairs)" command="load" file="$(find sim)/config/disabled_pairs.yaml" />
+  <rosparam if="$(arg user_collisions)" command="load" file="$(find sim)/config/user_collisions.yaml" />
 
 </launch>

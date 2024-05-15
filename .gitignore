@@ -11,7 +11,7 @@ urdf/scenes/external.urdf.xacro
 config/home_joint_states.yaml
 
 # disabled pairs
-config/disabled_pairs.yaml
+config/user_collisions.yaml
 
 # joint limits
 config/joint_limits.yaml
