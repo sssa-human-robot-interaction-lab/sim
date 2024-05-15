@@ -10,7 +10,7 @@
 namespace sim
 {
   
-  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(const urdf::ModelInterface& urdf_model, bool verbose = false)
+  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(const ros::NodeHandle* nh, const urdf::ModelInterface& urdf_model, bool verbose = false)
   {
     SimCollisionMatrix cm;
 
@@ -42,6 +42,37 @@ namespace sim
     for (auto it : cm.matrix)
     {
       it.second.shrink_to_fit();
+    }
+
+    XmlRpc::XmlRpcValue user_disabled_pairs;
+    if(nh->hasParam("user_disabled_pairs"))
+    {
+      nh->getParam("user_disabled_pairs", user_disabled_pairs);
+      if(user_disabled_pairs.getType() == XmlRpc::XmlRpcValue::TypeArray)
+      {
+        for(int i = 0; i < user_disabled_pairs.size(); i++)
+        {
+          if(user_disabled_pairs[i].getType() == XmlRpc::XmlRpcValue::TypeArray)
+          {
+            if(user_disabled_pairs[i].size() == 2)
+            {
+              if(user_disabled_pairs[i][0].getType() == XmlRpc::XmlRpcValue::TypeString && user_disabled_pairs[i][1].getType() == XmlRpc::XmlRpcValue::TypeString)
+              {
+                std::string link1 = static_cast<std::string>(user_disabled_pairs[i][0]);
+                std::string link2 = static_cast<std::string>(user_disabled_pairs[i][1]);
+                if(cm.id.find(link1) != cm.id.end() && cm.id.find(link2) != cm.id.end())
+                {
+                  if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
+                  {
+                    cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
+                    ROS_WARN_STREAM("User disabled collision between " << link1 << " and " << link2);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
 
     return cm; 

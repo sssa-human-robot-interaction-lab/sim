@@ -81,6 +81,39 @@ namespace sim_hw_controller
 
     reset();
 
+    if(nh.hasParam("joint_limits/name") && nh.hasParam("joint_limits/min_position") && nh.hasParam("joint_limits/max_position"))
+    {
+      std::vector<std::string> name;
+      std::vector<double> min_position;
+      std::vector<double> max_position;
+      nh.getParam("joint_limits/name", name);
+      for (auto name_ : name)
+      {
+        if (gJointsData->find(name_) == gJointsData->end())
+        {
+          ROS_ERROR_STREAM("Joint '" << name_ << "' not found in joint limits.");
+          return false;
+        }
+      }
+      nh.getParam("joint_limits/min_position", min_position);
+      nh.getParam("joint_limits/max_position", max_position);
+      ROS_INFO_STREAM("Found joint limits.");
+      if (name.size() != min_position.size() || name.size() != max_position.size())
+      {
+        ROS_ERROR_STREAM("Number of joint names and joint limits do not match.");
+        return false;
+      }
+      for (int i = 0; i < name.size(); i++)
+      {
+        if(m_joint_handles[gJointsData->at(name[i]).id].getPosition() < min_position[i] || m_joint_handles[gJointsData->at(name[i]).id].getPosition() > max_position[i])
+        {
+          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits (actual: " << m_joint_handles[gJointsData->at(name[i]).id].getPosition() << ")");
+          return false;
+        }
+        gJointsData->at(name[i]).joint->setLimit(PxArticulationAxis::eSWING2, min_position[i], max_position[i]);
+      }
+    }
+
     m_sim = new sim::SimROS(nh, gParams->loop_hz);
     m_sim->pub->publish_params();
 

@@ -10,6 +10,12 @@ urdf/scenes/external.urdf.xacro
 # home joint states
 config/home_joint_states.yaml
 
+# disabled pairs
+config/disabled_pairs.yaml
+
+# joint limits
+config/joint_limits.yaml
+
 #doc
 doc
 ```

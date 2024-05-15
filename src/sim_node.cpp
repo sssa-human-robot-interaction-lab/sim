@@ -23,7 +23,7 @@ int main(int argc, char ** argv)
     {
       if (gJointsData->find(name_) == gJointsData->end())
       {
-        ROS_ERROR_STREAM("Joint '" << name_ << "' not found.");
+        ROS_ERROR_STREAM("Joint '" << name_ << "' not found in home position.");
         return -1;
       }
     }
@@ -31,7 +31,7 @@ int main(int argc, char ** argv)
     ROS_INFO_STREAM("Found home position.");
     if (name.size() != position.size())
     {
-      ROS_ERROR_STREAM("Number of names and positions do not match.");
+      ROS_ERROR_STREAM("Number of joint names and home positions do not match.");
       return -1;
     }
     for (int i = 0; i < name.size(); i++)
