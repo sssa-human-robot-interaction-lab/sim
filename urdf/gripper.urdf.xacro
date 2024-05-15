@@ -39,15 +39,9 @@
           </material>
         </visual>
         <collision name="UR_flange_1">
-          <origin xyz="0 0 0.006" rpy="0 0 0"/>
+          <origin xyz="0 0 0.015" rpy="0 0 0"/>
           <geometry>
-            <cylinder radius="0.033" length="0.012"/>
-          </geometry>
-        </collision>
-        <collision name="UR_flange_2">
-          <origin xyz="0 0 0.025" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.025 0.04 0.03"/>
+            <cylinder radius="0.033" length="0.03"/>
           </geometry>
         </collision>
       </link>
