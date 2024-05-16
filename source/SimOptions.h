@@ -64,6 +64,16 @@
   #define COLLISION_INFO 0
 #endif
 
+#ifndef SDF
+  // Use signed distance fields for collision detection
+  #define SDF 0
+#endif
+
+#ifndef SDF_SPACING
+  // Spacing of the signed distance field
+  #define SDF_SPACING 0.01f
+#endif
+
 #ifndef SAFETY_POS_MARGIN
   // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
   #define SAFETY_POS_MARGIN 0.95f

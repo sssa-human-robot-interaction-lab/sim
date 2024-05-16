@@ -81,7 +81,7 @@ namespace sim
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, 0.001f);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #else
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose, SDF_SPACING);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }
