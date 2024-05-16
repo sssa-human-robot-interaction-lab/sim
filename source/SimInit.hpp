@@ -174,6 +174,8 @@ bool SimInit(ros::NodeHandle nh)
 
   gRoot = urdf_model.getRoot()->name;
 
+  rIsValid.data = true;
+
   rJointState.name.resize(gJointsData->size());
   rJointState.position.resize(gJointsData->size());
   rJointState.velocity.resize(gJointsData->size());

@@ -6,6 +6,7 @@
 #include <tf/transform_listener.h>
 
 #include <sensor_msgs/JointState.h>
+#include <std_msgs/Bool.h>
 #include <std_msgs/String.h>
 #include <std_msgs/Float64.h>
 #include <std_msgs/Float64MultiArray.h>
@@ -29,6 +30,7 @@
 namespace sim
 {
 
+  static std_msgs::Bool rIsValid;
   static sensor_msgs::JointState rJointState;
   static cartesian_control_msgs::CartesianTrajectory rPose;
   static std_msgs::Float64MultiArray rSimulationData;
@@ -37,6 +39,7 @@ namespace sim
   {
     SimROSPublishers(ros::NodeHandle& nh)
     {
+      is_valid = nh.advertise<std_msgs::Bool>("is_valid", 1, true);
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       px_joint_states = nh.advertise<sensor_msgs::JointState>("px_joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
@@ -63,6 +66,7 @@ namespace sim
       params.publish(msg);
     }
 
+    ros::Publisher is_valid;
     ros::Publisher joint_states;
     ros::Publisher px_joint_states;
     ros::Publisher simulation_data;
@@ -249,6 +253,10 @@ namespace sim
 
   void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
   {
+    rIsValid.data = gContacts->size() == 0;
+
+    pub->is_valid.publish(rIsValid);
+
     rJointState.header.stamp = ros::Time::now();
     
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)

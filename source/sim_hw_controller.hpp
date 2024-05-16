@@ -14,6 +14,7 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
+    gContacts->clear();
     for(auto articulation_ptr : gArticulationPtrBuffer)
     {
       sync(articulation_ptr);
@@ -25,6 +26,7 @@ namespace sim_hw_controller
     for(auto it : m_joint_handles)
     {
       it.setCommand(0.0);
+      gJointsData->at(it.getName()).velocity = 0.f;
     }
   }
 
@@ -141,6 +143,12 @@ namespace sim_hw_controller
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
     step();
+    if(gContacts->size() > 0)
+    {
+      stopRequest(ros::Time::now());
+      ROS_ERROR("Failed to find contact-free configuration, stopping robot controller.");
+      return;
+    }
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       m_joint_handles[it->second.id].setCommand(it->second.velocity);
