@@ -42,6 +42,56 @@ namespace sim
         return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
     };
 
+    struct SimComputeGainsResult
+    {
+        float stiffness = 0.f;
+        float damping = 0.f;
+        float damping_scalar = 0.f;
+    };
+
+    SimComputeGainsResult SimComputeGains(SimTask task, float k, float damping_scalar, float dt) 
+    {
+        SimComputeGainsResult result;
+        switch (task)
+        {
+            case SimTask::eVELOCITY:
+                if (k > 0.9f * 4.f / (dt * dt))
+                {
+                    result.stiffness = 0.9 * 4.f / (dt * dt);
+                }
+                else
+                {
+                    result.stiffness = k;
+                }
+                break;
+            case SimTask::eACCELERATION:
+                if (k > 0.9f * 2.f / (dt * dt))
+                {
+                    result.stiffness = 0.9 * 2.f / (dt * dt);
+                    result.damping = 2.f * sqrt(k);
+                }
+                else
+                {
+                    result.stiffness = k;
+                    float damping_lo = 2.f * sqrt(k);
+                    float damping_hi = sqrt(16.f/(dt * dt) - 4.f * k);
+                    if (damping_lo < damping_hi)
+                    {
+                        result.damping = damping_lo + damping_scalar * (damping_hi - damping_lo);
+                        result.damping_scalar = damping_scalar;
+                    }
+                    else
+                    {
+                        result.damping = damping_hi;
+                        result.damping_scalar = 0.f;
+                    }
+                }
+                break;
+        }
+        
+        return result;
+    }
+
     void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
     {
 
