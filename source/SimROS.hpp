@@ -225,10 +225,10 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
-    SimComputeGainsResult result = SimComputeGains(SimTask(config.task), config.gain, config.damping, gParams->horizon);
+    SimComputeGainsResult result = SimComputeGains(SimTask(config.task), config.gain, config.damping, gDt);
 
     config.gain = std::round(result.stiffness * 100.0) / 100.0;
-    config.damping = std::round(result.damping_scalar * 100.0) / 100.0;
+    config.damping = std::round(result.damping_scalar * 1000.0) / 1000.0;
     
     gCoefficients->gain = result.stiffness;
     gCoefficients->damping = result.damping;

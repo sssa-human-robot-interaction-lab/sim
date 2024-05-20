@@ -55,9 +55,9 @@ namespace sim
         switch (task)
         {
             case SimTask::eVELOCITY:
-                if (k > 0.9f * 4.f / (dt * dt))
+                if (k > 4.f / (dt * dt))
                 {
-                    result.stiffness = 0.9 * 4.f / (dt * dt);
+                    result.stiffness = 4.f / (dt * dt);
                 }
                 else
                 {
@@ -65,9 +65,9 @@ namespace sim
                 }
                 break;
             case SimTask::eACCELERATION:
-                if (k > 0.9f * 2.f / (dt * dt))
+                if (k > 2.f / (dt * dt))
                 {
-                    result.stiffness = 0.9 * 2.f / (dt * dt);
+                    result.stiffness = 2.f / (dt * dt);
                     result.damping = 2.f * sqrt(k);
                 }
                 else

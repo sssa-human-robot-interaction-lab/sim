@@ -1,6 +1,11 @@
 #ifndef SIM_OPTIONS_H
 #define SIM_OPTIONS_H
 
+#ifndef SYNC_HW_VELOCITIES
+  // Update articulation velocities
+  #define SYNC_HW_VELOCITIES 0
+#endif
+
 #ifndef SIM_THREADS
   // Number of simulation threads
   #define SIM_THREADS 0

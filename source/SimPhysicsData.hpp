@@ -123,7 +123,6 @@ namespace sim
 
     void solve_ik()
     {
-      articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
       articulation->computeDenseJacobian(*cache, jrows, jcols);
 
       for (PxU32 i = 0; i < 6; ++i)
@@ -215,6 +214,7 @@ namespace sim
         it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
         it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
       }
+      articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #endif
 
       if (update_pose)

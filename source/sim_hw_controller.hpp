@@ -59,9 +59,15 @@ namespace sim_hw_controller
       {
         articulation_ptr->cache->jointPosition[it->second.id - articulation_ptr->joint_data_offset] = m_joint_handles[it->second.id].getPosition();
         it->second.position = m_joint_handles[it->second.id].getPosition();
+#if SYNC_HW_VELOCITIES
+        articulation_ptr->cache->jointVelocity[it->second.id - articulation_ptr->joint_data_offset] = m_joint_handles[it->second.id].getVelocity();
+        it->second.velocity = m_joint_handles[it->second.id].getVelocity();
+#else
+        articulation_ptr->cache->jointVelocity[it->second.id - articulation_ptr->joint_data_offset] = it->second.velocity;
+#endif  
       }
     }
-    articulation_ptr->articulation->applyCache(*articulation_ptr->cache, PxArticulationCacheFlag::ePOSITION);
+    articulation_ptr->articulation->applyCache(*articulation_ptr->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
   }
 
   template <class HardwareInterface>
