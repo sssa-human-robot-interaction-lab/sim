@@ -251,10 +251,10 @@ namespace sim
 
      struct SimCoefficients
      {
-          PxReal gain = 5.f;
+          PxReal gain = 1.f;
           PxReal damping = 0.f;
           PxReal ugain = 1.f;
-          PxReal lambda = 25.f;
+          PxReal lambda = 0.1f;
           PxReal scale = 1.f;
           SimTask task = SimTask::eACCELERATION;
           SimInv pinv = SimInv::eTAN;

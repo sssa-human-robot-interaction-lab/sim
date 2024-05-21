@@ -59,6 +59,15 @@ namespace sim
     }
   }
 
+  void SimCreateSDFDesc(PxSDFDesc* sdfDesc, PxReal spacing)
+  {
+    sdfDesc = new PxSDFDesc();
+    sdfDesc->spacing = spacing;
+    sdfDesc->subgridSize = 64U;
+    sdfDesc->bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
+    sdfDesc->numThreadsForSdfConstruction = PxThread::getNbPhysicalCores();
+  }
+
   PxTriangleMeshDesc SimCreateTriangleMeshDesc(const SimTriangleMeshData* mesh_data)
   {
 
@@ -70,15 +79,14 @@ namespace sim
     meshDesc.triangles.stride = 3*sizeof(int);
     meshDesc.triangles.data = &mesh_data->triangles[0][0];
 
-    meshDesc.sdfDesc = new PxSDFDesc;
-    meshDesc.sdfDesc->spacing = mesh_data->spacing;
-    meshDesc.sdfDesc->subgridSize = 6U;
-    meshDesc.sdfDesc->bitsPerSubgridPixel = PxSdfBitsPerSubgridPixel::e16_BIT_PER_PIXEL;
-    meshDesc.sdfDesc->numThreadsForSdfConstruction = PxThread::getNbPhysicalCores();
+#if SDF
+    SimCreateSDFDesc(meshDesc.sdfDesc, mesh_data->spacing);
+#endif
 
     return meshDesc;
   }
-  PxTriangleMesh* SimCreateTriangleMesh(urdf::GeometrySharedPtr geom, urdf::Pose origin, PxReal spacing = 0.004f)
+
+  PxTriangleMesh* SimCreateTriangleMesh(urdf::GeometrySharedPtr geom, urdf::Pose origin, PxReal spacing)
   {
     SimTriangleMeshData mesh_data(spacing);
     SimParseMesh(geom, origin, &mesh_data);
@@ -90,7 +98,7 @@ namespace sim
     return PxCreateTriangleMesh(gCooking->getParams(), meshDesc, gPhysics->getPhysicsInsertionCallback());
   }
   
-  PxConvexMesh* SimCreateConvexMesh(urdf::GeometrySharedPtr geom, urdf::Pose origin, PxReal spacing = 0.004f)
+  PxConvexMesh* SimCreateConvexMesh(urdf::GeometrySharedPtr geom, urdf::Pose origin, PxReal spacing)
   {
     SimTriangleMeshData mesh_data(spacing);
     SimParseMesh(geom, origin, &mesh_data);
@@ -99,8 +107,16 @@ namespace sim
     convexDesc.points.count = (int)mesh_data.num_vertices;
     convexDesc.points.stride = sizeof(PxVec3);
     convexDesc.points.data = reinterpret_cast<const PxVec3*>(&mesh_data.vertices[0][0]);
-    convexDesc.flags = PxConvexFlag::eCOMPUTE_CONVEX;
+    convexDesc.flags = PxConvexFlag::eCOMPUTE_CONVEX | PxConvexFlag::eQUANTIZE_INPUT;
+
+#if USE_CUDA
+    convexDesc.flags |= PxConvexFlag::eGPU_COMPATIBLE;
     convexDesc.vertexLimit = 64;
+#endif
+
+#if SDF
+    SimCreateSDFDesc(convexDesc.sdfDesc, mesh_data.spacing);
+#endif
 
     return PxCreateConvexMesh(gCooking->getParams(), convexDesc, gPhysics->getPhysicsInsertionCallback());
   }
@@ -114,7 +130,7 @@ namespace sim
   template <>
   PxShape* SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*>& link_map, bool visual)
   {
-    PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, visual ? link->visual->origin : link->collision->origin);
+    PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, visual ? link->visual->origin : link->collision->origin, SDF_SPACING);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
     return shape;
   }
@@ -122,7 +138,7 @@ namespace sim
   template <>
   PxShape* SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxTriangleMesh>(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, bool visual)
   {
-    PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, visual ? link->visual->origin : link->collision->origin);
+    PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, visual ? link->visual->origin : link->collision->origin, SDF_SPACING);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
     return shape;
   }
@@ -130,7 +146,7 @@ namespace sim
   template <>
   PxShape* SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(urdf::GeometrySharedPtr geom, urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, bool visual)
   {
-    PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, visual ? link->visual->origin : link->collision->origin);
+    PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, visual ? link->visual->origin : link->collision->origin, SDF_SPACING);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
     return shape;
   }

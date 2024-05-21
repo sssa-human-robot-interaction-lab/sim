@@ -1,6 +1,11 @@
 #ifndef SIM_OPTIONS_H
 #define SIM_OPTIONS_H
 
+#ifndef SYNC_HW_VELOCITIES
+  // Update articulation velocities
+  #define SYNC_HW_VELOCITIES 0
+#endif
+
 #ifndef SIM_THREADS
   // Number of simulation threads
   #define SIM_THREADS 0
@@ -62,6 +67,16 @@
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
   #define COLLISION_INFO 0
+#endif
+
+#ifndef SDF
+  // Use signed distance fields for collision detection
+  #define SDF 0
+#endif
+
+#ifndef SDF_SPACING
+  // Spacing of the signed distance field
+  #define SDF_SPACING 0.01f
 #endif
 
 #ifndef SAFETY_POS_MARGIN

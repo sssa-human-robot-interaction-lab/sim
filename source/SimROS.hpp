@@ -225,8 +225,14 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   {  
-    gCoefficients->gain = config.gain;
-    gCoefficients->damping = config.damping;
+    SimComputeGainsResult result = SimComputeGains(SimTask(config.task), config.gain, config.damping, gDt);
+
+    config.gain = std::round(result.stiffness * 100.0) / 100.0;
+    config.damping = std::round(result.damping_scalar * 1000.0) / 1000.0;
+    
+    gCoefficients->gain = result.stiffness;
+    gCoefficients->damping = result.damping;
+
     gCoefficients->ugain = config.ugain;
     gCoefficients->lambda = config.lambda;
     gCoefficients->task = SimTask(config.task);
@@ -234,6 +240,7 @@ namespace sim
     gCoefficients->match_vel = SimEnabled(config.match_velocity); 
 
     jScaleConfig = config.scale;
+
   }
 
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
