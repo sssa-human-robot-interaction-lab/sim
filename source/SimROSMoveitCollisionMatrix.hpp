@@ -79,7 +79,7 @@ namespace sim
         if(cm.id.find(link) != cm.id.end())
         {
           cm.matrix[cm.id[link]].clear();
-          ROS_WARN_STREAM_ONCE("User forced link checks for " << link);
+          ROS_WARN_STREAM("User forced link checks for " << link);
         }
       }
     }
