@@ -69,15 +69,15 @@ namespace sim
 #if DYNAMIC_ACTORS
     switch (gGraspCoefficients->lock)
     {
-      case SimLock::eON:
+      case SimEnabled::eON:
         for (auto it : *gMeshActors) lockActor(it.second);
-        gGraspCoefficients->lock = SimLock::eNONE;
+        gGraspCoefficients->lock = SimEnabled::eNONE;
         break;
-      case SimLock::eOFF:
+      case SimEnabled::eOFF:
         for (auto it : *gMeshActors) unlockActor(it.second);
-        gGraspCoefficients->lock = SimLock::eNONE;
+        gGraspCoefficients->lock = SimEnabled::eNONE;
         break;
-      case SimLock::eNONE:
+      case SimEnabled::eNONE:
         break;
     }
 #endif
