@@ -164,6 +164,8 @@ namespace sim
           SimTriangleMeshData(PxReal spacing):
                spacing(spacing)
           {};
+
+          SimTriangleMeshData(){};
           
           PxBounds3 bounds;
           unsigned int** triangles;

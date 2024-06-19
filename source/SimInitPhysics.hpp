@@ -183,7 +183,7 @@ void initPhysics()
 	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
-	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, false);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 	gMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
@@ -194,7 +194,7 @@ void initPhysics()
 	gObstacleMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
 
 	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.0f);
-	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, false);
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
