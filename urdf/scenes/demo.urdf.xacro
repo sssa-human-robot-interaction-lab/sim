@@ -33,7 +33,7 @@
         <box size="0.36 0.24 0.36"/>
       </geometry>
       <material name="box">
-        <color rgba="${231/255} ${227/255} ${215/255} 0.9"/>
+        <color rgba="${204/255} ${102/255} ${0/255} 0.9"/>
       </material>
     </visual>
     <collision>

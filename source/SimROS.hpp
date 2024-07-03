@@ -11,6 +11,7 @@
 #include <std_msgs/Float64.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
+#include <moveit_msgs/ContactInformation.h>
 
 #if USE_POSE_DELTA
   #include <std_srvs/Trigger.h>
@@ -54,6 +55,9 @@ namespace sim
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
       msg_collision_info = new std_msgs::String();
 #endif
+#if CONTACT_INFO
+      contact_info = nh.advertise<moveit_msgs::ContactInformation>("contact_info", 1);
+#endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
     }
 
@@ -75,6 +79,10 @@ namespace sim
 #if COLLISION_INFO
     ros::Publisher collision_info;
     std_msgs::String* msg_collision_info;
+#endif
+#if CONTACT_INFO
+    ros::Publisher contact_info;
+    moveit_msgs::ContactInformation* msg_contact_info;
 #endif
     ros::Publisher params;
   };
@@ -302,6 +310,18 @@ namespace sim
     }
 #endif
 
+#if CONTACT_INFO
+    pub->msg_contact_info->header.stamp = ros::Time::now();
+    for (auto it : *gContactPoints)
+    {
+      pub->msg_contact_info->header.frame_id = gRoot;
+      pub->msg_contact_info->depth = it.separation;
+      pub->msg_contact_info->position = SimPxToROSMsg<geometry_msgs::Point>(it.position);
+      pub->msg_contact_info->normal = SimPxToROSMsg<geometry_msgs::Vector3>(it.normal);
+      pub->contact_info.publish(*pub->msg_contact_info);
+    }
+#endif
+
     rSimulationData.data[0] = gTimes->ik;
     rSimulationData.data[1] = gTimes->step_prep;
     rSimulationData.data[2] = gTimes->step;
@@ -388,7 +408,7 @@ namespace sim
     }
 #endif
 #endif
-    i = 3*PX_MAX_U8;
+    i = 4*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
       visualization_msgs::Marker marker;
@@ -411,7 +431,7 @@ namespace sim
       markers.markers.push_back(marker);
       i++;
     }
-    i = 4*PX_MAX_U8;
+    i = 5*PX_MAX_U8;
     for (auto it : *gMeshActorsData)
     {
       visualization_msgs::Marker marker;

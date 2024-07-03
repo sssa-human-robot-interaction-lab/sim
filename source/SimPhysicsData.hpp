@@ -194,7 +194,6 @@ namespace sim
       PxU8 id;
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
-#if OCP
         id = it->second.id - joint_data_offset;
         if(id >= 0 && id < dofs)
         {
@@ -204,6 +203,7 @@ namespace sim
             it->second.velocity = 0.0;
             it->second.position_ptr = nullptr;
             update_pose = true;
+#if OCP
           }
           cache->jointPosition[it->second.id - joint_data_offset] = it->second.position;
           cache->jointVelocity[it->second.id - joint_data_offset] = it->second.velocity;
@@ -211,9 +211,15 @@ namespace sim
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #else
-        it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
-        it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
+            it->second.joint->setJointPosition(PxArticulationAxis::eSWING2,it->second.position);
+            it->second.joint->setJointVelocity(PxArticulationAxis::eSWING2,0.0);
+          }
+          else 
+            it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
+            it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
+        }
       }
+      if(update_pose) articulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION | PxArticulationKinematicFlag::eVELOCITY);
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #endif
 

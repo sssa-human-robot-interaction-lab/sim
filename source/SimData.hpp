@@ -467,9 +467,14 @@ namespace sim
      struct SimInitParams
      {
           int loop_hz = 100;
+#if OCP
           int substeps = 5;
           PxReal horizon = 0.2f;
-          PxReal contact_rest_offset = 0.004f;
+#else
+          int substeps = 1;
+          PxReal horizon = 0.01f;
+#endif
+          PxReal contact_rest_offset = 0.0f;
      };
 
 } // namespace sim

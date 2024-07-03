@@ -48,7 +48,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
 	{
 		if(!*gEnableContactReport) return;
-		PX_UNUSED((pairHeader));
+		// PX_UNUSED((pairHeader));
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			if(pairs[i].contactCount)

@@ -20,13 +20,13 @@
           <color rgba="${231/255} ${227/255} ${215/255} 1"/>
         </material>
       </visual>
-      <collision>
+      <!-- <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
           <box size="0.25 0.25 0.5"/>
         </geometry>
         <material name="robot_base"/>
-      </collision>
+      </collision> -->
     </link>
 
     <joint name="world_to_robot_base" type="fixed">

@@ -22,8 +22,8 @@
 #endif
 
 #ifndef OCP
-  // Solve optimal control problem to derive joint accelerations
-  #define OCP 1
+  // Solve optimal control problem (receding horizon) to derive joint accelerations
+  #define OCP 0
 #endif
 
 #ifndef OCP_ASYNC
@@ -67,6 +67,11 @@
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
   #define COLLISION_INFO 0
+#endif
+
+#ifndef CONTACT_INFO
+  // @brief Print contact information via ROS topic
+  #define CONTACT_INFO 1
 #endif
 
 #ifndef SDF
