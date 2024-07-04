@@ -57,6 +57,7 @@ namespace sim
 #endif
 #if CONTACT_INFO
       contact_info = nh.advertise<moveit_msgs::ContactInformation>("contact_info", 1);
+      msg_contact_info = new moveit_msgs::ContactInformation();
 #endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
     }
@@ -495,6 +496,13 @@ namespace sim
       dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
   };
 
+#if DYNAMIC_CONTACT_THRESHOLD
+  void SimROSDynamicContactThresholdCallback(const std_msgs::Float64::ConstPtr& msg)
+  {
+    gDynamicContactThreshold = msg->data;
+  };
+#endif
+
   struct SimROSSubscribers
   {
     SimROSSubscribers(ros::NodeHandle& nh)
@@ -504,12 +512,18 @@ namespace sim
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
+#if DYNAMIC_CONTACT_THRESHOLD
+      dyn_contact_threshold = nh.subscribe<std_msgs::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
+#endif
     }
     ros::Subscriber pose;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;
     ros::Subscriber mesh_actors;
+#if DYNAMIC_CONTACT_THRESHOLD
+    ros::Subscriber dyn_contact_threshold;
+#endif
   };
 
   struct SimROSTimers

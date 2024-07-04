@@ -27,8 +27,6 @@ namespace sim
   static PxMaterial* gGraspMaterial	= NULL;
   static PxMaterial* gObstacleMaterial	= NULL;
 
-  static PxShape** gShapes = NULL;
-
   static PxTransform* gThrowPose = NULL;
   static PxTransform* gFixedFrameTransform = NULL;
 
@@ -36,8 +34,12 @@ namespace sim
   static PxReal jScale = 1.f;
   static PxReal jScaleConfig = 1.f;
 
+  static PxReal gDynamicContactThreshold = -1.f;
+
   static PxAggregate* gStaticAggregate = NULL;
   static PxAggregate** gArticulationAggregates = NULL;
+
+  static std::vector<PxShape*> gShapes;
 
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;

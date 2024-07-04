@@ -71,7 +71,7 @@
 
 #ifndef CONTACT_INFO
   // @brief Print contact information via ROS topic
-  #define CONTACT_INFO 1
+  #define CONTACT_INFO 0
 #endif
 
 #ifndef SDF
@@ -92,6 +92,11 @@
 #ifndef SAFETY_VEL_MARGIN
   // @brief Safety margin on the joint velocity limits (0.95 means 95% of the maximum joint velocity is used for the simulation)
   #define SAFETY_VEL_MARGIN 0.95f
+#endif
+
+#ifndef DYNAMIC_CONTACT_THRESHOLD
+  // @brief Dynamically change the contact threshold via ROS topic
+  #define DYNAMIC_CONTACT_THRESHOLD 1
 #endif
 
 #endif // SIM_OPTIONS_H
