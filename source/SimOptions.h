@@ -23,7 +23,7 @@
 
 #ifndef OCP
   // Solve optimal control problem (receding horizon) to derive joint accelerations
-  #define OCP 0
+  #define OCP 1
 #endif
 
 #ifndef OCP_ASYNC
