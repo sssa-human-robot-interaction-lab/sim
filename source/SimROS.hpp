@@ -248,6 +248,8 @@ namespace sim
     gCoefficients->pinv = SimInv(config.pinv);
     gCoefficients->match_vel = SimEnabled(config.match_velocity); 
 
+    gCoefficients->null_gain = config.null_gain;
+
     jScaleConfig = config.scale;
 
   }

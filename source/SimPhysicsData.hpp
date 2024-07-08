@@ -146,6 +146,18 @@ namespace sim
       op->o.scale(gGraspCoefficients->rotation);
 
       SimPseudoInverse(&gCoefficients->pinv, op, gCoefficients->lambda);
+      PxU8 id;
+#if NULL_SPACE
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          op->q(id) = it->second.position;
+        }
+      }
+      op->update_null(gCoefficients->null_gain);
+#endif
       switch(gCoefficients->task)
       {
         case SimTask::eVELOCITY:
@@ -156,7 +168,6 @@ namespace sim
           break;
       }
 
-      PxU8 id;
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
         id = it->second.id - joint_data_offset;
@@ -165,13 +176,13 @@ namespace sim
           switch(gCoefficients->task)
           {
             case SimTask::eVELOCITY:
-              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot(it->second.id - joint_data_offset);
+              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
               break;
             case SimTask::eACCELERATION:
 #if OCP
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot(it->second.id - joint_data_offset);
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
 #else
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot(it->second.id - joint_data_offset);  
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
 #endif
               break;
           }
@@ -201,6 +212,7 @@ namespace sim
         {
           if (it->second.position_ptr != nullptr)
           {
+            op->q_null(id) = it->second.position;
             it->second.position = *it->second.position_ptr;
             it->second.velocity = 0.0;
             it->second.position_ptr = nullptr;

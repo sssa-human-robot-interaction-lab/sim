@@ -256,6 +256,7 @@ namespace sim
           PxReal ugain = 1.f;
           PxReal lambda = 0.1f;
           PxReal scale = 1.f;
+          PxReal null_gain = 0.f;
           SimTask task = SimTask::eACCELERATION;
           SimInv pinv = SimInv::eTAN;
           bool match_vel = false;
@@ -342,7 +343,20 @@ namespace sim
                e_ddot.resize(6);
                jac.resize(6, dofs);
                jacinv.resize(dofs, 6);
+#if NULL_SPACE
+               q.resize(dofs);
+               q_dot_null.resize(dofs);
+               q_null = Eigen::VectorXf::Zero(dofs);
+               eye = Eigen::MatrixXf::Identity(dofs, dofs);
           }
+          void update_null(float gain)
+          {
+               q_dot_null = (eye - (jacinv * jac))*(gain * (q_null - q));
+          }
+#else
+               q_dot_null = Eigen::VectorXf::Zero(dofs);
+          }
+#endif
 
           void update()
           {
@@ -366,6 +380,12 @@ namespace sim
 
           Eigen::MatrixXf jac;
           Eigen::MatrixXf jacinv;
+          Eigen::VectorXf q_dot_null;
+#if NULL_SPACE
+          Eigen::MatrixXf eye;
+          Eigen::VectorXf q;
+          Eigen::VectorXf q_null;
+#endif
 
           SimPositionError p;
           SimOrientationError o;

@@ -95,7 +95,7 @@ namespace sim
     void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
     {
 
-        op->svd.compute(op->jac, Eigen::ComputeThinU | Eigen::ComputeThinV);
+        op->svd.compute(op->jac, Eigen::ComputeFullU | Eigen::ComputeFullV);
     
         Eigen::VectorXf sigma = op->svd.singularValues();
 
@@ -133,6 +133,10 @@ namespace sim
         op->jacinv.setZero();
 
         op->jacinv = op->svd.matrixV()*sigmainv*op->svd.matrixU().transpose();
+
+#if NULL_SPACE
+        op->jac = op->svd.matrixU()*sigmainv.inverse()*op->svd.matrixV().transpose();
+#endif
 
     }
 

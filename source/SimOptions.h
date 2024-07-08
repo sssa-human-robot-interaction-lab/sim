@@ -26,14 +26,14 @@
   #define OCP 1
 #endif
 
-#ifndef OCP_ASYNC
-  // Use asynchronous optimization
-  #define OCP_ASYNC 0
+#ifndef NULL_SPACE
+  // Use null space zero joint position attractor
+  #define NULL_SPACE 1
 #endif
 
 #ifndef IK_ASYNC
   // If multiple kinematic chains are present, solve the IK problems asynchronously
-  #define IK_ASYNC 0
+  #define IK_ASYNC 1
 #endif
 
 #ifndef ENABLE_CONTACT_REPORT
