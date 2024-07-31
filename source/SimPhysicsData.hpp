@@ -109,6 +109,7 @@ namespace sim
       wrench->torque = PxVec3(0);
       
       op = new SimOperationalSpace(dofs);
+      // op = new SimGSLOperationalSpace(dofs);
 
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
       articulation->computeDenseJacobian(*cache, jrows, jcols);
@@ -131,6 +132,7 @@ namespace sim
         for (PxU32 j = 0; j < jcols; ++j)
         {
           op->jac(i,j) = cache->denseJacobian[(jrows - 6 + i)*jcols + j];
+          // gsl_matrix_set(op->jac,i,j,cache->denseJacobian[(jrows - 6 + i)*jcols + j]);
         }
       }
 
@@ -145,6 +147,7 @@ namespace sim
       op->o.scale(gGraspCoefficients->rotation);
 
       SimPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
+      // SimGSLPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
       PxU8 id;
 #if NULL_SPACE
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -177,12 +180,15 @@ namespace sim
           {
             case SimTask::eVELOCITY:
               cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              // cache->jointVelocity[it->second.id - joint_data_offset] =  gsl_vector_get(op->q_dot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
               break;
             case SimTask::eACCELERATION:
 #if OCP
               cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              // cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
 #else
               cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
+              // cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
 #endif
               break;
           }
@@ -274,6 +280,7 @@ namespace sim
     PxSpatialForce* wrench;
     
     SimOperationalSpace* op;
+    // SimGSLOperationalSpace* op;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

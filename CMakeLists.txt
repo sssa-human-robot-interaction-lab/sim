@@ -33,6 +33,7 @@ find_package(catkin REQUIRED
 
 find_package(VTK REQUIRED)
 find_package(ASSIMP REQUIRED)
+find_package(GSL REQUIRED)
 
 generate_dynamic_reconfigure_options(
   cfg/SimControl.cfg
@@ -55,6 +56,7 @@ set(${PROJECT_NAME}_LIBRARIES
   ${catkin_LIBRARIES} 
   ${VTK_LIBRARIES}
   ${ASSIMP_LIBRARIES}
+  ${GSL_LIBRARIES}
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysX_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXPvdSDK_static_64.a

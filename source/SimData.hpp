@@ -11,6 +11,11 @@
 
 #include <Eigen/Dense>
 
+#include <gsl/gsl_matrix.h>
+#include <gsl/gsl_vector.h>
+#include <gsl/gsl_blas.h>
+#include <gsl/gsl_linalg.h>
+
 #include "PxPhysicsAPI.h"
 
 using namespace physx;
@@ -115,7 +120,7 @@ namespace sim
                switch (joint->getJointType())
                {
                     case PxArticulationJointType::eREVOLUTE_UNWRAPPED:
-               px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
+                         px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
                          match_velocities ? px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2) : px_velocity = 0.f;
                          break;
                     case PxArticulationJointType::ePRISMATIC:
@@ -387,7 +392,7 @@ namespace sim
           Eigen::JacobiSVD<Eigen::MatrixXf> svd;
 
           Eigen::MatrixXf jac;
-          Eigen::MatrixXf jacinv;
+          Eigen::MatrixXf jacinv;          
           Eigen::MatrixXf sigmainv;
 
           Eigen::VectorXf q_dot_null;
@@ -408,6 +413,147 @@ namespace sim
           Eigen::VectorXf q_dot_des;
           Eigen::VectorXf q_ddot_des;
 
+     };
+
+     struct SimGSLOperationalSpace
+     {
+          SimGSLOperationalSpace(PxU32 dofs) : dofs(dofs)
+          {
+               q_dot_des = gsl_vector_alloc(dofs);
+               q_ddot_des = gsl_vector_alloc(dofs);
+               e = gsl_vector_alloc(6);
+               e_dot = gsl_vector_alloc(6);
+               e_ddot = gsl_vector_alloc(6);
+               jac = gsl_matrix_alloc(6, dofs);
+               jacinv = gsl_matrix_alloc(dofs, 6);
+               sigmainv = gsl_matrix_alloc(dofs, dofs);
+#if NULL_SPACE
+               q = gsl_vector_alloc(dofs);
+               q_dot = gsl_vector_alloc(dofs);
+               q_dot_null = gsl_vector_alloc(dofs);
+               q_null = gsl_vector_alloc(dofs);
+               eye = gsl_matrix_alloc(dofs, dofs);
+               gsl_matrix_set_identity(eye);
+#else
+               q_dot_null = gsl_vector_alloc(dofs);
+#endif
+               temp_vec = gsl_vector_alloc(dofs);
+               kp_term = gsl_vector_alloc(dofs);
+               identity = gsl_matrix_alloc(dofs, dofs);
+               jacinv_jac = gsl_matrix_alloc(dofs, dofs);
+          }
+
+          ~SimGSLOperationalSpace()
+          {
+               gsl_vector_free(q_dot_des);
+               gsl_vector_free(q_ddot_des);
+               gsl_vector_free(e);
+               gsl_vector_free(e_dot);
+               gsl_vector_free(e_ddot);
+               gsl_matrix_free(jac);
+               gsl_matrix_free(jacinv);
+               gsl_matrix_free(sigmainv);
+          #if NULL_SPACE
+               gsl_vector_free(q);
+               gsl_vector_free(q_dot);
+               gsl_vector_free(q_dot_null);
+               gsl_vector_free(q_null);
+               gsl_matrix_free(eye);
+          #else
+               gsl_vector_free(q_dot_null);
+          #endif
+               gsl_vector_free(temp_vec);
+               gsl_vector_free(kp_term);
+               gsl_matrix_free(identity);
+               gsl_matrix_free(jacinv_jac);
+          }
+
+#if NULL_SPACE
+          void update_null(float kp, float kd = 0.f)
+          {
+               gsl_matrix_memcpy(identity, eye);
+               gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, jacinv, jac, 0.0, jacinv_jac);
+               gsl_matrix_sub(identity, jacinv_jac);
+
+               gsl_vector_memcpy(temp_vec, q_null);
+               gsl_vector_sub(temp_vec, q);
+
+               gsl_vector_scale(temp_vec, kp);
+               gsl_blas_dgemv(CblasNoTrans, 1.0, identity, temp_vec, 0.0, kp_term);
+
+               gsl_vector_memcpy(temp_vec, q_dot);
+               gsl_vector_scale(temp_vec, kd);
+               gsl_vector_sub(kp_term, temp_vec);
+
+               gsl_blas_dgemv(CblasNoTrans, 1.0, identity, kp_term, 0.0, q_dot_null);
+          }
+#else
+          void update_null(float kp, float kd = 0.f)
+          {
+               gsl_vector_set_zero(q_dot_null);
+          }
+#endif
+
+          void update()
+          {
+               gsl_vector_set(e, 0, p.e.x);
+               gsl_vector_set(e, 1, p.e.y);
+               gsl_vector_set(e, 2, p.e.z);
+               gsl_vector_set(e, 3, o.e.x);
+               gsl_vector_set(e, 4, o.e.y);
+               gsl_vector_set(e, 5, o.e.z);
+
+               gsl_vector_set(e_dot, 0, p.e_dot.x);
+               gsl_vector_set(e_dot, 1, p.e_dot.y);
+               gsl_vector_set(e_dot, 2, p.e_dot.z);
+               gsl_vector_set(e_dot, 3, o.e_dot.x);
+               gsl_vector_set(e_dot, 4, o.e_dot.y);
+               gsl_vector_set(e_dot, 5, o.e_dot.z);
+          }
+
+          void update(float kp)
+          {
+               update();
+               gsl_blas_dgemv(CblasNoTrans, kp, jacinv, e, 0.0, q_dot_des);
+          }
+
+          void update(float kp, float kd)
+          {
+               update();
+               gsl_vector_memcpy(temp_vec, e_dot);
+               gsl_vector_scale(temp_vec, kd);
+               gsl_blas_daxpy(kp, e, temp_vec);
+               gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, temp_vec, 0.0, q_ddot_des);
+          }
+
+          PxU8 dofs;
+
+          gsl_matrix* jac;
+          gsl_matrix* jacinv;
+          gsl_matrix* sigmainv;
+
+          gsl_vector* q_dot_null;
+#if NULL_SPACE
+          gsl_matrix* eye;
+          gsl_vector* q;
+          gsl_vector* q_dot;
+          gsl_vector* q_null;
+#endif
+
+          SimPositionError p;
+          SimOrientationError o;
+
+          gsl_vector* e;
+          gsl_vector* e_dot;
+          gsl_vector* e_ddot;
+
+          gsl_vector* q_dot_des;
+          gsl_vector* q_ddot_des;
+
+          gsl_vector* temp_vec;     // Temporary vector for calculations
+          gsl_vector* kp_term;      // Temporary vector for kp term
+          gsl_matrix* identity;     // Identity matrix for calculations
+          gsl_matrix* jacinv_jac;   // Temporary matrix for jacinv * jac
      };
 
      struct SimCollisionMatrix
