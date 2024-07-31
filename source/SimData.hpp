@@ -112,9 +112,18 @@ namespace sim
 
           bool solve_ocp(PxReal horizon, PxReal dt, PxReal ugain, bool match_velocities)
           {             
+               switch (joint->getJointType())
+               {
+                    case PxArticulationJointType::eREVOLUTE_UNWRAPPED:
                px_position = joint->getJointPosition(PxArticulationAxis::eSWING2);
-               if (match_velocities) px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
-               else px_velocity = 0.f;
+                         match_velocities ? px_velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2) : px_velocity = 0.f;
+                         break;
+                    case PxArticulationJointType::ePRISMATIC:
+                         px_position = joint->getJointPosition(PxArticulationAxis::eZ);
+                         match_velocities ? px_velocity = joint->getJointVelocity(PxArticulationAxis::eZ) : px_velocity = 0.f;
+                         break;
+               }
+               
                px_acceleration = compute_action(horizon, position, velocity, px_position, px_velocity);
 
                acceleration = px_acceleration;
