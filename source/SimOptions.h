@@ -28,17 +28,17 @@
 
 #ifndef NULL_SPACE
   // Use null space zero joint position attractor
-  #define NULL_SPACE 1
+  #define NULL_SPACE 0
 #endif
 
 #ifndef IK_ASYNC
   // If multiple kinematic chains are present, solve the IK problems asynchronously
-  #define IK_ASYNC 1
+  #define IK_ASYNC 0
 #endif
 
 #ifndef ENABLE_CONTACT_REPORT
   // Enable contact visualization
-  #define ENABLE_CONTACT_REPORT 1
+  #define ENABLE_CONTACT_REPORT 0
 #endif
 
 #ifndef SHOW_MILD_CONTACTS
@@ -87,11 +87,6 @@
 #ifndef SAFETY_POS_MARGIN
   // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
   #define SAFETY_POS_MARGIN 0.95f
-#endif
-
-#ifndef SAFETY_VEL_MARGIN
-  // @brief Safety margin on the joint velocity limits (0.95 means 95% of the maximum joint velocity is used for the simulation)
-  #define SAFETY_VEL_MARGIN 0.95f
 #endif
 
 #ifndef DYNAMIC_CONTACT_THRESHOLD
