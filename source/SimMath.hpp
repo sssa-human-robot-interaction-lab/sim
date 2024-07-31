@@ -92,50 +92,31 @@ namespace sim
         return result;
     }
 
-    void SimPseudoInverse(enum SimInv* pinv, SimOperationalSpace* op, const float lambda, float sigmaz = 0.01f)
+    void SimPseudoInverse(SimOperationalSpace* op, float nu, float s_zero)
     {
 
         op->svd.compute(op->jac, Eigen::ComputeFullU | Eigen::ComputeFullV);
     
-        Eigen::VectorXf sigma = op->svd.singularValues();
-
-        if (lambda == 0.f)
+        if (nu == 0.f)
         {
-            op->jacinv = op->svd.matrixV()*sigma.asDiagonal().inverse()*op->svd.matrixU().transpose();
+            op->jacinv = op->svd.matrixV()*op->svd.singularValues().asDiagonal().inverse()*op->svd.matrixU().transpose();
             return;
         }
 
-        float lambdasq = lambda*lambda;	
-        float sigmasq, sigmac;
-        Eigen::MatrixXf sigmainv(6,6);
-        sigmainv.setZero();
+        float s, s_square, s_cube;
+        op->sigmainv.setZero();
 
-        for (PxU32 i = 0; i < 6; ++i)
+        for (PxU32 i = 0; i < op->dofs; ++i)
         {
-            sigmasq = sigma(i)*sigma(i);
-            sigmac = sigmasq*sigma(i);
-            switch (*pinv)
-            {
-                case SimInv::eDAMPED:
-                    sigmainv(i,i) = sigma(i)/(sigmasq + lambdasq);
-                    break;
-                case SimInv::eSVF:
-                    sigmainv(i,i) = (sigmasq + lambda*sigma(i) + 2.f)/(sigmac + lambda*sigmasq + 2.f*sigma(i) + sigmaz);
-                    break;
-                case SimInv::eEXP:
-                    if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*(1.f - exp(-lambda*sigmasq));
-                    break;
-                case SimInv::eTAN:
-                    if (sigma(i) > 0.f)sigmainv(i,i) = 1.f/sigma(i)*tanh(lambda*sigmasq);
-            }
+            s = op->svd.singularValues()(i);
+            s_square = s*s;
+            s_cube = s_square*s;
+            op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
         }
 
-        op->jacinv.setZero();
-
-        op->jacinv = op->svd.matrixV()*sigmainv*op->svd.matrixU().transpose();
-
+        op->jacinv = op->svd.matrixV()*op->sigmainv*op->svd.matrixU().transpose();
 #if NULL_SPACE
-        op->jac = op->svd.matrixU()*sigmainv.inverse()*op->svd.matrixV().transpose();
+        op->jac = op->svd.matrixU()*op->sigmainv.inverse()*op->svd.matrixV().transpose();
 #endif
 
     }

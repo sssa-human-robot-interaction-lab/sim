@@ -112,7 +112,6 @@ namespace sim
 
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
       articulation->computeDenseJacobian(*cache, jrows, jcols);
-      J = new Eigen::MatrixXf(jrows, jcols);
     };
 
     void reset_fixed_frame_transform()
@@ -145,7 +144,7 @@ namespace sim
       op->o.update(pose->q, target_pose->q, twist->angular);
       op->o.scale(gGraspCoefficients->rotation);
 
-      SimPseudoInverse(&gCoefficients->pinv, op, gCoefficients->lambda);
+      SimPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
       PxU8 id;
 #if NULL_SPACE
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -154,9 +153,10 @@ namespace sim
         if(id >= 0 && id < dofs)
         {
           op->q(id) = it->second.position;
+          op->q_dot(id) = it->second.velocity;
         }
       }
-      op->update_null(gCoefficients->null_gain);
+      op->update_null(gCoefficients->null_gain, (2.f+gCoefficients->null_damp)*sqrt(gCoefficients->null_gain));
 #endif
       switch(gCoefficients->task)
       {
@@ -176,13 +176,13 @@ namespace sim
           switch(gCoefficients->task)
           {
             case SimTask::eVELOCITY:
-              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
               break;
             case SimTask::eACCELERATION:
 #if OCP
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
 #else
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
 #endif
               break;
           }
@@ -212,7 +212,9 @@ namespace sim
         {
           if (it->second.position_ptr != nullptr)
           {
+#if NULL_SPACE
             op->q_null(id) = it->second.position;
+#endif
             it->second.position = *it->second.position_ptr;
             it->second.velocity = 0.0;
             it->second.position_ptr = nullptr;
@@ -255,8 +257,6 @@ namespace sim
 
     PxU32 jrows;
     PxU32 jcols;
-
-    Eigen::MatrixXf* J;
 
     std::string name;
     std::string fixed_frame;

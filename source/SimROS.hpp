@@ -242,13 +242,13 @@ namespace sim
     gCoefficients->gain = result.stiffness;
     gCoefficients->damping = result.damping;
 
-    gCoefficients->ugain = config.ugain;
-    gCoefficients->lambda = config.lambda;
     gCoefficients->task = SimTask(config.task);
-    gCoefficients->pinv = SimInv(config.pinv);
-    gCoefficients->match_vel = SimEnabled(config.match_velocity); 
 
     gCoefficients->null_gain = config.null_gain;
+    gCoefficients->null_damp = config.null_damping;
+
+    gCoefficients->svf_nu = config.nu;
+    gCoefficients->svf_sigma_zero = config.s_min;
 
     jScaleConfig = config.scale;
 

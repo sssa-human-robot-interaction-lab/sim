@@ -228,14 +228,6 @@ namespace sim
           return true; 
      };
 
-     enum SimInv
-     {
-          eSVF,
-          eDAMPED,
-          eEXP,
-          eTAN
-     };
-
      enum SimTask
      {
           eVELOCITY,
@@ -253,13 +245,15 @@ namespace sim
      {
           PxReal gain = 1.f;
           PxReal damping = 0.f;
-          PxReal ugain = 1.f;
-          PxReal lambda = 0.1f;
           PxReal scale = 1.f;
+
           PxReal null_gain = 0.f;
+          PxReal null_damp = 0.f;
+
           SimTask task = SimTask::eACCELERATION;
-          SimInv pinv = SimInv::eTAN;
-          bool match_vel = false;
+
+          PxReal svf_nu = 10.f;
+          PxReal svf_sigma_zero = 0.1f;
      };
 
      struct SimGraspCoefficients
@@ -334,24 +328,27 @@ namespace sim
 
      struct SimOperationalSpace
      {
-          SimOperationalSpace(PxU32 dofs)
+          SimOperationalSpace(PxU32 dofs):
+               dofs(dofs)
           {
-               q_dot.resize(dofs);
-               q_ddot.resize(dofs);
+               q_dot_des.resize(dofs);
+               q_ddot_des.resize(dofs);
                e.resize(6);
                e_dot.resize(6);
                e_ddot.resize(6);
                jac.resize(6, dofs);
                jacinv.resize(dofs, 6);
+               sigmainv.resize(dofs, dofs);
 #if NULL_SPACE
                q.resize(dofs);
+               q_dot.resize(dofs);
                q_dot_null.resize(dofs);
                q_null = Eigen::VectorXf::Zero(dofs);
                eye = Eigen::MatrixXf::Identity(dofs, dofs);
           }
-          void update_null(float gain)
+          void update_null(float kp, float kd = 0.f)
           {
-               q_dot_null = (eye - (jacinv * jac))*(gain * (q_null - q));
+               q_dot_null = (eye - (jacinv * jac))*(kp * (q_null - q) - kd * q_dot);
           }
 #else
                q_dot_null = Eigen::VectorXf::Zero(dofs);
@@ -367,23 +364,28 @@ namespace sim
           void update(float kp)
           {
                update();
-               q_dot = jacinv * (kp * e);
+               q_dot_des = jacinv * (kp * e);
           }
 
           void update(float kp, float kd)
           {
                update();
-               q_ddot = jacinv * (kp * e + kd * e_dot);
+               q_ddot_des = jacinv * (kp * e + kd * e_dot);
           }
+
+          PxU8 dofs;
 
           Eigen::JacobiSVD<Eigen::MatrixXf> svd;
 
           Eigen::MatrixXf jac;
           Eigen::MatrixXf jacinv;
+          Eigen::MatrixXf sigmainv;
+
           Eigen::VectorXf q_dot_null;
 #if NULL_SPACE
           Eigen::MatrixXf eye;
           Eigen::VectorXf q;
+          Eigen::VectorXf q_dot;
           Eigen::VectorXf q_null;
 #endif
 
@@ -394,8 +396,8 @@ namespace sim
           Eigen::VectorXf e_dot;
           Eigen::VectorXf e_ddot;
 
-          Eigen::VectorXf q_dot;
-          Eigen::VectorXf q_ddot;
+          Eigen::VectorXf q_dot_des;
+          Eigen::VectorXf q_ddot_des;
 
      };
 

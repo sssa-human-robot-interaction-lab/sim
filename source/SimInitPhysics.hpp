@@ -169,7 +169,9 @@ void initPhysics()
 	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;
+#if ENABLE_CONTACT_REPORT
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+#endif
 
 #if USE_CUDA
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
