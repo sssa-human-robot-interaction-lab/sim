@@ -352,11 +352,11 @@ namespace sim
                e_ddot.resize(6);
                jac.resize(6, dofs);
                jacinv.resize(dofs, 6);
-               sigmainv.resize(dofs, dofs);
+               sigmainv.resize(dofs, 6);
 #if NULL_SPACE
                q.resize(dofs);
                q_dot.resize(dofs);
-               q_dot_null.resize(dofs);
+               q_dot_null = Eigen::VectorXf::Zero(dofs);
                q_null = Eigen::VectorXf::Zero(dofs);
                eye = Eigen::MatrixXf::Identity(dofs, dofs);
           }
@@ -424,23 +424,24 @@ namespace sim
                e = gsl_vector_alloc(6);
                e_dot = gsl_vector_alloc(6);
                e_ddot = gsl_vector_alloc(6);
+               e_net = gsl_vector_alloc(6);
                jac = gsl_matrix_alloc(6, dofs);
                jacinv = gsl_matrix_alloc(dofs, 6);
-               sigmainv = gsl_matrix_alloc(dofs, dofs);
+               sigmainv = gsl_matrix_alloc(dofs, 6);
+               gsl_matrix_set_zero(sigmainv);
 #if NULL_SPACE
                q = gsl_vector_alloc(dofs);
                q_dot = gsl_vector_alloc(dofs);
                q_dot_null = gsl_vector_alloc(dofs);
                q_null = gsl_vector_alloc(dofs);
-               eye = gsl_matrix_alloc(dofs, dofs);
-               gsl_matrix_set_identity(eye);
-#else
-               q_dot_null = gsl_vector_alloc(dofs);
-#endif
+               gsl_vector_set_zero(q_null);
                temp_vec = gsl_vector_alloc(dofs);
                kp_term = gsl_vector_alloc(dofs);
                identity = gsl_matrix_alloc(dofs, dofs);
                jacinv_jac = gsl_matrix_alloc(dofs, dofs);
+#else
+               q_dot_null = gsl_vector_alloc(dofs);
+#endif
           }
 
           ~SimGSLOperationalSpace()
@@ -450,6 +451,7 @@ namespace sim
                gsl_vector_free(e);
                gsl_vector_free(e_dot);
                gsl_vector_free(e_ddot);
+               gsl_vector_free(e_net);
                gsl_matrix_free(jac);
                gsl_matrix_free(jacinv);
                gsl_matrix_free(sigmainv);
@@ -458,20 +460,19 @@ namespace sim
                gsl_vector_free(q_dot);
                gsl_vector_free(q_dot_null);
                gsl_vector_free(q_null);
-               gsl_matrix_free(eye);
-          #else
-               gsl_vector_free(q_dot_null);
-          #endif
                gsl_vector_free(temp_vec);
                gsl_vector_free(kp_term);
                gsl_matrix_free(identity);
                gsl_matrix_free(jacinv_jac);
+          #else
+               gsl_vector_free(q_dot_null);
+          #endif
           }
 
 #if NULL_SPACE
           void update_null(float kp, float kd = 0.f)
           {
-               gsl_matrix_memcpy(identity, eye);
+               gsl_matrix_set_identity(identity);
                gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, jacinv, jac, 0.0, jacinv_jac);
                gsl_matrix_sub(identity, jacinv_jac);
 
@@ -520,10 +521,10 @@ namespace sim
           void update(float kp, float kd)
           {
                update();
-               gsl_vector_memcpy(temp_vec, e_dot);
-               gsl_vector_scale(temp_vec, kd);
-               gsl_blas_daxpy(kp, e, temp_vec);
-               gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, temp_vec, 0.0, q_ddot_des);
+               gsl_vector_memcpy(e_net, e_dot);
+               gsl_vector_scale(e_net, kd);
+               gsl_blas_daxpy(kp, e, e_net);
+               gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, e_net, 0.0, q_ddot_des);
           }
 
           PxU8 dofs;
@@ -534,10 +535,13 @@ namespace sim
 
           gsl_vector* q_dot_null;
 #if NULL_SPACE
-          gsl_matrix* eye;
           gsl_vector* q;
           gsl_vector* q_dot;
           gsl_vector* q_null;
+          gsl_vector* temp_vec;   
+          gsl_vector* kp_term;    
+          gsl_matrix* identity;   
+          gsl_matrix* jacinv_jac; 
 #endif
 
           SimPositionError p;
@@ -546,14 +550,11 @@ namespace sim
           gsl_vector* e;
           gsl_vector* e_dot;
           gsl_vector* e_ddot;
+          gsl_vector* e_net;
 
           gsl_vector* q_dot_des;
           gsl_vector* q_ddot_des;
 
-          gsl_vector* temp_vec;     // Temporary vector for calculations
-          gsl_vector* kp_term;      // Temporary vector for kp term
-          gsl_matrix* identity;     // Identity matrix for calculations
-          gsl_matrix* jacinv_jac;   // Temporary matrix for jacinv * jac
      };
 
      struct SimCollisionMatrix
