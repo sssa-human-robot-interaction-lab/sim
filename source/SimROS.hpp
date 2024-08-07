@@ -154,8 +154,9 @@ namespace sim
     {
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.045f), *gObstacleMaterial);
-      shape->setContactOffset(0.2f);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      shape->setRestOffset(gParams->contact_rest_offset);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
       gObstaclesAdd->push(msg->child_frame_id);
@@ -423,13 +424,13 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.second.p);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.09f;
-      marker.scale.y = 0.09f;
-      marker.scale.z = 0.09f;
+      marker.scale.x = 0.2f;
+      marker.scale.y = 0.2f;
+      marker.scale.z = 0.2f;
       marker.color.a = 0.8f;
       marker.color.r = 0.f;
-      marker.color.g = 0.f;
-      marker.color.b = 1.f;
+      marker.color.g = 1.f;
+      marker.color.b = 0.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
       i++;

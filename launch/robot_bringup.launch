@@ -35,9 +35,9 @@
   </group>
 
   <group if="$(eval arg('robot') == 'panda')">
-    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' scene:=$(arg scene) gripper:=$(arg gripper)"/>
-    <param name="fixed_frame" value="panda_link0"/>
-    <param name="end_effector" value="panda_link8"/>
+    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/panda_robot.urdf.xacro' scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix)"/>
+    <param name="fixed_frame" value="$(arg prefix)panda_link0"/>
+    <param name="end_effector" value="$(arg prefix)panda_link8"/>
   </group>
 
   <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">

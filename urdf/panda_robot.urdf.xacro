@@ -2,31 +2,32 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
 
   <xacro:arg name="scene" default="none" />
+  <xacro:arg name="prefix" default=""/>
   <xacro:arg name="gripper" default="none" />
 
   <link name="world"/>
 
   <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
 
-  <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+  <xacro:franka_arm arm_id="$(arg prefix)panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
   <xacro:if value="${'$(arg scene)' == 'none'}">
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
-      <child link="panda_link0"/>
+      <child link="$(arg prefix)panda_link0"/>
     </joint>
   </xacro:if>
 
   <xacro:if value="${'$(arg scene)' != 'none'}">
 
     <xacro:include filename="$(find sim)/urdf/robot_scene.xacro"/>
-    <xacro:robot_scene scene="$(arg scene)" base_link="panda_link0"/>
+    <xacro:robot_scene scene="$(arg scene)" base_link="$(arg prefix)panda_link0"/>
 
   </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="panda_link8"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="$(arg prefix)panda_link8"/>
 
 </robot>
