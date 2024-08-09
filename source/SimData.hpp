@@ -329,10 +329,11 @@ namespace sim
                e_dot = -angular_twist;
           }
 
+#warning "to check if it makes sense to scale the orientation error only"
           void scale(PxReal scale)
           {
                e *= scale;
-               e_dot *= scale;
+               // e_dot *= scale;
           }
 
           PxQuat q;
