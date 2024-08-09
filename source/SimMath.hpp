@@ -111,7 +111,8 @@ namespace sim
             s = op->svd.singularValues()(i);
             s_square = s*s;
             s_cube = s_square*s;
-            op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
+            // op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
+            op->sigmainv(i,i) = (s_square + nu*s + 1.0)/(s_cube + nu*s_square + s + s_zero);
         }
 
         op->jacinv = op->svd.matrixV()*op->sigmainv*op->svd.matrixU().transpose();
