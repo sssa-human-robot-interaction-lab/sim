@@ -166,18 +166,36 @@ namespace sim
 
   void SimInsertChainLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
-    if(link->collision != nullptr)
+    std::vector<urdf::GeometrySharedPtr> geom_ptrs;
+    if(link->collision_array.size())
     {
-      urdf::GeometrySharedPtr geom = link->collision->geometry;
+      for(urdf::CollisionSharedPtr it : link->collision_array)
+      {
+        geom_ptrs.push_back(it->geometry);
+      }
+    }
+    else if(link->collision != nullptr)
+    {
+      geom_ptrs.push_back(link->collision->geometry);
+    }
+    for (urdf::GeometrySharedPtr geom : geom_ptrs)
+    {      
+      PxShape* shape;
       if (geom->type == urdf::Geometry::MESH)
       {
-        PxShape* shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map);
-        shape->setRestOffset(gParams->contact_rest_offset);
-        shape->setContactOffset(2.f*gParams->contact_rest_offset);
-        gShapes.push_back(shape);
-        assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
-        shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
+        shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map);
       }
+      else
+      {
+        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
+      }
+
+      shape->setRestOffset(gParams->contact_rest_offset);
+      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      gShapes.push_back(shape);
+      assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
+      shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
+
     }
   }
 
@@ -197,7 +215,7 @@ namespace sim
 
     if(link->inertial != nullptr)
     {
-      link_map[link->name]->setCMassLocalPose(SimROSMsgToPx(link->inertial->origin));
+        link_map[link->name]->setCMassLocalPose(SimROSMsgToPx(link->inertial->origin));
     }
     else
     {
