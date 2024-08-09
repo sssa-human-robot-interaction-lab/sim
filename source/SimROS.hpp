@@ -155,6 +155,7 @@ namespace sim
       PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
       obstacle->setMass(0.f);
       PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+    	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
       shape->setContactOffset(2.f*gParams->contact_rest_offset);
       shape->setRestOffset(gParams->contact_rest_offset);
       gObstacles->emplace(msg->child_frame_id, obstacle);
