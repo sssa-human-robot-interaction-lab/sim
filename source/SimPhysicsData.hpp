@@ -31,7 +31,7 @@ namespace sim
   static PxTransform* gFixedFrameTransform = NULL;
 
   static PxReal gDt = 0.f;
-  static PxReal jScale = 1.f;
+  static PxReal jScale = 0.f;
   static PxReal jScaleConfig = 1.f;
 
   static PxReal gDynamicContactThreshold = -1.f;
