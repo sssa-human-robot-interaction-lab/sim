@@ -53,9 +53,9 @@
   </group>
 
   <group if="$(eval arg('robot') in ['iiwa7', 'iiwa14'])">
-    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/iiwa_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper)"/>
-    <param name="fixed_frame" value="iiwa_link_0"/>
-    <param name="end_effector" value="iiwa_link_ee"/>
+    <param name="robot_description" command="$(find xacro)/xacro '$(find sim)/urdf/iiwa_robot.urdf.xacro' robot:=$(arg robot) scene:=$(arg scene) gripper:=$(arg gripper) prefix:=$(arg prefix)" /> 
+    <param name="fixed_frame" value="$(arg prefix)iiwa_link_0"/>
+    <param name="end_effector" value="$(arg prefix)iiwa_link_ee"/>
   </group>
 
   <include if="$(arg gripper_state_publisher)" file="$(find sim)/launch/gripper_state_publisher.launch">
