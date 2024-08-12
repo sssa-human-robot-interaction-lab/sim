@@ -645,6 +645,11 @@ namespace sim
 
      struct SimInitParams
      {
+          PxReal contact_offset()
+          {
+               return PxClamp(0.02f,4.f*contact_rest_offset,PX_MAX_F32);
+          }
+
           int loop_hz = 100;
 #if OCP
           int substeps = 5;

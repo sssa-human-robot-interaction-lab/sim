@@ -156,7 +156,7 @@ namespace sim
       obstacle->setMass(0.f);
       PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
     	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
-      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      shape->setContactOffset(gParams->contact_offset());
       shape->setRestOffset(gParams->contact_rest_offset);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));

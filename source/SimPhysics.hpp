@@ -14,13 +14,13 @@ namespace sim
   void SimStepPrepare()
   {
 #if DYNAMIC_CONTACT_THRESHOLD
-    if(gDynamicContactThreshold != 2.f*gParams->contact_rest_offset && gDynamicContactThreshold >= 0.f)
+    if(gDynamicContactThreshold != gParams->contact_offset() && gDynamicContactThreshold >= 0.f)
     {
       gParams->contact_rest_offset = gDynamicContactThreshold/2.f;
       for(auto it : gShapes)  
       {
         it->setRestOffset(gParams->contact_rest_offset);
-        it->setContactOffset(2.f*gParams->contact_rest_offset);
+        it->setContactOffset(gParams->contact_offset());
       }
     }
 #endif

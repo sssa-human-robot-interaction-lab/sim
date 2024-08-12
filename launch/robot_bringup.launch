@@ -68,13 +68,12 @@
     <remap from="camera_placement" to="throws" />
   </node>
 
+  <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
+  <rosparam if="$(arg user_collisions)" command="load" file="$(find sim)/config/user_collisions.yaml" />
+
   <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
     <arg name="bimanual" value="$(arg bimanual)"/>
     <arg name="interactive" value="$(arg interactive)"/>
   </include>  
-
-  <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
-
-  <rosparam if="$(arg user_collisions)" command="load" file="$(find sim)/config/user_collisions.yaml" />
 
 </launch>

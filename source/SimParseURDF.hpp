@@ -97,7 +97,7 @@ namespace sim
         origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
-      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eSUBGROUP,gCollisionMatrix->id[link->name],0,0));
@@ -191,7 +191,7 @@ namespace sim
       }
 
       shape->setRestOffset(gParams->contact_rest_offset);
-      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
@@ -221,8 +221,8 @@ namespace sim
     {
         link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
     }
-    link_map[link->name]->setMass(1e-3f);
-    link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-3f));
+    // link_map[link->name]->setMass(1e-3f);
+    // link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-3f));
 
     PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 
@@ -291,7 +291,7 @@ namespace sim
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
-      shape->setContactOffset(2.f*gParams->contact_rest_offset);
+      shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eOTHER,gCollisionMatrix->id[link->name],0,0));
