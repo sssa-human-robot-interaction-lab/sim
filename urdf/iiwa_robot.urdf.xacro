@@ -3,6 +3,7 @@
   
   <xacro:arg name="robot" default="iiwa7"/>
   <xacro:arg name="scene" default="none" />
+  <xacro:arg name="prefix" default="" />
   <xacro:arg name="gripper" default="none" />
   
   <xacro:include filename="$(find iiwa_description)/urdf/materials.xacro"/>
@@ -27,7 +28,7 @@
   </xacro:if>
 
   <xacro:property name="hardware_interface" value="PositionJointInterface"/>
-  <xacro:property name="robot_name" value="iiwa"/>
+  <xacro:property name="robot_name" value="$(arg prefix)iiwa"/>
 
   <xacro:if value="$(eval robot == 'iiwa7')">
     <xacro:include filename="$(find iiwa_description)/urdf/iiwa7.xacro"/>
@@ -44,6 +45,7 @@
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="iiwa_link_ee"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="${robot_name}_link_ee" prefix="$(arg prefix)"/>
+  
 
 </robot>

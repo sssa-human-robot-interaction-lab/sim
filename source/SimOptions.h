@@ -21,6 +21,11 @@
   #define USE_CUDA 0
 #endif
 
+#ifndef USE_GSL
+  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
+  #define USE_GSL 1
+#endif
+
 #ifndef OCP
   // Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
@@ -28,7 +33,7 @@
 
 #ifndef NULL_SPACE
   // Use null space zero joint position attractor
-  #define NULL_SPACE 0
+  #define NULL_SPACE 1
 #endif
 
 #ifndef IK_ASYNC

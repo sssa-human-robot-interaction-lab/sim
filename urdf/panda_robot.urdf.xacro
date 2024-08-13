@@ -2,31 +2,70 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
 
   <xacro:arg name="scene" default="none" />
+  <xacro:arg name="prefix" default=""/>
   <xacro:arg name="gripper" default="none" />
+  <xacro:arg name="bimanual" default="false" />
+
+  <xacro:if value="$(arg bimanual)">
+    <xacro:property name="prefix_" value="$(arg prefix)left_"/>
+  </xacro:if>
+  <xacro:unless value="$(arg bimanual)">
+    <xacro:property name="prefix_" value="$(arg prefix)"/>
+  </xacro:unless>
 
   <link name="world"/>
 
   <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
 
-  <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+  <xacro:franka_arm arm_id="${prefix_}panda" safety_distance="0.03" gazebo="false" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
   <xacro:if value="${'$(arg scene)' == 'none'}">
+
     <joint name="robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="world"/>
-      <child link="panda_link0"/>
+      <child link="${prefix_}panda_link0"/>
     </joint>
+
   </xacro:if>
 
   <xacro:if value="${'$(arg scene)' != 'none'}">
 
     <xacro:include filename="$(find sim)/urdf/robot_scene.xacro"/>
-    <xacro:robot_scene scene="$(arg scene)" base_link="panda_link0"/>
+    <xacro:robot_scene scene="$(arg scene)" base_link="${prefix_}panda_link0"/>
 
   </xacro:if>
 
   <xacro:include filename="$(find sim)/urdf/gripper.urdf.xacro"/>
 
-  <xacro:gripper gripper="$(arg gripper)" parent="panda_link8"/>
+  <xacro:gripper gripper="$(arg gripper)" parent="${prefix_}panda_link8" prefix="${prefix_}"/>
+
+  <xacro:if value="$(arg bimanual)">
+
+    <xacro:franka_arm arm_id="right_panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+    
+    <xacro:if value="${'$(arg scene)' == 'none'}">
+
+      <joint name="robot_attachment2" type="fixed">
+        <origin xyz="0 1 0" rpy="0 0 0"/>
+        <parent link="world"/>
+        <child link="$(arg prefix)right_panda_link0"/>
+
+      </joint>
+    </xacro:if>
+
+    <xacro:if value="${'$(arg scene)' in ['bookcase', 'cubes', 'demo', 'dobby']}">
+
+      <joint name="robot_attachment2" type="fixed">
+        <origin xyz="0 0 0.25" rpy="0 0 0"/>
+        <parent link="robot_base2"/>
+        <child link="$(arg prefix)right_panda_link0"/>
+      </joint>
+
+    </xacro:if>
+
+    <xacro:gripper gripper="$(arg gripper)" parent="right_panda_link8" prefix="${prefix_}"/>
+
+  </xacro:if>
 
 </robot>

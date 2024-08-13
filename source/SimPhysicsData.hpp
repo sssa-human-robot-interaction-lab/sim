@@ -31,7 +31,7 @@ namespace sim
   static PxTransform* gFixedFrameTransform = NULL;
 
   static PxReal gDt = 0.f;
-  static PxReal jScale = 1.f;
+  static PxReal jScale = 0.f;
   static PxReal jScaleConfig = 1.f;
 
   static PxReal gDynamicContactThreshold = -1.f;
@@ -107,8 +107,12 @@ namespace sim
       
       wrench->force = PxVec3(0);
       wrench->torque = PxVec3(0);
-      
+
+#if USE_GSL
+      op = new SimGSLOperationalSpace(dofs);
+#else
       op = new SimOperationalSpace(dofs);
+#endif
 
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
       articulation->computeDenseJacobian(*cache, jrows, jcols);
@@ -130,7 +134,11 @@ namespace sim
       {
         for (PxU32 j = 0; j < jcols; ++j)
         {
+#if USE_GSL
+          gsl_matrix_set(op->jac,i,j,cache->denseJacobian[(jrows - 6 + i)*jcols + j]);
+#else
           op->jac(i,j) = cache->denseJacobian[(jrows - 6 + i)*jcols + j];
+#endif
         }
       }
 
@@ -144,7 +152,12 @@ namespace sim
       op->o.update(pose->q, target_pose->q, twist->angular);
       op->o.scale(gGraspCoefficients->rotation);
 
+#if USE_GSL
+      SimGSLPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
+#else
       SimPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
+#endif
+
       PxU8 id;
 #if NULL_SPACE
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
@@ -152,8 +165,13 @@ namespace sim
         id = it->second.id - joint_data_offset;
         if(id >= 0 && id < dofs)
         {
+#if USE_GSL
+          gsl_vector_set(op->q, id, it->second.position);
+          gsl_vector_set(op->q_dot, id, it->second.velocity);
+#else
           op->q(id) = it->second.position;
           op->q_dot(id) = it->second.velocity;
+#endif
         }
       }
       op->update_null(gCoefficients->null_gain, (2.f+gCoefficients->null_damp)*sqrt(gCoefficients->null_gain));
@@ -176,13 +194,25 @@ namespace sim
           switch(gCoefficients->task)
           {
             case SimTask::eVELOCITY:
+#if USE_GSL
+              cache->jointVelocity[it->second.id - joint_data_offset] =  gsl_vector_get(op->q_dot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
+#else           
               cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+#endif     
               break;
             case SimTask::eACCELERATION:
 #if OCP
+#if USE_GSL
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
+#else
               cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+#endif
+#else
+#if USE_GSL
+              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
 #else
               cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
+#endif
 #endif
               break;
           }
@@ -213,7 +243,11 @@ namespace sim
           if (it->second.position_ptr != nullptr)
           {
 #if NULL_SPACE
+#if USE_GSL
+            gsl_vector_set(op->q_null, id, it->second.position);
+#else
             op->q_null(id) = it->second.position;
+#endif
 #endif
             it->second.position = *it->second.position_ptr;
             it->second.velocity = 0.0;
@@ -272,8 +306,12 @@ namespace sim
     
     PxSpatialVelocity* twist;
     PxSpatialForce* wrench;
-    
+  
+#if USE_GSL
+    SimGSLOperationalSpace* op;
+#else
     SimOperationalSpace* op;
+#endif
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

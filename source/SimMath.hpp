@@ -96,7 +96,7 @@ namespace sim
     {
 
         op->svd.compute(op->jac, Eigen::ComputeFullU | Eigen::ComputeFullV);
-    
+
         if (nu == 0.f)
         {
             op->jacinv = op->svd.matrixV()*op->svd.singularValues().asDiagonal().inverse()*op->svd.matrixU().transpose();
@@ -106,83 +106,67 @@ namespace sim
         float s, s_square, s_cube;
         op->sigmainv.setZero();
 
-        for (PxU32 i = 0; i < op->dofs; ++i)
+        for (PxU32 i = 0; i < 6; ++i)
         {
             s = op->svd.singularValues()(i);
             s_square = s*s;
             s_cube = s_square*s;
-            op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
+            // op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
+            op->sigmainv(i,i) = (s_square + nu*s + 1.0)/(s_cube + nu*s_square + s + s_zero);
         }
 
         op->jacinv = op->svd.matrixV()*op->sigmainv*op->svd.matrixU().transpose();
-#if NULL_SPACE
-        op->jac = op->svd.matrixU()*op->sigmainv.inverse()*op->svd.matrixV().transpose();
-#endif
-
     }
 
-    class SimMovingAverageFilter 
+    void SimGSLPseudoInverse(SimGSLOperationalSpace* op, double nu, double s_zero)
     {
-        public:
-            SimMovingAverageFilter(int numSamples) {
-                numSamples_ = numSamples;
-                samples_.resize(numSamples_);
-                sum_ = 0.0;
-                        avg_ = 0.0;
+        gsl_matrix* Up = gsl_matrix_alloc(op->dofs, op->dofs);
+        gsl_matrix_set_zero(Up);
+
+        gsl_matrix* V = gsl_matrix_alloc(op->dofs, op->dofs);
+        gsl_vector* S = gsl_vector_alloc(op->dofs);
+
+        gsl_vector* work = gsl_vector_alloc(op->dofs);
+        gsl_matrix* temp = gsl_matrix_alloc(op->dofs, 6);
+
+        for (PxU32 i = 0; i < 6; ++i)
+        {
+            for (PxU32 j = 0; j < op->dofs; ++j)
+            {
+                gsl_matrix_set(Up, i, j, gsl_matrix_get(op->jac, i, j));
             }
+        }
 
-            void filter(float input) {
-                sum_ -= samples_[currentIndex_];
-                samples_[currentIndex_] = input;
-                sum_ += input;
-                currentIndex_ = (currentIndex_ + 1) % numSamples_;
-                avg_ = sum_ / numSamples_;
+        gsl_linalg_SV_decomp(Up, V, S, work);
+
+        gsl_matrix* U = gsl_matrix_alloc(6, 6);
+        for (PxU32 i = 0; i < 6; ++i)
+        {
+            for (PxU32 j = 0; j < 6; ++j)
+            {
+                gsl_matrix_set(U, i, j, gsl_matrix_get(Up, i, j));
             }
+        }
 
-            float get() {
-                return avg_;
-            }
+        double s, s_square, s_cube;
+        for (PxU32 i = 0; i < 6; ++i)
+        {
+            s = gsl_vector_get(S, i);
+            s_square = s * s;
+            s_cube = s_square * s;
+            gsl_matrix_set(op->sigmainv, i, i, (s_square + nu * s + 2.0) / (s_cube + nu * s_square + 2.0*s + 2.0*s_zero));
+        }
 
-            float getGtZero() {
-                return avg_ > 0.f ? avg_ : 0.f;
-            }
+        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, V, op->sigmainv, 0.0, temp);
 
-        private:
-            int numSamples_;
-            std::vector<float> samples_;
-            int currentIndex_ = 0;
-            float sum_;
-                float avg_;
-    };
+        gsl_blas_dgemm(CblasNoTrans, CblasTrans, 1.0, temp, U, 0.0, op->jacinv);
 
-    class SimVector3MovingAverageFilter {
-        
-        public:
-            SimVector3MovingAverageFilter(int numSamples) {
-                x_ = new SimMovingAverageFilter(numSamples);
-                y_ = new SimMovingAverageFilter(numSamples);
-                z_ = new SimMovingAverageFilter(numSamples);
-            }
-
-            void filter(PxVec3 input) {
-                x_->filter(input.x);
-                y_->filter(input.y);
-                z_->filter(input.z);
-            }
-
-            PxVec3 get() {
-                return PxVec3(x_->get(), y_->get(), z_->get());
-            }
-
-            PxVec3 getGtZero() {
-                return PxVec3(x_->getGtZero(), y_->getGtZero(), z_->getGtZero());
-            }
-
-        private:
-            SimMovingAverageFilter* x_;
-            SimMovingAverageFilter* y_;
-            SimMovingAverageFilter* z_;
-    };
+        gsl_matrix_free(U);
+        gsl_matrix_free(V);
+        gsl_vector_free(S);
+        gsl_vector_free(work);
+        gsl_matrix_free(temp);
+    }
 
 } // namespace sim
 

@@ -106,7 +106,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
   PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
 	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
 	shape->setRestOffset(gParams->contact_rest_offset);
-	shape->setContactOffset(2.f*gParams->contact_rest_offset);
+	shape->setContactOffset(gParams->contact_offset());
   gScene->addActor(*dynamic);
   gThrows->push_back(dynamic);
   gThrowsTransforms->push_back(pose);
