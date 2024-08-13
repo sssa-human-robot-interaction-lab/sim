@@ -49,7 +49,7 @@ namespace sim
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
 
-  static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
+  static std::map<std::string, PxRigidStatic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
 
@@ -103,8 +103,11 @@ namespace sim
       reset_fixed_frame_transform();
       
       twist = new PxSpatialVelocity();
+      target_twist = new PxSpatialVelocity();
+      target_twist->linear = PxVec3(0);
+      target_twist->angular = PxVec3(0);
+
       wrench = new PxSpatialForce();
-      
       wrench->force = PxVec3(0);
       wrench->torque = PxVec3(0);
 
@@ -305,6 +308,8 @@ namespace sim
     PxTransform* fixed_frame_transform;
     
     PxSpatialVelocity* twist;
+    PxSpatialVelocity* target_twist;
+
     PxSpatialForce* wrench;
   
 #if USE_GSL

@@ -220,7 +220,7 @@ void initPhysics()
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
-	gObstacles = new std::map<std::string, PxRigidDynamic*>();
+	gObstacles = new std::map<std::string, PxRigidStatic*>();
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
