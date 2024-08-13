@@ -78,10 +78,10 @@ namespace sim
       if (geom->type == urdf::Geometry::MESH)
       {
 #if USE_CUDA && !GRIPPER_CONVEX
-        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, 0.001f);
+        PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, HIGH_RES_SDF_SPACING);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #else
-        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose, SDF_SPACING);
+        PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
         shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
 #endif
       }

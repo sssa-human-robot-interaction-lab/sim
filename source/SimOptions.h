@@ -26,6 +26,11 @@
   #define USE_GSL 1
 #endif
 
+#ifndef USE_GSL
+  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
+  #define USE_GSL 1
+#endif
+
 #ifndef OCP
   // Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
@@ -48,7 +53,7 @@
 
 #ifndef SHOW_MILD_CONTACTS
   // Show mild contacts (no compentration but offset violated) in the visualization
-  #define SHOW_MILD_CONTACTS 0
+  #define SHOW_MILD_CONTACTS 1
 #endif
 
 #ifndef GRIPPER_VISUAL
@@ -66,7 +71,7 @@
 
 #ifndef DYNAMIC_ACTORS
   // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise. Requires USE_CUDA.
-  #define DYNAMIC_ACTORS 0 * USE_CUDA
+  #define DYNAMIC_ACTORS 1 * USE_CUDA
 #endif
 
 #ifndef COLLISION_INFO
@@ -87,6 +92,11 @@
 #ifndef SDF_SPACING
   // Spacing of the signed distance field
   #define SDF_SPACING 0.01f
+#endif
+
+#ifndef HIGH_RES_SDF_SPACING
+  // Spacing of the signed distance field for high resolution meshes (grippers, mesh actors, etc.)
+  #define HIGH_RES_SDF_SPACING 0.001f
 #endif
 
 #ifndef SAFETY_POS_MARGIN

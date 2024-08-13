@@ -201,7 +201,7 @@ namespace sim
     std::string extension = filename.substr(filename.find_last_of(".") + 1);
     std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
-    SimTriangleMeshData mesh_data(0.001f);
+    SimTriangleMeshData mesh_data(HIGH_RES_SDF_SPACING);
 
     if (extension == "dae")
     {
@@ -408,7 +408,6 @@ namespace sim
       marker.color.g = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      gMildContacts->pop_front();
       i++;
     }
 #endif
