@@ -115,6 +115,11 @@ namespace sim
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
           }
 
+          PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal a0, PxReal xf, PxReal vf)
+          {
+               return -(3.f*(20.f*x0 - 20*xf + 12*T*v0 + 8*T*vf + 3*T*T*a0))/(T*T*T);
+          }
+
           bool solve_ocp(PxReal horizon, PxReal dt, PxReal ugain, bool match_velocities)
           {             
                switch (joint->getJointType())
@@ -128,11 +133,14 @@ namespace sim
                          match_velocities ? px_velocity = joint->getJointVelocity(PxArticulationAxis::eZ) : px_velocity = 0.f;
                          break;
                }
-               
-               px_acceleration = compute_action(horizon, position, velocity, px_position, px_velocity);
-
-               acceleration = px_acceleration;
-               velocity += ugain*dt*acceleration;
+#if JERK_OCP          
+               px_action = ugain*compute_action(horizon, position, velocity, acceleration, px_position, px_velocity);
+               acceleration += dt*px_action;
+#else           
+               px_action = ugain*compute_action(horizon, position, velocity, px_position, px_velocity);
+               acceleration = px_action;
+#endif               
+               velocity += dt*acceleration;
                position += dt*velocity;
 
                return true;
@@ -149,10 +157,13 @@ namespace sim
           PxReal position = 0.f;
           PxReal velocity = 0.f;
           PxReal acceleration = 0.f;
+#if JERK_OCP
+          PxReal jerk = 0.f;
+#endif
 
           PxReal px_position = 0.f;
           PxReal px_velocity = 0.f;
-          PxReal px_acceleration = 0.f;
+          PxReal px_action = 0.f;
           
           PxReal speed_limit = 0.f;
 

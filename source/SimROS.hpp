@@ -283,7 +283,7 @@ namespace sim
     {
       rJointState.position[it->second.id] = it->second.position;
       rJointState.velocity[it->second.id] = it->second.velocity;
-      rJointState.effort[it->second.id] = it->second.acceleration;
+      rJointState.effort[it->second.id] = it->second.px_action;
     }
     pub->joint_states.publish(rJointState);
 
@@ -291,7 +291,7 @@ namespace sim
     {
       rJointState.position[it->second.id] = it->second.px_position;
       rJointState.velocity[it->second.id] = it->second.px_velocity;
-      rJointState.effort[it->second.id] = it->second.px_acceleration;
+      rJointState.effort[it->second.id] = it->second.px_action;
     }
     pub->px_joint_states.publish(rJointState);
 

@@ -36,6 +36,11 @@
   #define OCP 1
 #endif
 
+#ifndef JERK_OCP
+  // Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
+  #define JERK_OCP 1
+#endif
+
 #ifndef NULL_SPACE
   // Use null space zero joint position attractor
   #define NULL_SPACE 1
