@@ -1,5 +1,5 @@
-#include <sched.h>
 #include <sim/SimAPI.h>
+
 #include "../source/SimROSRate.hpp"
 
 int main(int argc, char ** argv)
