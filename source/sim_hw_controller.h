@@ -4,7 +4,7 @@
 #include <controller_interface/controller.h>
 #include <hardware_interface/joint_command_interface.h>
 
-#include "SimAPI.h"
+#include "sim/SimAPI.h"
 
 namespace sim_hw_controller
 {
@@ -35,7 +35,7 @@ namespace sim_hw_controller
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
       
-      sim::SimROS* m_sim;
+      SimROS* m_sim;
 
       bool m_initialized = false;
       
