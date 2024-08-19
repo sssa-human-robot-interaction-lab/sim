@@ -38,7 +38,7 @@
 
 #ifndef JERK_OCP
   // Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
-  #define JERK_OCP 1
+  #define JERK_OCP 0
 #endif
 
 #ifndef NULL_SPACE

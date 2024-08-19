@@ -120,16 +120,23 @@ namespace sim
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp.nsec = gTimes->total * 1e6;
+    joint_state.name.resize(gJointsData->size());
     joint_state.position.resize(gJointsData->size());
     joint_state.velocity.resize(gJointsData->size());
     joint_state.effort.resize(gJointsData->size());
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
+      joint_state.name[it->second.id] = it->first;
       joint_state.position[it->second.id] = it->second.position;
       joint_state.velocity[it->second.id] = it->second.velocity;
       joint_state.effort[it->second.id] = it->second.px_action;
     }
     return joint_state;
+  }
+
+  std::vector<std::string> SimJointNames()
+  {
+    return SimJointState().name;
   }
 
 } // namespace sim

@@ -31,6 +31,8 @@ namespace sim
 
   sensor_msgs::JointState SimJointState();
 
+  std::vector<std::string> SimJointNames();
+
 } // namespace sim
 
 #endif // SIM_API_H
