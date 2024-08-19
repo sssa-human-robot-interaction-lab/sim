@@ -3,6 +3,9 @@
 
 #include <ros/ros.h>
 
+#include <geometry_msgs/TransformStamped.h>
+#include <sensor_msgs/JointState.h>
+
 namespace sim
 {
 
@@ -17,6 +20,16 @@ namespace sim
   void SimROSInitParams(ros::NodeHandle nh);
 
   bool SimSetHome(std::vector<std::string> name, std::vector<double> position);
+
+  bool SimSetHome(std::vector<float> position);
+
+  void SimClearObstacles();
+
+  void SimAddObstacle(geometry_msgs::TransformStamped transform);
+
+  void SimSetTargetPose(geometry_msgs::TransformStamped transform);
+
+  sensor_msgs::JointState SimJointState();
 
 } // namespace sim
 

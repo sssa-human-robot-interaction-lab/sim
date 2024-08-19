@@ -81,4 +81,55 @@ namespace sim
     return true;
   }
 
+  bool SimSetHome(std::vector<float> position)
+  {
+    std::vector<std::string> names;
+    std::vector<double> position_;
+    for (auto joint : *gJointsData)
+    {
+      names.push_back(joint.first);
+      position_.push_back(position[joint.second.id]);
+    }
+    return SimSetHome(names, position_);
+  }
+
+  void SimClearObstacles()
+  {
+    for (auto it : *gObstacles)
+    {
+      gScene->removeActor(*it.second);
+      it.second->release();
+    }
+    gObstacles->clear();
+    gObstaclesTransforms->clear();
+  }
+
+  void SimAddObstacle(geometry_msgs::TransformStamped transform)
+  {
+    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    SimROSObstacleCallback(transform_ptr);
+  }
+
+  void SimSetTargetPose(geometry_msgs::TransformStamped transform)
+  {
+    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    SimROSPoseCallback(transform_ptr);
+  }
+
+  sensor_msgs::JointState SimJointState()
+  {
+    sensor_msgs::JointState joint_state;
+    joint_state.header.stamp.nsec = gTimes->total * 1e6;
+    joint_state.position.resize(gJointsData->size());
+    joint_state.velocity.resize(gJointsData->size());
+    joint_state.effort.resize(gJointsData->size());
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      joint_state.position[it->second.id] = it->second.position;
+      joint_state.velocity[it->second.id] = it->second.velocity;
+      joint_state.effort[it->second.id] = it->second.px_action;
+    }
+    return joint_state;
+  }
+
 } // namespace sim

@@ -41,6 +41,11 @@ generate_dynamic_reconfigure_options(
   cfg/SimThrows.cfg
 )
 
+catkin_package(
+  INCLUDE_DIRS include
+  LIBRARIES sim_api
+)
+
 include_directories(
   include
   ${catkin_INCLUDE_DIRS}
