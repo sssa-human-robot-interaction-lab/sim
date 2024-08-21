@@ -13,21 +13,23 @@ endif()
 add_compile_definitions(NDEBUG)
 
 find_package(catkin REQUIRED
+  # ros stack
   roscpp
-  controller_interface
-  kdl_parser
   tf
+  # parsing
+  kdl_parser
+  # messages
   geometry_msgs
   sensor_msgs
-  interactive_markers
-  srdfdom
+  cartesian_control_msgs
   dynamic_reconfigure
+  # hw controller
   pluginlib
   combined_robot_hw
   controller_manager
+  controller_interface
+  # moveit stack
   moveit_core
-  moveit_ros_planning
-  moveit_ros_planning_interface
   moveit_setup_assistant
 )
 
