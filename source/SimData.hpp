@@ -1,5 +1,5 @@
-#ifndef SIM_DATA_H
-#define SIM_DATA_H
+#ifndef SIM_DATA_HPP
+#define SIM_DATA_HPP
 
 #include <time.h>
 #include <ctype.h>
@@ -354,6 +354,7 @@ namespace sim
           PxVec3 axis;
      };
 
+#if !USE_GSL
      struct SimOperationalSpace
      {
           SimOperationalSpace(PxU32 dofs):
@@ -428,7 +429,7 @@ namespace sim
           Eigen::VectorXf q_ddot_des;
 
      };
-
+#else
      struct SimGSLOperationalSpace
      {
           SimGSLOperationalSpace(PxU32 dofs) : dofs(dofs)
@@ -456,6 +457,12 @@ namespace sim
 #else
                q_dot_null = gsl_vector_alloc(dofs);
 #endif
+               Up = gsl_matrix_alloc(dofs, dofs);
+               V = gsl_matrix_alloc(dofs, dofs);
+               S = gsl_vector_alloc(dofs);
+               work = gsl_vector_alloc(dofs);
+               temp = gsl_matrix_alloc(dofs, 6);
+               U = gsl_matrix_alloc(6, 6);
           }
 
           ~SimGSLOperationalSpace()
@@ -481,6 +488,12 @@ namespace sim
           #else
                gsl_vector_free(q_dot_null);
           #endif
+               gsl_matrix_free(Up);
+               gsl_matrix_free(V);
+               gsl_vector_free(S);
+               gsl_vector_free(work);
+               gsl_matrix_free(temp);
+               gsl_matrix_free(U);
           }
 
 #if NULL_SPACE
@@ -569,7 +582,15 @@ namespace sim
           gsl_vector* q_dot_des;
           gsl_vector* q_ddot_des;
 
+          gsl_matrix* Up;
+          gsl_matrix* V;
+          gsl_vector* S;
+          gsl_vector* work;
+          gsl_matrix* temp;
+          gsl_matrix* U;
+
      };
+#endif
 
      struct SimCollisionMatrix
      {
