@@ -134,18 +134,27 @@ namespace sim
             }
         }
 
-        double s, s_square, s_cube;
+        double s, s_square, s_cube, s_inv;
         for (PxU32 i = 0; i < 6; ++i)
         {
             s = gsl_vector_get(op->S, i);
             s_square = s * s;
             s_cube = s_square * s;
-            gsl_matrix_set(op->sigmainv, i, i, (s_square + nu * s + 2.0) / (s_cube + nu * s_square + 2.0*s + 2.0*s_zero));
+            // s_inv = (s_square + nu * s + 2.0) / (s_cube + nu * s_square + 2.0 * s + 2.0 * s_zero);
+            s_inv = (s_square + nu * s + 1.f) / (s_cube + nu * s_square + s + s_zero);
+            gsl_matrix_set(op->sigmainv, i, i, s_inv);
+#if NULL_SPACE
+            gsl_matrix_set(op->sigma, i, i, 1.f / s_inv);
+#endif
         }
 
-        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, op->V, op->sigmainv, 0.0, op->temp);
+        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.f, op->V, op->sigmainv, 0.f, op->temp_dofs_6);
 
-        gsl_blas_dgemm(CblasNoTrans, CblasTrans, 1.0, op->temp, op->U, 0.0, op->jacinv);
+        gsl_blas_dgemm(CblasNoTrans, CblasTrans, 1.f, op->temp_dofs_6, op->U, 0.f, op->jacinv);
+
+        gsl_blas_dgemm(CblasNoTrans, CblasTrans, 1.f, op->sigma, op->V, 0.f, op->temp_6_dofs);
+
+        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.f, op->U, op->temp_6_dofs, 0.f, op->jac);
 
     }
 #endif
