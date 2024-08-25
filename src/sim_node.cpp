@@ -13,7 +13,7 @@ int main(int argc, char ** argv)
     ROS_ERROR_STREAM("Failed to initialize simulation");
     return -1;
   }
-  sim::SimROSInitParams(nh);
+  sim::SimROSInitStack(nh);
 
   if(nh.hasParam("home/name") && nh.hasParam("home/position"))
   {

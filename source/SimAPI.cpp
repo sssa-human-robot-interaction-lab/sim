@@ -52,7 +52,7 @@ namespace sim
       return SimInit(nh);
   }
 
-  void SimROSInitParams(ros::NodeHandle nh)
+  void SimROSInitStack(ros::NodeHandle nh)
   {
     rSim = new SimROS(nh, gParams->loop_hz);
     rSim->pub->publish_params();

@@ -17,7 +17,7 @@ namespace sim
 
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private);
 
-  void SimROSInitParams(ros::NodeHandle nh);
+  void SimROSInitStack(ros::NodeHandle nh);
 
   bool SimSetHome(std::vector<std::string> name, std::vector<double> position);
 

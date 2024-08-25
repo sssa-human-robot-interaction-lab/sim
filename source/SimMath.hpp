@@ -42,13 +42,6 @@ namespace sim
         return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
     };
 
-    struct SimComputeGainsResult
-    {
-        float stiffness = 0.f;
-        float damping = 0.f;
-        float damping_scalar = 0.f;
-    };
-
     SimComputeGainsResult SimComputeGains(SimTask task, float k, float damping_scalar, float dt) 
     {
         SimComputeGainsResult result;

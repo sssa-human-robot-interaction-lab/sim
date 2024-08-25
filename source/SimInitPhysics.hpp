@@ -201,7 +201,7 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gJointsData = new std::map<std::string, SimJointData>();
+  	gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 
 	gThrows = new std::deque<PxRigidDynamic*>();
@@ -216,7 +216,7 @@ void initPhysics()
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	
-  gCoefficients = new SimCoefficients();
+  	gCoefficients = new SimCoefficients(gDt);
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
