@@ -78,8 +78,6 @@ namespace sim
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
 
-  static bool* gEnableContactReport = NULL;
-
   struct SimArticulationData
   {
     SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):

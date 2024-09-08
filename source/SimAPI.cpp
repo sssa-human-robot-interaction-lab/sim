@@ -15,12 +15,9 @@ namespace sim
     return gParams->loop_hz;
   }
 
-  void SimStepTimed()
+  bool SimStepTimed()
   {
-    if(!gTimes->time<bool>(stepPhysics, &gTimes->total))
-    {
-      ROS_ERROR_STREAM("Failed to solve OCP!");
-    }
+    return gTimes->time<bool>(stepPhysics, &gTimes->total);
   }
 
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
@@ -108,6 +105,11 @@ namespace sim
   {
     boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
     SimROSObstacleCallback(transform_ptr);
+  }
+
+  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity)
+  {
+    createThrow(SimROSMsgToPx(transform), PxSphereGeometry(0.1f), SimROSMsgToPx(velocity));
   }
 
   void SimSetTargetPose(geometry_msgs::TransformStamped transform)

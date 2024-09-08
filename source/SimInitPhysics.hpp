@@ -47,7 +47,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	void onAdvance(const PxRigidBody*const*, const PxTransform*, const PxU32) {}
 	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
 	{
-		if(!*gEnableContactReport) return;
+#if ENABLE_CONTACT_REPORT
 		// PX_UNUSED((pairHeader));
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
@@ -65,6 +65,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				}
 			}
 		}
+#endif
 	}
 };
 
@@ -236,7 +237,6 @@ void initPhysics()
 
 	gTimes = new SimTimes();	
 
-	gEnableContactReport = new bool(true);
 }
 
 bool stepPhysics()

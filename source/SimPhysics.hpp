@@ -50,12 +50,8 @@ namespace sim
 
   void SimStep()
   {
-    *gEnableContactReport = false;
     for(float n = 1; n <= gParams->substeps; ++n)
     {
-#if ENABLE_CONTACT_REPORT
-      if(n == gParams->substeps) *gEnableContactReport = true;
-#endif
 #if OCP
       gScene->simulate(gParams->horizon/(float)gParams->substeps);
 #else

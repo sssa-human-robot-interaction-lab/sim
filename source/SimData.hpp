@@ -238,6 +238,7 @@ namespace sim
           if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eOTHER));
           else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eTHROW));
           else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eMESH));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eTHROW));
           else return false;  
 
           return true;

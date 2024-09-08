@@ -13,7 +13,7 @@ namespace sim
   
   void SimCleanupPhysics();
 
-  void SimStepTimed();
+  bool SimStepTimed();
 
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private);
 
@@ -26,6 +26,8 @@ namespace sim
   void SimClearObstacles();
 
   void SimAddObstacle(geometry_msgs::TransformStamped transform);
+
+  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity);
 
   void SimSetTargetPose(geometry_msgs::TransformStamped transform);
 

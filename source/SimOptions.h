@@ -26,11 +26,6 @@
   #define USE_GSL 1
 #endif
 
-#ifndef USE_GSL
-  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
-  #define USE_GSL 1
-#endif
-
 #ifndef OCP
   // Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
@@ -53,7 +48,7 @@
 
 #ifndef ENABLE_CONTACT_REPORT
   // Enable contact visualization
-  #define ENABLE_CONTACT_REPORT 0
+  #define ENABLE_CONTACT_REPORT 1
 #endif
 
 #ifndef SHOW_MILD_CONTACTS
