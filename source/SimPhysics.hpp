@@ -67,6 +67,7 @@ namespace sim
     {
 #warning "u_gain to be computed according to stability criteria"
       it->second.solve_ocp(gParams->horizon, gDt, 2.f, false);
+      if (abs(it->second.velocity) > it->second.speed_limit) return false;
     }
 
     return true;
