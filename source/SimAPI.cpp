@@ -55,6 +55,11 @@ namespace sim
     rSim->pub->publish_params();
   }
 
+  void SimSetSpeedScale(float scale)
+  {
+    jScaleConfig = scale;
+  }
+
   bool SimSetHome(std::vector<std::string> name, std::vector<double> position)
   {
     for (auto name_ : name)

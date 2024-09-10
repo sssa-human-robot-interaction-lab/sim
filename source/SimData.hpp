@@ -289,7 +289,7 @@ namespace sim
 
           PxReal gain = 1.f;
           PxReal damping = 0.f;
-          PxReal scale = 0.5f;
+          PxReal scale = 1.f;
 
           PxReal null_gain = 1.f;
           PxReal null_damp = 0.f;
