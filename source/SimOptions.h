@@ -101,7 +101,7 @@
 
 #ifndef SAFETY_POS_MARGIN
   // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
-  #define SAFETY_POS_MARGIN 0.95f
+  #define SAFETY_POS_MARGIN 1.f
 #endif
 
 #ifndef DYNAMIC_CONTACT_THRESHOLD
