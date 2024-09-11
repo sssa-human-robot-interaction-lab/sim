@@ -101,16 +101,23 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 
 void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity)
 {
-  PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
-  dynamic->setMass(0.f);
-  dynamic->setLinearVelocity(velocity);
-  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
+	PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
+	dynamic->setMass(0.f);
+	dynamic->setLinearVelocity(velocity);
+	PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
 	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
 	shape->setRestOffset(gParams->contact_rest_offset);
 	shape->setContactOffset(gParams->contact_offset());
-  gScene->addActor(*dynamic);
-  gThrows->push_back(dynamic);
-  gThrowsTransforms->push_back(pose);
+	gScene->addActor(*dynamic);
+	gThrows->push_back(dynamic);
+	PxRigidStatic* shadow = gPhysics->createRigidStatic(pose);
+	PxShape* shadow_shape = PxRigidActorExt::createExclusiveShape(*shadow, geometry, *gObstacleMaterial);
+	shadow_shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
+	shadow_shape->setRestOffset(gParams->contact_rest_offset);
+	shadow_shape->setContactOffset(gParams->contact_offset());
+	gScene->addActor(*shadow);
+	gThrowsShadows->push_back(shadow);
+	gThrowsTransforms->push_back(pose);
 }
 
 void lockActor(PxRigidDynamic* actor)
@@ -206,6 +213,7 @@ void initPhysics()
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 
 	gThrows = new std::deque<PxRigidDynamic*>();
+	gThrowsShadows = new std::deque<PxRigidStatic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>();
 	gThrowsAdd = new std::queue<PxTransform>();

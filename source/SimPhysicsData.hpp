@@ -45,6 +45,7 @@ namespace sim
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
+  static std::deque<PxRigidStatic*>* gThrowsShadows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;

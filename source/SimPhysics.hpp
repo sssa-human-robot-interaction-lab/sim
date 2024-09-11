@@ -37,6 +37,7 @@ namespace sim
     for(PxU32 i = 0; i < gThrows->size(); ++i)
     {
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
+      gThrowsShadows->at(i)->setGlobalPose(gThrowsTransforms->at(i));
     }
 
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
@@ -147,19 +148,18 @@ namespace sim
       gThrowsAdd->pop();
     }
 
-    if(gThrowsRemove->size())
-    {
-      gScene->removeActor(*gThrowsRemove->front());
-      gThrowsRemove->front()->release();
-      gThrowsRemove->pop_front();
-    }
-
-    while (gThrows->size() > 50)
+    if (gThrowsRemove->size())
     {
       gScene->removeActor(*gThrows->front());
+      gScene->removeActor(*gThrowsShadows->front());
+      
       gThrows->front()->release();
+      gThrowsShadows->front()->release();
+      
       gThrows->pop_front();
+      gThrowsShadows->pop_front();
       gThrowsTransforms->pop_front();
+      gThrowsRemove->pop_front();
     }
 
     if(gThrows->size())
@@ -167,8 +167,6 @@ namespace sim
       if(gThrows->front()->getGlobalPose().p.magnitude() > 5.f)
       {
         gThrowsRemove->push_back(gThrows->front());
-        gThrows->pop_front();
-        gThrowsTransforms->pop_front();
       }
       for(PxU32 i = 0; i < gThrows->size(); ++i)
       {
