@@ -143,7 +143,8 @@ namespace sim
                px_action = compute_action(horizon, position, velocity, px_position, px_velocity);
                acceleration = px_action;
 #endif               
-               // acceleration -= jac_inv_jac_dot_q_dot;
+               acceleration -= jac_inv_jac_dot_q_dot;
+               
                // velocity += dt*acceleration;
                // position += dt*velocity;
 
