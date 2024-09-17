@@ -66,8 +66,7 @@ namespace sim
   {
     for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
-#warning "u_gain to be computed according to stability criteria"
-      it->second.solve_ocp(gParams->horizon, gDt, 2.f, false);
+      it->second.solve_ocp(gParams->horizon, gDt, false);
       if (abs(it->second.velocity) > it->second.speed_limit) return false;
     }
 

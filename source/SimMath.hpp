@@ -41,48 +41,20 @@ namespace sim
         PxQuat q = q1*q0.getConjugate();
         return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
     };
-
-    SimComputeGainsResult SimComputeGains(SimTask task, float k, float damping_scalar, float dt) 
+    
+    void SimComputeGains(SimTask task, float horizon, float* gain, float* damping)
     {
-        SimComputeGainsResult result;
         switch (task)
         {
-            case SimTask::eVELOCITY:
-                if (k > 4.f / (dt * dt))
-                {
-                    result.stiffness = 4.f / (dt * dt);
-                }
-                else
-                {
-                    result.stiffness = k;
-                }
-                break;
-            case SimTask::eACCELERATION:
-                if (k > 2.f / (dt * dt))
-                {
-                    result.stiffness = 2.f / (dt * dt);
-                    result.damping = 2.f * sqrt(k);
-                }
-                else
-                {
-                    result.stiffness = k;
-                    float damping_lo = 2.f * sqrt(k);
-                    float damping_hi = sqrt(16.f/(dt * dt) - 4.f * k);
-                    if (damping_lo < damping_hi)
-                    {
-                        result.damping = damping_lo + damping_scalar * (damping_hi - damping_lo);
-                        result.damping_scalar = damping_scalar;
-                    }
-                    else
-                    {
-                        result.damping = damping_hi;
-                        result.damping_scalar = 0.f;
-                    }
-                }
-                break;
-        }
+        case SimTask::eVELOCITY:
+            *gain = 2.f/(3.f*horizon);
+            break;
         
-        return result;
+        case SimTask::eACCELERATION:
+            *gain = 2.f/(3.f*horizon);
+            *damping = sqrt(6.f*(*gain))/3.f + 2.f/(3.f*horizon);
+            break;
+        }
     }
 
 #if !USE_GSL

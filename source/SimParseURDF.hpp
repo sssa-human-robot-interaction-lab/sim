@@ -245,7 +245,7 @@ namespace sim
 
       gJointsData->emplace(link->parent_joint->name, SimJointData(gJointsData->size(), link->parent_joint->name, link_map[link->name]->getInboundJoint()));
     }
-#warning "prismatic joint support to be revisioned"
+#warning "TODO: prismatic joint support to be revisioned"
     else if(link->parent_joint->type == urdf::Joint::PRISMATIC)
     {
       joint->setJointType(PxArticulationJointType::ePRISMATIC);

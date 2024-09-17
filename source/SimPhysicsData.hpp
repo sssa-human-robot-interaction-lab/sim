@@ -176,7 +176,8 @@ namespace sim
 #endif
         }
       }
-      op->update_null(gCoefficients->null_gain, (2.f+gCoefficients->null_damp)*sqrt(gCoefficients->null_gain));
+      op->update_null(gCoefficients->null_gain,2.f*sqrt(gCoefficients->null_gain));
+      update_dot_solver();
 #endif
       switch(gCoefficients->task)
       {
@@ -285,6 +286,38 @@ namespace sim
       }
     }
 
+    void update_dot_solver()
+    {
+#if USE_GSL
+    }
+#else
+      PxU8 id;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          jac_dot->update_q_dot(id, it->second.position, it->second.velocity);
+        }
+      }
+      jac_dot->update(); 
+      Eigen::VectorXd jac_inv_jac_dot_q_dot = op->jacinv * jac_dot->jac_dot.data * jac_dot->q_dot.qdot.data;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          it->second.jac_inv_jac_dot_q_dot = jac_inv_jac_dot_q_dot(id);
+        }
+      }
+    }
+    
+    void init_dot_solver(KDL::Tree tree)
+    {
+      jac_dot = new SimKDLJacDotSolver(tree, fixed_frame, name);
+    }
+#endif
+
     std::future<void> future;
 
     PxU8 id;
@@ -316,6 +349,8 @@ namespace sim
 #else
     SimOperationalSpace* op;
 #endif
+
+    SimKDLJacDotSolver* jac_dot;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

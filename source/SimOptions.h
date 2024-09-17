@@ -23,7 +23,7 @@
 
 #ifndef USE_GSL
   // Use the GNU Scientific Library for pseudo-inverse computation (faster)
-  #define USE_GSL 1
+  #define USE_GSL 0
 #endif
 
 #ifndef OCP
@@ -48,7 +48,7 @@
 
 #ifndef ENABLE_CONTACT_REPORT
   // Enable contact visualization
-  #define ENABLE_CONTACT_REPORT 1
+  #define ENABLE_CONTACT_REPORT 0
 #endif
 
 #ifndef SHOW_MILD_CONTACTS

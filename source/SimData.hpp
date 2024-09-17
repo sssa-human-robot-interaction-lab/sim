@@ -16,6 +16,9 @@
 #include <gsl/gsl_blas.h>
 #include <gsl/gsl_linalg.h>
 
+#include <kdl_parser/kdl_parser.hpp>
+#include <kdl/chainjnttojacdotsolver.hpp>
+
 #include "PxPhysicsAPI.h"
 
 using namespace physx;
@@ -120,7 +123,7 @@ namespace sim
                return -(3.f*(20.f*x0 - 20*xf + 12*T*v0 + 8*T*vf + 3*T*T*a0))/(T*T*T);
           }
 
-          bool solve_ocp(PxReal horizon, PxReal dt, PxReal ugain, bool match_velocities)
+          bool solve_ocp(PxReal horizon, PxReal dt, bool match_velocities)
           {             
                switch (joint->getJointType())
                {
@@ -134,14 +137,21 @@ namespace sim
                          break;
                }
 #if JERK_OCP          
-               px_action = ugain*compute_action(horizon, position, velocity, acceleration, px_position, px_velocity);
-               acceleration += dt*px_action;
+               px_action = compute_action(horizon, position, velocity, acceleration, px_position, px_velocity);
+               acceleration = dt*px_action;
 #else           
-               px_action = ugain*compute_action(horizon, position, velocity, px_position, px_velocity);
+               px_action = compute_action(horizon, position, velocity, px_position, px_velocity);
                acceleration = px_action;
 #endif               
-               velocity += dt*acceleration;
-               position += dt*velocity;
+               // acceleration -= jac_inv_jac_dot_q_dot;
+               // velocity += dt*acceleration;
+               // position += dt*velocity;
+
+               velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
+               position += 0.5f*dt*(last_velocity + velocity);
+
+               last_velocity = velocity;
+               last_acceleration = acceleration;
 
                return true;
           };
@@ -157,6 +167,9 @@ namespace sim
           PxReal position = 0.f;
           PxReal velocity = 0.f;
           PxReal acceleration = 0.f;
+
+          PxReal last_velocity = 0.f;
+          PxReal last_acceleration = 0.f;
 #if JERK_OCP
           PxReal jerk = 0.f;
 #endif
@@ -164,12 +177,42 @@ namespace sim
           PxReal px_position = 0.f;
           PxReal px_velocity = 0.f;
           PxReal px_action = 0.f;
+
+          PxReal jac_inv_jac_dot_q_dot = 0.f;
           
           PxReal speed_limit = 0.f;
 
           PxReal* position_ptr = nullptr;
 
           PxArticulationJointReducedCoordinate* joint = nullptr;
+     };
+
+     struct SimKDLJacDotSolver
+     {
+          SimKDLJacDotSolver(KDL::Tree tree, std::string fixed_frame, std::string end_effector)
+          {
+               tree.getChain(fixed_frame, end_effector, chain);
+               q_dot = KDL::JntArrayVel(chain.getNrOfJoints());
+               jac_dot = KDL::Jacobian(chain.getNrOfJoints());
+               jac_dot_solver = new KDL::ChainJntToJacDotSolver(chain);
+          };
+
+          void update()
+          {
+               jac_dot_solver->JntToJacDot(q_dot, jac_dot);
+          }
+
+          void update_q_dot(PxU8 id, PxReal position, PxReal velocity)
+          {
+               q_dot.q(id) = position;
+               q_dot.qdot(id) = velocity;
+          }
+
+          KDL::Chain chain;
+          KDL::JntArrayVel q_dot;
+          KDL::Jacobian jac_dot;
+          KDL::ChainJntToJacDotSolver* jac_dot_solver;
+
      };
 
      struct SimMeshActorData
@@ -269,32 +312,22 @@ namespace sim
           eNONE
      };
 
-     struct SimComputeGainsResult
-    {
-        float stiffness = 0.f;
-        float damping = 0.f;
-        float damping_scalar = 0.f;
-    };
-
-     extern SimComputeGainsResult SimComputeGains(SimTask task, float k, float damping_scalar, float dt);
+     extern void SimComputeGains(SimTask task, float horizon, float* gain, float* damping);
 
      struct SimCoefficients
      {
-          SimCoefficients(float dt)
+          SimCoefficients(float horizon)
           {
-               SimComputeGainsResult result = SimComputeGains(task, gain, damping, dt);
-               gain = result.stiffness;
-               damping = result.damping;
+               SimComputeGains(task, horizon, &gain, &damping);
           }
 
           PxReal gain = 1.f;
           PxReal damping = 0.f;
           PxReal scale = 1.f;
 
-          PxReal null_gain = 1.f;
-          PxReal null_damp = 0.f;
+          PxReal null_gain = 0.1f;
 
-          SimTask task = SimTask::eVELOCITY;
+          SimTask task = SimTask::eACCELERATION;
 
           PxReal svf_nu = 10.f;
           PxReal svf_sigma_zero = 0.1f;
@@ -359,7 +392,7 @@ namespace sim
                e_dot = -angular_twist;
           }
 
-#warning "to check if it makes sense to scale the orientation error only"
+#warning "TODO: check if it makes sense to scale the orientation error only"
           void scale(PxReal scale)
           {
                e *= scale;
@@ -388,16 +421,16 @@ namespace sim
 #if NULL_SPACE
                q.resize(dofs);
                q_dot.resize(dofs);
-               q_dot_null = Eigen::VectorXf::Zero(dofs);
-               q_null = Eigen::VectorXf::Zero(dofs);
-               eye = Eigen::MatrixXf::Identity(dofs, dofs);
+               q_dot_null = Eigen::VectorXd::Zero(dofs);
+               q_null = Eigen::VectorXd::Zero(dofs);
+               eye = Eigen::MatrixXd::Identity(dofs, dofs);
           }
           void update_null(float kp, float kd = 0.f)
           {
                q_dot_null = (eye - (jacinv * jac))*(kp * (q_null - q) - kd * q_dot);
           }
 #else
-               q_dot_null = Eigen::VectorXf::Zero(dofs);
+               q_dot_null = Eigen::VectorXd::Zero(dofs);
           }
 #endif
 
@@ -421,29 +454,29 @@ namespace sim
 
           PxU8 dofs;
 
-          Eigen::JacobiSVD<Eigen::MatrixXf> svd;
+          Eigen::JacobiSVD<Eigen::MatrixXd> svd;
 
-          Eigen::MatrixXf jac;
-          Eigen::MatrixXf jacinv;          
-          Eigen::MatrixXf sigmainv;
+          Eigen::MatrixXd jac;
+          Eigen::MatrixXd jacinv;          
+          Eigen::MatrixXd sigmainv;
 
-          Eigen::VectorXf q_dot_null;
+          Eigen::VectorXd q_dot_null;
 #if NULL_SPACE
-          Eigen::MatrixXf eye;
-          Eigen::VectorXf q;
-          Eigen::VectorXf q_dot;
-          Eigen::VectorXf q_null;
+          Eigen::MatrixXd eye;
+          Eigen::VectorXd q;
+          Eigen::VectorXd q_dot;
+          Eigen::VectorXd q_null;
 #endif
 
           SimPositionError p;
           SimOrientationError o;
 
-          Eigen::VectorXf e;
-          Eigen::VectorXf e_dot;
-          Eigen::VectorXf e_ddot;
+          Eigen::VectorXd e;
+          Eigen::VectorXd e_dot;
+          Eigen::VectorXd e_ddot;
 
-          Eigen::VectorXf q_dot_des;
-          Eigen::VectorXf q_ddot_des;
+          Eigen::VectorXd q_dot_des;
+          Eigen::VectorXd q_ddot_des;
 
      };
 #else

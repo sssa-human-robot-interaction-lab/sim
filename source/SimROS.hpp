@@ -192,7 +192,7 @@ namespace sim
 
       if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
       {
-#warning mesh_resource modify not implemented (only pose modify)
+#warning "TODO: mesh_resource modify not implemented (only pose modify)"
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
       }
       return;
@@ -235,19 +235,12 @@ namespace sim
   }
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
-  {  
-    SimComputeGainsResult result = SimComputeGains(SimTask(config.task), config.gain, config.damping, gDt);
-
-    config.gain = std::round(result.stiffness * 100.0) / 100.0;
-    config.damping = std::round(result.damping_scalar * 1000.0) / 1000.0;
-    
-    gCoefficients->gain = result.stiffness;
-    gCoefficients->damping = result.damping;
-
+  { 
     gCoefficients->task = SimTask(config.task);
 
+    SimComputeGains(gCoefficients->task, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+
     gCoefficients->null_gain = config.null_gain;
-    gCoefficients->null_damp = config.null_damping;
 
     gCoefficients->svf_nu = config.nu;
     gCoefficients->svf_sigma_zero = config.s_min;

@@ -93,6 +93,9 @@ bool SimInit(ros::NodeHandle nh)
     ROS_INFO_STREAM("Found end effector: " << *it);
   }
 
+  KDL::Tree kdl_tree;
+  kdl_parser::treeFromParam("robot_description", kdl_tree);
+
   std::vector<std::vector<urdf::LinkConstSharedPtr>> chain_links(end_effectors.size());
   std::vector<std::vector<urdf::LinkConstSharedPtr>> subgroup_links(end_effectors.size());
   std::vector<urdf::LinkConstSharedPtr> all_chain_links;
@@ -170,6 +173,8 @@ bool SimInit(ros::NodeHandle nh)
     gScene->addAggregate(*gArticulationAggregates[i]);
 
     gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
+
+    gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
   }   
 
   gRoot = urdf_model.getRoot()->name;

@@ -225,7 +225,7 @@ void initPhysics()
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	
-  	gCoefficients = new SimCoefficients(gDt);
+  	gCoefficients = new SimCoefficients(gParams->horizon);
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
