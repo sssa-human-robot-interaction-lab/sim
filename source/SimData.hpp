@@ -326,9 +326,9 @@ namespace sim
           PxReal damping = 0.f;
           PxReal scale = 1.f;
 
-          PxReal null_gain = 0.1f;
+          PxReal null_gain = 1.f;
 
-          SimTask task = SimTask::eACCELERATION;
+          SimTask task = SimTask::eVELOCITY;
 
           PxReal svf_nu = 10.f;
           PxReal svf_sigma_zero = 0.1f;
@@ -422,6 +422,7 @@ namespace sim
 #if NULL_SPACE
                q.resize(dofs);
                q_dot.resize(dofs);
+               sigma.resize(6, dofs);
                q_dot_null = Eigen::VectorXd::Zero(dofs);
                q_null = Eigen::VectorXd::Zero(dofs);
                eye = Eigen::MatrixXd::Identity(dofs, dofs);
@@ -467,6 +468,7 @@ namespace sim
           Eigen::VectorXd q;
           Eigen::VectorXd q_dot;
           Eigen::VectorXd q_null;
+          Eigen::MatrixXd sigma;
 #endif
 
           SimPositionError p;

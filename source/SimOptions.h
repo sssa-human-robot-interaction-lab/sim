@@ -23,7 +23,7 @@
 
 #ifndef USE_GSL
   // Use the GNU Scientific Library for pseudo-inverse computation (faster)
-  #define USE_GSL 0
+  #define USE_GSL 1
 #endif
 
 #ifndef OCP

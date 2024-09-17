@@ -173,8 +173,9 @@ bool SimInit(ros::NodeHandle nh)
     gScene->addAggregate(*gArticulationAggregates[i]);
 
     gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
-
+#if !USE_GSL
     gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
+#endif
   }   
 
   gRoot = urdf_model.getRoot()->name;

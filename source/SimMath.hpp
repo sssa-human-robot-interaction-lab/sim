@@ -47,11 +47,10 @@ namespace sim
         switch (task)
         {
         case SimTask::eVELOCITY:
-            *gain = 2.f/(3.f*horizon);
+            *gain = PxClamp(*gain, 0.f, 2.f/(3.f*horizon));
             break;
         
         case SimTask::eACCELERATION:
-            *gain = 2.f/(3.f*horizon);
             *damping = sqrt(6.f*(*gain))/3.f + 2.f/(3.f*horizon);
             break;
         }
@@ -61,7 +60,7 @@ namespace sim
     void SimPseudoInverse(SimOperationalSpace* op, float nu, float s_zero)
     {
 
-        op->svd.compute(op->jac, Eigen::ComputeFullU | Eigen::ComputeFullV);
+        op->svd.compute(op->jac, Eigen::ComputeThinU | Eigen::ComputeThinV);
 
         if (nu == 0.f)
         {
@@ -71,6 +70,7 @@ namespace sim
 
         float s, s_square, s_cube;
         op->sigmainv.setZero();
+        op->sigma.setZero();
 
         for (PxU32 i = 0; i < 6; ++i)
         {
@@ -79,9 +79,13 @@ namespace sim
             s_cube = s_square*s;
             // op->sigmainv(i,i) = (s_square + nu*s + 2.f)/(s_cube + nu*s_square + 2.f*s + 2.f*s_zero);
             op->sigmainv(i,i) = (s_square + nu*s + 1.0)/(s_cube + nu*s_square + s + s_zero);
+#if NULL_SPACE
+            op->sigma(i,i) = 1.f/op->sigmainv(i,i);
+#endif
         }
 
         op->jacinv = op->svd.matrixV()*op->sigmainv*op->svd.matrixU().transpose();
+        op->jac = op->svd.matrixU()*op->sigma*op->svd.matrixV().transpose();
     }
 #else
     void SimGSLPseudoInverse(SimGSLOperationalSpace* op, double nu, double s_zero)

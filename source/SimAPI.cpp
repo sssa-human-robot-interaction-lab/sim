@@ -60,6 +60,12 @@ namespace sim
     jScaleConfig = scale;
   }
 
+  void SimSetVelocityGain(float gain_scale)
+  {
+    SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+    gCoefficients->gain *= gain_scale;
+  }
+
   bool SimSetHome(std::vector<std::string> name, std::vector<double> position)
   {
     for (auto name_ : name)
