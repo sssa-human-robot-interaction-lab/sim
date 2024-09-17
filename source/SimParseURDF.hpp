@@ -93,8 +93,7 @@ namespace sim
 #else
         urdf::Pose pose = link->collision->origin;
 #endif
-        origin.p = PxVec3(pose.position.x, pose.position.y, pose.position.z);
-        origin.q = PxQuat(pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w);
+        origin = SimROSMsgToPx(pose);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
@@ -166,35 +165,41 @@ namespace sim
 
   void SimInsertChainLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)
   {
-    std::vector<urdf::GeometrySharedPtr> geom_ptrs;
+    std::vector<std::pair<urdf::GeometrySharedPtr, urdf::Pose>> collision_ptrs;
     if(link->collision_array.size())
     {
       for(urdf::CollisionSharedPtr it : link->collision_array)
       {
-        geom_ptrs.push_back(it->geometry);
+        collision_ptrs.push_back(std::make_pair(it->geometry, it->origin));
       }
     }
     else if(link->collision != nullptr)
     {
-      geom_ptrs.push_back(link->collision->geometry);
+      collision_ptrs.push_back(std::make_pair(link->collision->geometry, link->collision->origin));
     }
-    for (urdf::GeometrySharedPtr geom : geom_ptrs)
+    for (auto collision : collision_ptrs)
     {      
       PxShape* shape;
-      if (geom->type == urdf::Geometry::MESH)
+      PxTransform origin = PxTransform(PxIdentity);
+      if (collision.first->type == urdf::Geometry::MESH)
       {
-        shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(geom, link, link_map);
+        shape = SimCreateLinkShape<std::map<std::string, PxArticulationLink*>, PxConvexMesh>(collision.first, link, link_map);
       }
       else
       {
-        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
+        shape = SimCreateLinkPrimitiveShape(collision.first, link->name, link_map);
+        origin = SimROSMsgToPx(collision.second);
+        if (collision.first->type == urdf::Geometry::CYLINDER)
+        {
+          origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
+        }
       }
 
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
-      gShapes.push_back(shape);
-      assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
+      assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
+      shape->setLocalPose(origin);
 
     }
   }
@@ -282,6 +287,7 @@ namespace sim
     {
       urdf::GeometrySharedPtr geom = link->collision->geometry;
       PxShape* shape;
+      PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
         shape = SimCreateLinkShape<std::map<std::string, PxRigidActor*>, PxTriangleMesh>(geom, link, link_map);
@@ -289,13 +295,18 @@ namespace sim
       else
       {
         shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
+        origin = SimROSMsgToPx(link->collision->origin);
+        if (geom->type == urdf::Geometry::CYLINDER)
+        {
+          origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
+        }
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eOTHER,gCollisionMatrix->id[link->name],0,0));
-      shape->setLocalPose(SimROSMsgToPx(link->collision->origin));
+      shape->setLocalPose(origin);
     }
   }
 

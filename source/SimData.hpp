@@ -1,5 +1,5 @@
-#ifndef SIM_DATA_H
-#define SIM_DATA_H
+#ifndef SIM_DATA_HPP
+#define SIM_DATA_HPP
 
 #include <time.h>
 #include <ctype.h>
@@ -238,6 +238,7 @@ namespace sim
           if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eOTHER));
           else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eOTHER, SimActorType::eTHROW));
           else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eMESH));
+          else if(SimDoubleCheckCollisionType(t1, t2, SimActorType::eTHROW, SimActorType::eTHROW));
           else return false;  
 
           return true;
@@ -268,16 +269,32 @@ namespace sim
           eNONE
      };
 
+     struct SimComputeGainsResult
+    {
+        float stiffness = 0.f;
+        float damping = 0.f;
+        float damping_scalar = 0.f;
+    };
+
+     extern SimComputeGainsResult SimComputeGains(SimTask task, float k, float damping_scalar, float dt);
+
      struct SimCoefficients
      {
+          SimCoefficients(float dt)
+          {
+               SimComputeGainsResult result = SimComputeGains(task, gain, damping, dt);
+               gain = result.stiffness;
+               damping = result.damping;
+          }
+
           PxReal gain = 1.f;
           PxReal damping = 0.f;
           PxReal scale = 1.f;
 
-          PxReal null_gain = 0.f;
+          PxReal null_gain = 1.f;
           PxReal null_damp = 0.f;
 
-          SimTask task = SimTask::eACCELERATION;
+          SimTask task = SimTask::eVELOCITY;
 
           PxReal svf_nu = 10.f;
           PxReal svf_sigma_zero = 0.1f;
@@ -354,6 +371,7 @@ namespace sim
           PxVec3 axis;
      };
 
+#if !USE_GSL
      struct SimOperationalSpace
      {
           SimOperationalSpace(PxU32 dofs):
@@ -428,7 +446,7 @@ namespace sim
           Eigen::VectorXf q_ddot_des;
 
      };
-
+#else
      struct SimGSLOperationalSpace
      {
           SimGSLOperationalSpace(PxU32 dofs) : dofs(dofs)
@@ -453,9 +471,18 @@ namespace sim
                kp_term = gsl_vector_alloc(dofs);
                identity = gsl_matrix_alloc(dofs, dofs);
                jacinv_jac = gsl_matrix_alloc(dofs, dofs);
+               sigma = gsl_matrix_alloc(6, dofs);
+               gsl_matrix_set_zero(sigma);
 #else
                q_dot_null = gsl_vector_alloc(dofs);
 #endif
+               Up = gsl_matrix_alloc(dofs, dofs);
+               U = gsl_matrix_alloc(6, 6);
+               V = gsl_matrix_alloc(dofs, dofs);
+               S = gsl_vector_alloc(dofs);
+               work = gsl_vector_alloc(dofs);
+               temp_dofs_6 = gsl_matrix_alloc(dofs, 6);
+               temp_6_dofs = gsl_matrix_alloc(6, dofs);
           }
 
           ~SimGSLOperationalSpace()
@@ -481,6 +508,13 @@ namespace sim
           #else
                gsl_vector_free(q_dot_null);
           #endif
+               gsl_matrix_free(Up);
+               gsl_matrix_free(U);
+               gsl_matrix_free(V);
+               gsl_vector_free(S);
+               gsl_vector_free(work);
+               gsl_matrix_free(temp_dofs_6);
+               gsl_matrix_free(temp_6_dofs);
           }
 
 #if NULL_SPACE
@@ -556,6 +590,7 @@ namespace sim
           gsl_vector* kp_term;    
           gsl_matrix* identity;   
           gsl_matrix* jacinv_jac; 
+          gsl_matrix* sigma;
 #endif
 
           SimPositionError p;
@@ -569,7 +604,16 @@ namespace sim
           gsl_vector* q_dot_des;
           gsl_vector* q_ddot_des;
 
+          gsl_matrix* Up;
+          gsl_matrix* U;
+          gsl_matrix* V;
+          gsl_vector* S;
+          gsl_vector* work;
+          gsl_matrix* temp_dofs_6;
+          gsl_matrix* temp_6_dofs;
+
      };
+#endif
 
      struct SimCollisionMatrix
      {

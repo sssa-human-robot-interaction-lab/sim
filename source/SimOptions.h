@@ -26,11 +26,6 @@
   #define USE_GSL 1
 #endif
 
-#ifndef USE_GSL
-  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
-  #define USE_GSL 1
-#endif
-
 #ifndef OCP
   // Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
@@ -38,7 +33,7 @@
 
 #ifndef JERK_OCP
   // Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
-  #define JERK_OCP 1
+  #define JERK_OCP 0
 #endif
 
 #ifndef NULL_SPACE
@@ -53,7 +48,7 @@
 
 #ifndef ENABLE_CONTACT_REPORT
   // Enable contact visualization
-  #define ENABLE_CONTACT_REPORT 0
+  #define ENABLE_CONTACT_REPORT 1
 #endif
 
 #ifndef SHOW_MILD_CONTACTS
@@ -106,7 +101,7 @@
 
 #ifndef SAFETY_POS_MARGIN
   // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
-  #define SAFETY_POS_MARGIN 0.95f
+  #define SAFETY_POS_MARGIN 1.f
 #endif
 
 #ifndef DYNAMIC_CONTACT_THRESHOLD

@@ -45,6 +45,7 @@ namespace sim
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
+  static std::deque<PxRigidStatic*>* gThrowsShadows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
@@ -77,8 +78,6 @@ namespace sim
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
-
-  static bool* gEnableContactReport = NULL;
 
   struct SimArticulationData
   {
@@ -198,23 +197,23 @@ namespace sim
           {
             case SimTask::eVELOCITY:
 #if USE_GSL
-              cache->jointVelocity[it->second.id - joint_data_offset] =  gsl_vector_get(op->q_dot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
+              cache->jointVelocity[id] =  gsl_vector_get(op->q_dot_des, id) + gsl_vector_get(op->q_dot_null, id);
 #else           
-              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              cache->jointVelocity[id] =  op->q_dot_des(id) + op->q_dot_null(id);
 #endif     
               break;
             case SimTask::eACCELERATION:
 #if OCP
 #if USE_GSL
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
+              cache->jointVelocity[id] =  it->second.velocity + gParams->horizon*gsl_vector_get(op->q_ddot_des, id) + gsl_vector_get(op->q_dot_null, id);
 #else
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);
+              cache->jointVelocity[id] =  it->second.velocity + gParams->horizon*op->q_ddot_des(id) + op->q_dot_null(id);
 #endif
 #else
 #if USE_GSL
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*gsl_vector_get(op->q_ddot_des, it->second.id - joint_data_offset) + gsl_vector_get(op->q_dot_null, it->second.id - joint_data_offset);
+              cache->jointVelocity[id] =  it->second.velocity + gDt*gsl_vector_get(op->q_ddot_des, id) + gsl_vector_get(op->q_dot_null, id);
 #else
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot_des(it->second.id - joint_data_offset) + op->q_dot_null(it->second.id - joint_data_offset);  
+              cache->jointVelocity[id] =  it->second.velocity + gDt*op->q_ddot_des(id) + op->q_dot_null(id);  
 #endif
 #endif
               break;

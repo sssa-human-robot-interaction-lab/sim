@@ -574,6 +574,9 @@ namespace sim
       ros::ServiceServer* reset_zero_pose_service;
 #endif
   };
+
+  static sim::SimROS* rSim;
+
 } // namespace sim
 
 #endif // SIM_ROS_HPP
