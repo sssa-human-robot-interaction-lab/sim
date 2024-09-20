@@ -62,6 +62,7 @@ namespace sim
 
   void SimSetVelocityGain(float gain_scale)
   {
+    gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= gain_scale;
   }
