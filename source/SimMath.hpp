@@ -47,7 +47,7 @@ namespace sim
         switch (task)
         {
         case SimTask::eVELOCITY:
-            *gain = PxClamp(*gain, 0.f, 2.f/(3.f*horizon));
+            *gain = 2.f/(3.f*horizon);
             break;
         
         case SimTask::eACCELERATION:

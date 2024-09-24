@@ -236,17 +236,10 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
-    gCoefficients->task = SimTask(config.task);
-
-    SimComputeGains(gCoefficients->task, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
-
+    SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+    gCoefficients->gain *= config.gain;
     gCoefficients->null_gain = config.null_gain;
-
-    gCoefficients->svf_nu = config.nu;
-    gCoefficients->svf_sigma_zero = config.s_min;
-
     jScaleConfig = config.scale;
-
   }
 
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
