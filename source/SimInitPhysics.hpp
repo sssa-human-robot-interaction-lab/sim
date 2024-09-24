@@ -249,12 +249,12 @@ void initPhysics()
 
 bool stepPhysics()
 {
-  gTimes->time<void>(SimStepIk, &gTimes->ik);
-  gTimes->time<void>(SimStepPhysics, &gTimes->px);
+	gTimes->time<void>(SimStepIk, &gTimes->ik);
+	gTimes->time<void>(SimStepPhysics, &gTimes->px);
 #if OCP
-  if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
+	if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
 #endif
-  gTimes->time<void>(SimStepFk, &gTimes->fk);	
+	gTimes->time<void>(SimStepFk, &gTimes->fk);	
 	return true;
 }
 

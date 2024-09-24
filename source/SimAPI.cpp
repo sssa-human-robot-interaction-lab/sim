@@ -15,7 +15,7 @@ namespace sim
     return gParams->loop_hz;
   }
 
-  bool SimStepTimed()
+  bool SimAdvanceTimed()
   {
     return gTimes->time<bool>(stepPhysics, &gTimes->total);
   }
@@ -67,7 +67,7 @@ namespace sim
     gCoefficients->gain *= gain_scale;
   }
 
-  bool SimSetHome(std::vector<std::string> name, std::vector<double> position)
+  bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
   {
     for (auto name_ : name)
     {
@@ -99,7 +99,7 @@ namespace sim
       names.push_back(joint.first);
       position_.push_back(position[joint.second.id]);
     }
-    return SimSetHome(names, position_);
+    return SimSetHomeNamed(names, position_);
   }
 
   void SimClearObstacles()
@@ -151,6 +151,106 @@ namespace sim
   std::vector<std::string> SimJointNames()
   {
     return SimJointState().name;
+  }
+
+  // HW Controller 
+  void SimArticulationPtrs(std::vector<void*>* articulation_ptrs)
+  {
+    articulation_ptrs->clear(); // Clear the vector to avoid appending to existing elements
+    for (auto ptr : gArticulationPtrBuffer)
+    {
+      articulation_ptrs->push_back(static_cast<void*>(ptr));
+    }
+  }
+
+  void SimApplyArticulationCache(void* articulation_ptr)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->articulation->applyCache(*static_cast<SimArticulationData*>(articulation_ptr)->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+  }
+
+  void SimResetTarget(void* articulation_ptr)
+  {
+    *static_cast<SimArticulationData*>(articulation_ptr)->target_pose = static_cast<SimArticulationData*>(articulation_ptr)->effector->getGlobalPose();
+#if USE_POSE_DELTA
+    static_cast<SimArticulationData*>(articulation_ptr)->reset_fixed_frame_transform();
+#endif
+  }
+
+  uint8_t SimJointGlobalId(void* articulation_ptr, std::string name)
+  {
+    return SimJointId(name) - static_cast<SimArticulationData*>(articulation_ptr)->joint_data_offset;
+  }
+
+  uint8_t SimArticulationDofs(void* articulation_ptr)
+  {
+    return static_cast<SimArticulationData*>(articulation_ptr)->dofs;
+  }
+
+  void SimCacheJointPosition(void* articulation_ptr, uint8_t id, float position)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->cache->jointPosition[id] = position;
+  }
+
+  void SimCacheJointVelocity(void* articulation_ptr, uint8_t id, float velocity)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->cache->jointVelocity[id] = velocity;
+  }
+
+  std::string SimJointName(uint8_t id)
+  {
+    return std::find_if(gJointsData->begin(), gJointsData->end(), [id](std::pair<std::string, SimJointData> joint) { return joint.second.id == id; })->first;
+  }
+
+  float SimJointVelocity(std::string name)
+  {
+    return gJointsData->at(name).velocity;
+  }
+
+  void SimSetJointVelocity(std::string name, float velocity)
+  {
+    gJointsData->at(name).velocity = velocity;
+  }
+
+  void SimSetJointPosition(std::string name, float position)
+  {
+    gJointsData->at(name).position = position;
+  }
+
+  bool SimHasJoint(std::string name)
+  {
+    return gJointsData->find(name) != gJointsData->end();
+  }
+
+  uint8_t SimJointId(std::string name)
+  {
+    return gJointsData->at(name).id;
+  }
+
+  uint8_t SimJointCount()
+  {
+    return gJointsData->size();
+  }
+
+  void SimSetJointLimits(std::string name, float min_position, float max_position)
+  {
+    gJointsData->at(name).joint->setLimit(PxArticulationAxis::eSWING2, min_position, max_position);
+  }
+
+  bool SimStepTimed()
+  {
+    gTimes->time<void>(SimStepIk, &gTimes->ik);
+    gTimes->time<void>(SimStepPhysics, &gTimes->px);
+    return gTimes->time<bool>(SimStepOcp, &gTimes->ocp);
+  }
+
+  void SimTic()
+  {
+    gTimes->tic();
+  }
+
+  void SimToc()
+  {
+    gTimes->toc();
   }
 
 } // namespace sim

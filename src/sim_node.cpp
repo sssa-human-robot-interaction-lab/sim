@@ -2,18 +2,20 @@
 
 #include "../source/SimROSRate.hpp"
 
+using namespace sim;
+
 int main(int argc, char ** argv)
 {
   ros::init(argc, argv, "sim");
   ros::NodeHandle nh;
   ros::NodeHandle nh_private("~");
 
-  if(!sim::SimROSInit(nh,nh_private))
+  if(!SimROSInit(nh,nh_private))
   {
     ROS_ERROR_STREAM("Failed to initialize simulation");
     return -1;
   }
-  sim::SimROSInitStack(nh);
+  SimROSInitStack(nh);
 
   if(nh.hasParam("home/name") && nh.hasParam("home/position"))
   {
@@ -22,7 +24,7 @@ int main(int argc, char ** argv)
     nh.getParam("home/name", name);
     nh.getParam("home/position", position);
     ROS_INFO_STREAM("Found home position.");
-    if(!sim::SimSetHome(name, position))
+    if(!SimSetHomeNamed(name, position))
     {
       ROS_ERROR_STREAM("Failed to set home position.");
       return -1;
@@ -32,7 +34,7 @@ int main(int argc, char ** argv)
   ros::AsyncSpinner spinner(2);
   spinner.start();
 
-  sim::SimROSRate rate(sim::SimLoopHz(), 1.f);
+  SimROSRate rate(SimLoopHz(), 1.f);
 
   ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
 
@@ -45,7 +47,7 @@ int main(int argc, char ** argv)
   while (ros::ok())
   {
     
-    sim::SimStepTimed();
+    SimAdvanceTimed();
 
     rate.sleep();
 
@@ -56,7 +58,7 @@ int main(int argc, char ** argv)
   }
 
   spinner.stop();
-  sim::SimCleanupPhysics();
+  SimCleanupPhysics();
 
   return 0;
 

@@ -88,28 +88,28 @@ add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME}_api)
 
-# add_library(${PROJECT_NAME}_hw_controller
-#   src/sim_hw_controller.cpp
-#   source/sim_hw_controller.h
-#   source/sim_hw_controller.hpp
-# )
+add_library(${PROJECT_NAME}_hw_controller
+  src/sim_hw_controller.cpp
+  source/sim_hw_controller.h
+  source/sim_hw_controller.hpp
+)
 
-# target_link_libraries(${PROJECT_NAME}_hw_controller ${${PROJECT_NAME}_LIBRARIES})
+target_link_libraries(${PROJECT_NAME}_hw_controller ${${PROJECT_NAME}_LIBRARIES} ${PROJECT_NAME}_api)
 
-# install(TARGETS ${PROJECT_NAME}_hw_controller
-#   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#   RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
-# )
+install(TARGETS ${PROJECT_NAME}_hw_controller
+  ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
+)
 
-# install(DIRECTORY source/
-#   DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
-#   FILES_MATCHING REGEX ".*\\.h(pp)?"
-#   PATTERN ".svn" EXCLUDE
-# )
+install(DIRECTORY source/
+  DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+  FILES_MATCHING REGEX ".*\\.h(pp)?"
+  PATTERN ".svn" EXCLUDE
+)
 
-# install(FILES
-#   sim_hw_controller_plugin.xml
-#   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
-# )
+install(FILES
+  sim_hw_controller_plugin.xml
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
+)
 
