@@ -11,6 +11,7 @@
 #include <std_msgs/Float64.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
+#include <moveit_msgs/ContactInformation.h>
 
 #if USE_POSE_DELTA
   #include <std_srvs/Trigger.h>
@@ -54,6 +55,10 @@ namespace sim
       collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
       msg_collision_info = new std_msgs::String();
 #endif
+#if CONTACT_INFO
+      contact_info = nh.advertise<moveit_msgs::ContactInformation>("contact_info", 1);
+      msg_contact_info = new moveit_msgs::ContactInformation();
+#endif
       params = nh.advertise<std_msgs::String>("sim_params", 1, true);
     }
 
@@ -75,6 +80,10 @@ namespace sim
 #if COLLISION_INFO
     ros::Publisher collision_info;
     std_msgs::String* msg_collision_info;
+#endif
+#if CONTACT_INFO
+    ros::Publisher contact_info;
+    moveit_msgs::ContactInformation* msg_contact_info;
 #endif
     ros::Publisher params;
   };
@@ -140,13 +149,15 @@ namespace sim
   void SimROSObstacleCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gObstacles->begin(), gObstacles->end(), 
-      [&](std::pair<std::string, PxRigidDynamic*> data){return data.first == msg->child_frame_id;});
+      [&](std::pair<std::string, PxRigidStatic*> data){return data.first == msg->child_frame_id;});
     if(it == gObstacles->end())
     {
-      PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
-      obstacle->setMass(0.f);
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.045f), *gObstacleMaterial);
-      shape->setContactOffset(0.2f);
+      PxRigidStatic* obstacle = gPhysics->createRigidStatic(SimROSMsgToPx(msg->transform));
+      // obstacle->setMass(0.f);
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+    	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
+      shape->setContactOffset(gParams->contact_offset());
+      shape->setRestOffset(gParams->contact_rest_offset);
       gObstacles->emplace(msg->child_frame_id, obstacle);
       gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
       gObstaclesAdd->push(msg->child_frame_id);
@@ -181,7 +192,7 @@ namespace sim
 
       if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
       {
-#warning mesh_resource modify not implemented (only pose modify)
+#warning "TODO: mesh_resource modify not implemented (only pose modify)"
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
       }
       return;
@@ -190,7 +201,7 @@ namespace sim
     std::string extension = filename.substr(filename.find_last_of(".") + 1);
     std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
-    SimTriangleMeshData mesh_data(0.001f);
+    SimTriangleMeshData mesh_data(HIGH_RES_SDF_SPACING);
 
     if (extension == "dae")
     {
@@ -224,23 +235,11 @@ namespace sim
   }
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
-  {  
-    SimComputeGainsResult result = SimComputeGains(SimTask(config.task), config.gain, config.damping, gDt);
-
-    config.gain = std::round(result.stiffness * 100.0) / 100.0;
-    config.damping = std::round(result.damping_scalar * 1000.0) / 1000.0;
-    
-    gCoefficients->gain = result.stiffness;
-    gCoefficients->damping = result.damping;
-
-    gCoefficients->ugain = config.ugain;
-    gCoefficients->lambda = config.lambda;
-    gCoefficients->task = SimTask(config.task);
-    gCoefficients->pinv = SimInv(config.pinv);
-    gCoefficients->match_vel = SimEnabled(config.match_velocity); 
-
+  { 
+    SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+    gCoefficients->gain *= config.gain;
+    gCoefficients->null_gain = config.null_gain;
     jScaleConfig = config.scale;
-
   }
 
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
@@ -270,7 +269,7 @@ namespace sim
     {
       rJointState.position[it->second.id] = it->second.position;
       rJointState.velocity[it->second.id] = it->second.velocity;
-      rJointState.effort[it->second.id] = it->second.acceleration;
+      rJointState.effort[it->second.id] = it->second.px_action;
     }
     pub->joint_states.publish(rJointState);
 
@@ -278,7 +277,7 @@ namespace sim
     {
       rJointState.position[it->second.id] = it->second.px_position;
       rJointState.velocity[it->second.id] = it->second.px_velocity;
-      rJointState.effort[it->second.id] = it->second.px_acceleration;
+      rJointState.effort[it->second.id] = it->second.px_action;
     }
     pub->px_joint_states.publish(rJointState);
 
@@ -299,6 +298,18 @@ namespace sim
       pub->msg_collision_info->data = gCollisionMatrix->info.front();
       pub->collision_info.publish(*pub->msg_collision_info);
       gCollisionMatrix->info.pop();
+    }
+#endif
+
+#if CONTACT_INFO
+    pub->msg_contact_info->header.stamp = ros::Time::now();
+    for (auto it : *gContactPoints)
+    {
+      pub->msg_contact_info->header.frame_id = gRoot;
+      pub->msg_contact_info->depth = it.separation;
+      pub->msg_contact_info->position = SimPxToROSMsg<geometry_msgs::Point>(it.position);
+      pub->msg_contact_info->normal = SimPxToROSMsg<geometry_msgs::Vector3>(it.normal);
+      pub->contact_info.publish(*pub->msg_contact_info);
     }
 #endif
 
@@ -383,12 +394,11 @@ namespace sim
       marker.color.g = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
-      gMildContacts->pop_front();
       i++;
     }
 #endif
 #endif
-    i = 3*PX_MAX_U8;
+    i = 4*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
       visualization_msgs::Marker marker;
@@ -400,18 +410,18 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.second.p);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.09f;
-      marker.scale.y = 0.09f;
-      marker.scale.z = 0.09f;
+      marker.scale.x = 0.2f;
+      marker.scale.y = 0.2f;
+      marker.scale.z = 0.2f;
       marker.color.a = 0.8f;
       marker.color.r = 0.f;
-      marker.color.g = 0.f;
-      marker.color.b = 1.f;
+      marker.color.g = 1.f;
+      marker.color.b = 0.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
       i++;
     }
-    i = 4*PX_MAX_U8;
+    i = 5*PX_MAX_U8;
     for (auto it : *gMeshActorsData)
     {
       visualization_msgs::Marker marker;
@@ -475,6 +485,13 @@ namespace sim
       dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
   };
 
+#if DYNAMIC_CONTACT_THRESHOLD
+  void SimROSDynamicContactThresholdCallback(const std_msgs::Float64::ConstPtr& msg)
+  {
+    gDynamicContactThreshold = msg->data;
+  };
+#endif
+
   struct SimROSSubscribers
   {
     SimROSSubscribers(ros::NodeHandle& nh)
@@ -484,12 +501,18 @@ namespace sim
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
+#if DYNAMIC_CONTACT_THRESHOLD
+      dyn_contact_threshold = nh.subscribe<std_msgs::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
+#endif
     }
     ros::Subscriber pose;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;
     ros::Subscriber mesh_actors;
+#if DYNAMIC_CONTACT_THRESHOLD
+    ros::Subscriber dyn_contact_threshold;
+#endif
   };
 
   struct SimROSTimers
@@ -537,6 +560,9 @@ namespace sim
       ros::ServiceServer* reset_zero_pose_service;
 #endif
   };
+
+  static sim::SimROS* rSim;
+
 } // namespace sim
 
 #endif // SIM_ROS_HPP

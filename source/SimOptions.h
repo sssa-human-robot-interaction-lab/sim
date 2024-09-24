@@ -21,14 +21,24 @@
   #define USE_CUDA 0
 #endif
 
+#ifndef USE_GSL
+  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
+  #define USE_GSL 1
+#endif
+
 #ifndef OCP
-  // Solve optimal control problem to derive joint accelerations
+  // Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
 #endif
 
-#ifndef OCP_ASYNC
-  // Use asynchronous optimization
-  #define OCP_ASYNC 0
+#ifndef JERK_OCP
+  // Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
+  #define JERK_OCP 0
+#endif
+
+#ifndef NULL_SPACE
+  // Use null space zero joint position attractor
+  #define NULL_SPACE 1
 #endif
 
 #ifndef IK_ASYNC
@@ -38,12 +48,12 @@
 
 #ifndef ENABLE_CONTACT_REPORT
   // Enable contact visualization
-  #define ENABLE_CONTACT_REPORT 1
+  #define ENABLE_CONTACT_REPORT 0
 #endif
 
 #ifndef SHOW_MILD_CONTACTS
   // Show mild contacts (no compentration but offset violated) in the visualization
-  #define SHOW_MILD_CONTACTS 0
+  #define SHOW_MILD_CONTACTS 1
 #endif
 
 #ifndef GRIPPER_VISUAL
@@ -61,12 +71,17 @@
 
 #ifndef DYNAMIC_ACTORS
   // @brief Allow runtime insertion of dynamic objects, treated as static objects otherwise. Requires USE_CUDA.
-  #define DYNAMIC_ACTORS 0 * USE_CUDA
+  #define DYNAMIC_ACTORS 1 * USE_CUDA
 #endif
 
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
   #define COLLISION_INFO 0
+#endif
+
+#ifndef CONTACT_INFO
+  // @brief Print contact information via ROS topic
+  #define CONTACT_INFO 0
 #endif
 
 #ifndef SDF
@@ -79,14 +94,19 @@
   #define SDF_SPACING 0.01f
 #endif
 
-#ifndef SAFETY_POS_MARGIN
-  // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
-  #define SAFETY_POS_MARGIN 0.95f
+#ifndef HIGH_RES_SDF_SPACING
+  // Spacing of the signed distance field for high resolution meshes (grippers, mesh actors, etc.)
+  #define HIGH_RES_SDF_SPACING 0.001f
 #endif
 
-#ifndef SAFETY_VEL_MARGIN
-  // @brief Safety margin on the joint velocity limits (0.95 means 95% of the maximum joint velocity is used for the simulation)
-  #define SAFETY_VEL_MARGIN 0.95f
+#ifndef SAFETY_POS_MARGIN
+  // @brief Safety margin on the joint position limits (0.95 means 95% of the joint range is used for the simulation)
+  #define SAFETY_POS_MARGIN 1.f
+#endif
+
+#ifndef DYNAMIC_CONTACT_THRESHOLD
+  // @brief Dynamically change the contact threshold via ROS topic
+  #define DYNAMIC_CONTACT_THRESHOLD 1
 #endif
 
 #endif // SIM_OPTIONS_H

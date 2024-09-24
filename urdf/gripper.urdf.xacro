@@ -30,25 +30,25 @@
 
       <link name="${prefix}URflange">
         <visual>
-          <!-- <origin xyz="-0.023781363 -0.039999999 0.03784062" rpy="2.879793167 -1.3e-08 1.570796371"/>
+          <origin xyz="-0.023781363 -0.039999999 0.03784062" rpy="2.879793167 -1.3e-08 1.570796371"/>
           <geometry>
             <mesh filename="package://mia_hand_description/meshes/stl/1.001.stl" scale="0.000999987 0.000999987 0.000999987"/>
-          </geometry> -->
-          <origin xyz="0 0 -0.01" rpy="0 0 0"/>
+          </geometry>
+          <!-- <origin xyz="0 0 -0.01" rpy="0 0 0"/>
           <geometry>
             <sphere radius="0.04"/>
-          </geometry>
+          </geometry> -->
           <material name="URflange">
             <color rgba="0.64 0.64 0.64 1.0"/>
           </material>
         </visual>
-        <collision>
+        <!-- <collision>
           <origin xyz="0 0 -0.01" rpy="0 0 0"/>
           <geometry>
             <sphere radius="0.04"/>
           </geometry>
           <material name="URflange"/>
-        </collision>
+        </collision> -->
       </link>
 
     <xacro:if value="${prefix in ['','right_']}">

@@ -27,27 +27,30 @@ namespace sim
   static PxMaterial* gGraspMaterial	= NULL;
   static PxMaterial* gObstacleMaterial	= NULL;
 
-  static PxShape** gShapes = NULL;
-
   static PxTransform* gThrowPose = NULL;
   static PxTransform* gFixedFrameTransform = NULL;
 
   static PxReal gDt = 0.f;
-  static PxReal jScale = 1.f;
+  static PxReal jScale = 0.f;
   static PxReal jScaleConfig = 1.f;
+
+  static PxReal gDynamicContactThreshold = -1.f;
 
   static PxAggregate* gStaticAggregate = NULL;
   static PxAggregate** gArticulationAggregates = NULL;
+
+  static std::vector<PxShape*> gShapes;
 
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
+  static std::deque<PxRigidStatic*>* gThrowsShadows = NULL;
   static std::deque<PxTransform>* gThrowsTransforms = NULL;
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
 
-  static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
+  static std::map<std::string, PxRigidStatic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
   static std::queue<std::string>* gObstaclesAdd = NULL;
 
@@ -76,8 +79,6 @@ namespace sim
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
 
-  static bool* gEnableContactReport = NULL;
-
   struct SimArticulationData
   {
     SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
@@ -101,16 +102,22 @@ namespace sim
       reset_fixed_frame_transform();
       
       twist = new PxSpatialVelocity();
+      target_twist = new PxSpatialVelocity();
+      target_twist->linear = PxVec3(0);
+      target_twist->angular = PxVec3(0);
+
       wrench = new PxSpatialForce();
-      
       wrench->force = PxVec3(0);
       wrench->torque = PxVec3(0);
-      
+
+#if USE_GSL
+      op = new SimGSLOperationalSpace(dofs);
+#else
       op = new SimOperationalSpace(dofs);
+#endif
 
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION);
       articulation->computeDenseJacobian(*cache, jrows, jcols);
-      J = new Eigen::MatrixXf(jrows, jcols);
     };
 
     void reset_fixed_frame_transform()
@@ -129,7 +136,11 @@ namespace sim
       {
         for (PxU32 j = 0; j < jcols; ++j)
         {
+#if USE_GSL
+          gsl_matrix_set(op->jac,i,j,cache->denseJacobian[(jrows - 6 + i)*jcols + j]);
+#else
           op->jac(i,j) = cache->denseJacobian[(jrows - 6 + i)*jcols + j];
+#endif
         }
       }
 
@@ -143,7 +154,31 @@ namespace sim
       op->o.update(pose->q, target_pose->q, twist->angular);
       op->o.scale(gGraspCoefficients->rotation);
 
-      SimPseudoInverse(&gCoefficients->pinv, op, gCoefficients->lambda);
+#if USE_GSL
+      SimGSLPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
+#else
+      SimPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
+#endif
+
+      PxU8 id;
+#if NULL_SPACE
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+#if USE_GSL
+          gsl_vector_set(op->q, id, it->second.position);
+          gsl_vector_set(op->q_dot, id, it->second.velocity);
+#else
+          op->q(id) = it->second.position;
+          op->q_dot(id) = it->second.velocity;
+#endif
+        }
+      }
+      op->update_null(gCoefficients->null_gain,2.f*sqrt(gCoefficients->null_gain));
+      update_dot_solver();
+#endif
       switch(gCoefficients->task)
       {
         case SimTask::eVELOCITY:
@@ -154,7 +189,6 @@ namespace sim
           break;
       }
 
-      PxU8 id;
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
         id = it->second.id - joint_data_offset;
@@ -163,13 +197,25 @@ namespace sim
           switch(gCoefficients->task)
           {
             case SimTask::eVELOCITY:
-              cache->jointVelocity[it->second.id - joint_data_offset] =  op->q_dot(it->second.id - joint_data_offset);
+#if USE_GSL
+              cache->jointVelocity[id] =  gsl_vector_get(op->q_dot_des, id) + gsl_vector_get(op->q_dot_null, id);
+#else           
+              cache->jointVelocity[id] =  op->q_dot_des(id) + op->q_dot_null(id);
+#endif     
               break;
             case SimTask::eACCELERATION:
 #if OCP
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gParams->horizon*op->q_ddot(it->second.id - joint_data_offset);
+#if USE_GSL
+              cache->jointVelocity[id] =  it->second.velocity + gParams->horizon*gsl_vector_get(op->q_ddot_des, id) + gsl_vector_get(op->q_dot_null, id);
 #else
-              cache->jointVelocity[it->second.id - joint_data_offset] =  it->second.velocity + gDt*op->q_ddot(it->second.id - joint_data_offset);  
+              cache->jointVelocity[id] =  it->second.velocity + gParams->horizon*op->q_ddot_des(id) + op->q_dot_null(id);
+#endif
+#else
+#if USE_GSL
+              cache->jointVelocity[id] =  it->second.velocity + gDt*gsl_vector_get(op->q_ddot_des, id) + gsl_vector_get(op->q_dot_null, id);
+#else
+              cache->jointVelocity[id] =  it->second.velocity + gDt*op->q_ddot_des(id) + op->q_dot_null(id);  
+#endif
 #endif
               break;
           }
@@ -194,16 +240,23 @@ namespace sim
       PxU8 id;
       for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
       {
-#if OCP
         id = it->second.id - joint_data_offset;
         if(id >= 0 && id < dofs)
         {
           if (it->second.position_ptr != nullptr)
           {
+#if NULL_SPACE
+#if USE_GSL
+            gsl_vector_set(op->q_null, id, it->second.position);
+#else
+            op->q_null(id) = it->second.position;
+#endif
+#endif
             it->second.position = *it->second.position_ptr;
             it->second.velocity = 0.0;
             it->second.position_ptr = nullptr;
             update_pose = true;
+#if OCP
           }
           cache->jointPosition[it->second.id - joint_data_offset] = it->second.position;
           cache->jointVelocity[it->second.id - joint_data_offset] = it->second.velocity;
@@ -211,9 +264,15 @@ namespace sim
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #else
-        it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
-        it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
+            it->second.joint->setJointPosition(PxArticulationAxis::eSWING2,it->second.position);
+            it->second.joint->setJointVelocity(PxArticulationAxis::eSWING2,0.0);
+          }
+          else 
+            it->second.velocity = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
+            it->second.position = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
+        }
       }
+      if(update_pose) articulation->updateKinematic(PxArticulationKinematicFlag::ePOSITION | PxArticulationKinematicFlag::eVELOCITY);
       articulation->copyInternalStateToCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
 #endif
 
@@ -227,6 +286,38 @@ namespace sim
       }
     }
 
+    void update_dot_solver()
+    {
+#if USE_GSL
+    }
+#else
+      PxU8 id;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          jac_dot->update_q_dot(id, it->second.position, it->second.velocity);
+        }
+      }
+      jac_dot->update(); 
+      Eigen::VectorXd jac_inv_jac_dot_q_dot = op->jacinv * jac_dot->jac_dot.data * jac_dot->q_dot.qdot.data;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          it->second.jac_inv_jac_dot_q_dot = jac_inv_jac_dot_q_dot(id);
+        }
+      }
+    }
+    
+    void init_dot_solver(KDL::Tree tree)
+    {
+      jac_dot = new SimKDLJacDotSolver(tree, fixed_frame, name);
+    }
+#endif
+
     std::future<void> future;
 
     PxU8 id;
@@ -235,8 +326,6 @@ namespace sim
 
     PxU32 jrows;
     PxU32 jcols;
-
-    Eigen::MatrixXf* J;
 
     std::string name;
     std::string fixed_frame;
@@ -251,9 +340,17 @@ namespace sim
     PxTransform* fixed_frame_transform;
     
     PxSpatialVelocity* twist;
+    PxSpatialVelocity* target_twist;
+
     PxSpatialForce* wrench;
-    
+  
+#if USE_GSL
+    SimGSLOperationalSpace* op;
+#else
     SimOperationalSpace* op;
+#endif
+
+    SimKDLJacDotSolver* jac_dot;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

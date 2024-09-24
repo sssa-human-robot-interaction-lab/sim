@@ -3,6 +3,8 @@
 
 #include "sim_hw_controller.h"
 
+using namespace sim;
+
 namespace sim_hw_controller
 {
 
@@ -14,77 +16,70 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {
-    gContacts->clear();
-    for(auto articulation_ptr : gArticulationPtrBuffer)
+    for(auto articulation_ptr : m_articulation_ptrs)
     {
       sync(articulation_ptr);
-      *articulation_ptr->target_pose = articulation_ptr->effector->getGlobalPose();
-#if USE_POSE_DELTA
-      articulation_ptr->reset_fixed_frame_transform();
-#endif
+      SimResetTarget(articulation_ptr);
     }
     for(auto it : m_joint_handles)
     {
       it.setCommand(0.0);
-      gJointsData->at(it.getName()).velocity = 0.f;
+      SimSetJointVelocity(it.getName(), 0.0);
     }
   }
 
   template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::step()
+  bool SimHwController<HardwareInterface>::step()
   {
-    gTimes->tic();
-    for(auto articulation_ptr : gArticulationPtrBuffer)
+    for(auto articulation_ptr : m_articulation_ptrs)
     {
       sync(articulation_ptr);
     }
-    gTimes->time<void>(SimStepIk, &gTimes->ik);
-    gTimes->time<void>(SimStepPhysics, &gTimes->px);
-    if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp))
-    {
-      ROS_ERROR_STREAM("Failed to solve OCP!");
-    };
-    gTimes->toc();
+    return SimStepTimed();
   }
 
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync(SimArticulationData* articulation_ptr)
+  template<class HardwareInterface>
+  void SimHwController<HardwareInterface>::sync(void *articulation_ptr)
   {
-    PxU8 id;
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    uint8_t id;
+    for(auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
-      id = it->second.id - articulation_ptr->joint_data_offset;
-      if(id >= 0 && id < articulation_ptr->dofs)
-      
+      id = SimJointGlobalId(articulation_ptr, it->getName());
+      if(id >= 0 && id < SimArticulationDofs(articulation_ptr))
       {
-        articulation_ptr->cache->jointPosition[it->second.id - articulation_ptr->joint_data_offset] = m_joint_handles[it->second.id].getPosition();
-        it->second.position = m_joint_handles[it->second.id].getPosition();
+        SimCacheJointPosition(articulation_ptr, id, it->getPosition());
+        SimSetJointPosition(it->getName(),it->getPosition());
 #if SYNC_HW_VELOCITIES
-        articulation_ptr->cache->jointVelocity[it->second.id - articulation_ptr->joint_data_offset] = m_joint_handles[it->second.id].getVelocity();
-        it->second.velocity = m_joint_handles[it->second.id].getVelocity();
+        SimCacheJointVelocity(articulation_ptr, id, it->getVelocity());
+        SimSetJointVelocity(it->getName(),it->getVelocity());
 #else
-        articulation_ptr->cache->jointVelocity[it->second.id - articulation_ptr->joint_data_offset] = it->second.velocity;
+        SimCacheJointVelocity(articulation_ptr, id, it->getVelocity());
 #endif  
       }
     }
-    articulation_ptr->articulation->applyCache(*articulation_ptr->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+    SimApplyArticulationCache(articulation_ptr);
   }
 
   template <class HardwareInterface>
   bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
   {
-    if (m_initialized) return true;
+    if (m_articulation_ptrs.size())
+    {
+      return true;
+    }
 
-    if(!sim::SimROSInit(nh, nh))
+    if(!SimROSInit(nh, nh))
     {
       ROS_ERROR_STREAM("Failed to initialize simulation");
       return false;
     }
 
-    m_joint_handles.resize(gJointsData->size());
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    SimArticulationPtrs(&m_articulation_ptrs);
+
+    m_joint_handles.resize(SimJointCount());
+    for (int i = 0; i < m_joint_handles.size(); i++)
     {
-      m_joint_handles[it->second.id] = hw->getHandle(it->first);
+      m_joint_handles[i] = hw->getHandle(SimJointName(i));
     }
 
     reset();
@@ -97,7 +92,7 @@ namespace sim_hw_controller
       nh.getParam("joint_limits/name", name);
       for (auto name_ : name)
       {
-        if (gJointsData->find(name_) == gJointsData->end())
+        if (!SimHasJoint(name_))
         {
           ROS_ERROR_STREAM("Joint '" << name_ << "' not found in joint limits.");
           return false;
@@ -113,19 +108,17 @@ namespace sim_hw_controller
       }
       for (int i = 0; i < name.size(); i++)
       {
-        if(m_joint_handles[gJointsData->at(name[i]).id].getPosition() < min_position[i] || m_joint_handles[gJointsData->at(name[i]).id].getPosition() > max_position[i])
+        uint8_t id = SimJointId(name[i]);
+        if(m_joint_handles[id].getPosition() < min_position[i] || m_joint_handles[id].getPosition() > max_position[i])
         {
-          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits (actual: " << m_joint_handles[gJointsData->at(name[i]).id].getPosition() << ")");
+          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits (actual: " << m_joint_handles[id].getPosition() << ")");
           return false;
         }
-        gJointsData->at(name[i]).joint->setLimit(PxArticulationAxis::eSWING2, min_position[i], max_position[i]);
+        SimSetJointLimits(name[i], min_position[i], max_position[i]);
       }
     }
 
-    m_sim = new sim::SimROS(nh, gParams->loop_hz);
-    m_sim->pub->publish_params();
-
-    m_initialized = true;
+    SimROSInitStack(nh);
 
     return true;
   }
@@ -148,17 +141,19 @@ namespace sim_hw_controller
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
   {
-    step();
-    if(gContacts->size() > 0)
+    SimTic();
+    if(!step())
     {
       stopRequest(ros::Time::now());
-      ROS_ERROR("Failed to find contact-free configuration, stopping robot controller.");
+      SimToc();
+      ROS_ERROR("Failed to step simulation, stopping robot controller.");
       return;
     }
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for (auto it = m_joint_handles.begin(); it != m_joint_handles.end(); ++it)
     {
-      m_joint_handles[it->second.id].setCommand(it->second.velocity);
+      it->setCommand(SimJointVelocity(it->getName()));
     }
+    SimToc();
   }
 
 } // namespace sim_hw_controller

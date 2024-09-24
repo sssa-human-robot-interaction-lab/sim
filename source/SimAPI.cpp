@@ -1,0 +1,256 @@
+#include "sim/SimAPI.h"
+
+#include "SimInit.hpp"
+
+namespace sim
+{
+
+  void SimCleanupPhysics()
+  {
+    cleanupPhysics();
+  }
+
+  float SimLoopHz()
+  {
+    return gParams->loop_hz;
+  }
+
+  bool SimAdvanceTimed()
+  {
+    return gTimes->time<bool>(stepPhysics, &gTimes->total);
+  }
+
+  bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
+  {
+    	gParams = new SimInitParams();
+      
+      if(nh_private.hasParam("loop_hz"))
+      {
+        nh_private.getParam("loop_hz", gParams->loop_hz);
+      }
+
+      if(nh_private.hasParam("horizon"))
+      {
+        nh_private.getParam("horizon", gParams->horizon);
+      }
+
+      if(nh_private.hasParam("substeps"))
+      {
+        nh_private.getParam("substeps", gParams->substeps);
+      }
+
+      if(nh_private.hasParam("contact_threshold"))
+      {
+        float contact_threshold;
+        nh_private.getParam("contact_threshold", contact_threshold);
+        gParams->contact_rest_offset = contact_threshold/2.f;
+      }
+      
+      return SimInit(nh);
+  }
+
+  void SimROSInitStack(ros::NodeHandle nh)
+  {
+    rSim = new SimROS(nh, gParams->loop_hz);
+    rSim->pub->publish_params();
+  }
+
+  void SimSetSpeedScale(float scale)
+  {
+    jScaleConfig = scale;
+  }
+
+  void SimSetVelocityGain(float gain_scale)
+  {
+    gCoefficients->task = SimTask::eVELOCITY;
+    SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+    gCoefficients->gain *= gain_scale;
+  }
+
+  bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
+  {
+    for (auto name_ : name)
+    {
+      if (gJointsData->find(name_) == gJointsData->end())
+      {
+        ROS_ERROR_STREAM("Joint '" << name_ << "' not found in home position.");
+        return false;
+      }
+    }
+    if (name.size() != position.size())
+    {
+      ROS_ERROR_STREAM("Number of joint names and home positions do not match.");
+      return false;
+    }
+    for (int i = 0; i < name.size(); i++)
+    {
+      gJointsData->at(name[i]).position_ptr = new PxReal(position[i]);
+    }
+    sim::SimStepFk();
+    return true;
+  }
+
+  bool SimSetHome(std::vector<float> position)
+  {
+    std::vector<std::string> names;
+    std::vector<double> position_;
+    for (auto joint : *gJointsData)
+    {
+      names.push_back(joint.first);
+      position_.push_back(position[joint.second.id]);
+    }
+    return SimSetHomeNamed(names, position_);
+  }
+
+  void SimClearObstacles()
+  {
+    for (auto it : *gObstacles)
+    {
+      gScene->removeActor(*it.second);
+      it.second->release();
+    }
+    gObstacles->clear();
+    gObstaclesTransforms->clear();
+  }
+
+  void SimAddObstacle(geometry_msgs::TransformStamped transform)
+  {
+    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    SimROSObstacleCallback(transform_ptr);
+  }
+
+  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity)
+  {
+    createThrow(SimROSMsgToPx(transform), PxSphereGeometry(0.1f), SimROSMsgToPx(velocity));
+  }
+
+  void SimSetTargetPose(geometry_msgs::TransformStamped transform)
+  {
+    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    SimROSPoseCallback(transform_ptr);
+  }
+
+  sensor_msgs::JointState SimJointState()
+  {
+    sensor_msgs::JointState joint_state;
+    joint_state.header.stamp.nsec = gTimes->total * 1e6;
+    joint_state.name.resize(gJointsData->size());
+    joint_state.position.resize(gJointsData->size());
+    joint_state.velocity.resize(gJointsData->size());
+    joint_state.effort.resize(gJointsData->size());
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      joint_state.name[it->second.id] = it->first;
+      joint_state.position[it->second.id] = it->second.position;
+      joint_state.velocity[it->second.id] = it->second.velocity;
+      joint_state.effort[it->second.id] = it->second.px_action;
+    }
+    return joint_state;
+  }
+
+  std::vector<std::string> SimJointNames()
+  {
+    return SimJointState().name;
+  }
+
+  // HW Controller 
+  void SimArticulationPtrs(std::vector<void*>* articulation_ptrs)
+  {
+    articulation_ptrs->clear(); // Clear the vector to avoid appending to existing elements
+    for (auto ptr : gArticulationPtrBuffer)
+    {
+      articulation_ptrs->push_back(static_cast<void*>(ptr));
+    }
+  }
+
+  void SimApplyArticulationCache(void* articulation_ptr)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->articulation->applyCache(*static_cast<SimArticulationData*>(articulation_ptr)->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+  }
+
+  void SimResetTarget(void* articulation_ptr)
+  {
+    *static_cast<SimArticulationData*>(articulation_ptr)->target_pose = static_cast<SimArticulationData*>(articulation_ptr)->effector->getGlobalPose();
+#if USE_POSE_DELTA
+    static_cast<SimArticulationData*>(articulation_ptr)->reset_fixed_frame_transform();
+#endif
+  }
+
+  uint8_t SimJointGlobalId(void* articulation_ptr, std::string name)
+  {
+    return SimJointId(name) - static_cast<SimArticulationData*>(articulation_ptr)->joint_data_offset;
+  }
+
+  uint8_t SimArticulationDofs(void* articulation_ptr)
+  {
+    return static_cast<SimArticulationData*>(articulation_ptr)->dofs;
+  }
+
+  void SimCacheJointPosition(void* articulation_ptr, uint8_t id, float position)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->cache->jointPosition[id] = position;
+  }
+
+  void SimCacheJointVelocity(void* articulation_ptr, uint8_t id, float velocity)
+  {
+    static_cast<SimArticulationData*>(articulation_ptr)->cache->jointVelocity[id] = velocity;
+  }
+
+  std::string SimJointName(uint8_t id)
+  {
+    return std::find_if(gJointsData->begin(), gJointsData->end(), [id](std::pair<std::string, SimJointData> joint) { return joint.second.id == id; })->first;
+  }
+
+  float SimJointVelocity(std::string name)
+  {
+    return gJointsData->at(name).velocity;
+  }
+
+  void SimSetJointVelocity(std::string name, float velocity)
+  {
+    gJointsData->at(name).velocity = velocity;
+  }
+
+  void SimSetJointPosition(std::string name, float position)
+  {
+    gJointsData->at(name).position = position;
+  }
+
+  bool SimHasJoint(std::string name)
+  {
+    return gJointsData->find(name) != gJointsData->end();
+  }
+
+  uint8_t SimJointId(std::string name)
+  {
+    return gJointsData->at(name).id;
+  }
+
+  uint8_t SimJointCount()
+  {
+    return gJointsData->size();
+  }
+
+  void SimSetJointLimits(std::string name, float min_position, float max_position)
+  {
+    gJointsData->at(name).joint->setLimit(PxArticulationAxis::eSWING2, min_position, max_position);
+  }
+
+  bool SimStepTimed()
+  {
+    gTimes->time<void>(SimStepIk, &gTimes->ik);
+    gTimes->time<void>(SimStepPhysics, &gTimes->px);
+    return gTimes->time<bool>(SimStepOcp, &gTimes->ocp);
+  }
+
+  void SimTic()
+  {
+    gTimes->tic();
+  }
+
+  void SimToc()
+  {
+    gTimes->toc();
+  }
+
+} // namespace sim

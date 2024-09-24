@@ -47,8 +47,8 @@ class PxContactReportCallback: public PxSimulationEventCallback
 	void onAdvance(const PxRigidBody*const*, const PxTransform*, const PxU32) {}
 	void onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)
 	{
-		if(!*gEnableContactReport) return;
-		PX_UNUSED((pairHeader));
+#if ENABLE_CONTACT_REPORT
+		// PX_UNUSED((pairHeader));
 		for(PxU32 i=0;i<nbPairs;i++)
 		{
 			if(pairs[i].contactCount)
@@ -65,6 +65,7 @@ class PxContactReportCallback: public PxSimulationEventCallback
 				}
 			}
 		}
+#endif
 	}
 };
 
@@ -100,15 +101,23 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 
 void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity)
 {
-  PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
-  dynamic->setMass(0.f);
-  dynamic->setLinearVelocity(velocity);
-  PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
+	PxRigidDynamic* dynamic = gPhysics->createRigidDynamic(pose);
+	dynamic->setMass(0.f);
+	dynamic->setLinearVelocity(velocity);
+	PxShape* shape = PxRigidActorExt::createExclusiveShape(*dynamic, geometry, *gObstacleMaterial);
 	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
 	shape->setRestOffset(gParams->contact_rest_offset);
-  gScene->addActor(*dynamic);
-  gThrows->push_back(dynamic);
-  gThrowsTransforms->push_back(pose);
+	shape->setContactOffset(gParams->contact_offset());
+	gScene->addActor(*dynamic);
+	gThrows->push_back(dynamic);
+	PxRigidStatic* shadow = gPhysics->createRigidStatic(pose);
+	PxShape* shadow_shape = PxRigidActorExt::createExclusiveShape(*shadow, geometry, *gObstacleMaterial);
+	shadow_shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
+	shadow_shape->setRestOffset(gParams->contact_rest_offset);
+	shadow_shape->setContactOffset(gParams->contact_offset());
+	gScene->addActor(*shadow);
+	gThrowsShadows->push_back(shadow);
+	gThrowsTransforms->push_back(pose);
 }
 
 void lockActor(PxRigidDynamic* actor)
@@ -168,7 +177,9 @@ void initPhysics()
 	sceneDesc.cpuDispatcher = gDispatcher;
 
 	sceneDesc.filterShader	= word2KillFilter;
+#if ENABLE_CONTACT_REPORT
 	sceneDesc.simulationEventCallback = new PxContactReportCallback;
+#endif
 
 #if USE_CUDA
 	sceneDesc.broadPhaseType = PxBroadPhaseType::eGPU;
@@ -183,7 +194,7 @@ void initPhysics()
 	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
-	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, false);
 	gMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 	gMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
@@ -194,14 +205,15 @@ void initPhysics()
 	gObstacleMaterial->setRestitutionCombineMode(PxCombineMode::eMAX);
 
 	gGraspMaterial = gPhysics->createMaterial(1.f, 1.f, 0.0f);
-	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, true);
+	gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, false);
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  gJointsData = new std::map<std::string, SimJointData>();
+  	gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
 
 	gThrows = new std::deque<PxRigidDynamic*>();
+	gThrowsShadows = new std::deque<PxRigidStatic*>();
 	gThrowsTransforms = new std::deque<PxTransform>();
 	gThrowsRemove = new std::deque<PxRigidDynamic*>();
 	gThrowsAdd = new std::queue<PxTransform>();
@@ -213,11 +225,11 @@ void initPhysics()
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	
-  gCoefficients = new SimCoefficients();
+  	gCoefficients = new SimCoefficients(gParams->horizon);
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
-	gObstacles = new std::map<std::string, PxRigidDynamic*>();
+	gObstacles = new std::map<std::string, PxRigidStatic*>();
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
 	gObstaclesAdd = new std::queue<std::string>();
 
@@ -233,17 +245,16 @@ void initPhysics()
 
 	gTimes = new SimTimes();	
 
-	gEnableContactReport = new bool(true);
 }
 
 bool stepPhysics()
 {
-  gTimes->time<void>(SimStepIk, &gTimes->ik);
-  gTimes->time<void>(SimStepPhysics, &gTimes->px);
+	gTimes->time<void>(SimStepIk, &gTimes->ik);
+	gTimes->time<void>(SimStepPhysics, &gTimes->px);
 #if OCP
-  if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
+	if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
 #endif
-  gTimes->time<void>(SimStepFk, &gTimes->fk);	
+	gTimes->time<void>(SimStepFk, &gTimes->fk);	
 	return true;
 }
 

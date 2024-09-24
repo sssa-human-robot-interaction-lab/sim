@@ -4,7 +4,7 @@
 #include <controller_interface/controller.h>
 #include <hardware_interface/joint_command_interface.h>
 
-#include "SimAPI.h"
+#include "sim/SimAPI.h"
 
 namespace sim_hw_controller
 {
@@ -29,16 +29,13 @@ namespace sim_hw_controller
 
       virtual void reset();
 
-      virtual void sync(sim::SimArticulationData* articulation_ptr);
+      virtual void sync(void* articulation_ptr);
       
-      virtual void step();
+      virtual bool step();
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
-      
-      sim::SimROS* m_sim;
 
-      bool m_initialized = false;
-      
+      std::vector<void*> m_articulation_ptrs;
   };
 
 } // namespace sim_hw_controller
