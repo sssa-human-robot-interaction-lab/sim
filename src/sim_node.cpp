@@ -47,7 +47,10 @@ int main(int argc, char ** argv)
   while (ros::ok())
   {
     
-    SimAdvanceTimed();
+    if(!SimAdvanceTimed())
+    {
+      ROS_ERROR_STREAM_THROTTLE(1, "Failed to advance simulation");
+    }
 
     rate.sleep();
 

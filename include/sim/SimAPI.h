@@ -10,6 +10,8 @@ namespace sim
 {
 
   float SimLoopHz();
+
+  void SimReset();
   
   void SimCleanupPhysics();
 
@@ -27,8 +29,6 @@ namespace sim
 
   bool SimSetHome(std::vector<float> position);
 
-  void SimClearObstacles();
-
   void SimAddObstacle(geometry_msgs::TransformStamped transform);
 
   void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity);
@@ -44,8 +44,6 @@ namespace sim
 
   void SimApplyArticulationCache(void* articulation_ptr);
 
-  void SimResetTarget(void* articulation_ptr);
-
   uint8_t SimJointGlobalId(void* articulation_ptr, std::string name);
 
   uint8_t SimArticulationDofs(void* articulation_ptr);
@@ -54,11 +52,7 @@ namespace sim
 
   void SimCacheJointVelocity(void* articulation_ptr, uint8_t id, float velocity);
 
-  // HW Controller - non-ptr functions
-  void SimTic();
-  
-  void SimToc();
-  
+  // HW Controller - non-ptr functions  
   bool SimStepTimed();
   
   uint8_t SimJointCount();

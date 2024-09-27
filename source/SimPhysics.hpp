@@ -51,7 +51,7 @@ namespace sim
 
   void SimStep()
   {
-    for(float n = 1; n <= gParams->substeps; ++n)
+    for(u_int8_t n = 1; n <= gParams->substeps; ++n)
     {
 #if OCP
       gScene->simulate(gParams->horizon/(float)gParams->substeps);
@@ -150,13 +150,13 @@ namespace sim
     if (gThrowsRemove->size())
     {
       gScene->removeActor(*gThrows->front());
-      gScene->removeActor(*gThrowsShadows->front());
-      
       gThrows->front()->release();
-      gThrowsShadows->front()->release();
-      
       gThrows->pop_front();
+      
+      gScene->removeActor(*gThrowsShadows->front());
+      gThrowsShadows->front()->release();
       gThrowsShadows->pop_front();
+      
       gThrowsTransforms->pop_front();
       gThrowsRemove->pop_front();
     }

@@ -15,9 +15,50 @@ namespace sim
     return gParams->loop_hz;
   }
 
+  void SimReset()
+  {
+    for (auto it : *gThrows)
+    {
+      gScene->removeActor(*it);
+      it->release();
+    }
+    gThrows->clear();
+    for (auto it : *gThrowsShadows)
+    {
+      gScene->removeActor(*it);
+      it->release();
+    }
+    gThrowsShadows->clear();
+    gThrowsTransforms->clear();
+
+    for (auto it : *gObstacles)
+    {
+      gScene->removeActor(*it.second);
+      it.second->release();
+    }
+    gObstacles->clear();
+    gObstaclesTransforms->clear();
+
+    for (auto it : *gJointsData)
+    {
+      it.second.velocity = 0.f;
+      it.second.acceleration = 0.f;
+      
+      it.second.last_velocity = 0.f;
+      it.second.last_acceleration = 0.f;
+    }
+
+    for (auto it : gArticulationPtrBuffer)
+    {
+      it->target_pose = new PxTransform(it->effector->getGlobalPose());
+    }
+  }
+
   bool SimAdvanceTimed()
   {
-    return gTimes->time<bool>(stepPhysics, &gTimes->total);
+    if(!gTimes->time<bool>(stepPhysics, &gTimes->total)) return false;
+    SimStepFk();
+    return true;
   }
 
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
@@ -102,17 +143,6 @@ namespace sim
     return SimSetHomeNamed(names, position_);
   }
 
-  void SimClearObstacles()
-  {
-    for (auto it : *gObstacles)
-    {
-      gScene->removeActor(*it.second);
-      it.second->release();
-    }
-    gObstacles->clear();
-    gObstaclesTransforms->clear();
-  }
-
   void SimAddObstacle(geometry_msgs::TransformStamped transform)
   {
     boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
@@ -166,14 +196,6 @@ namespace sim
   void SimApplyArticulationCache(void* articulation_ptr)
   {
     static_cast<SimArticulationData*>(articulation_ptr)->articulation->applyCache(*static_cast<SimArticulationData*>(articulation_ptr)->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
-  }
-
-  void SimResetTarget(void* articulation_ptr)
-  {
-    *static_cast<SimArticulationData*>(articulation_ptr)->target_pose = static_cast<SimArticulationData*>(articulation_ptr)->effector->getGlobalPose();
-#if USE_POSE_DELTA
-    static_cast<SimArticulationData*>(articulation_ptr)->reset_fixed_frame_transform();
-#endif
   }
 
   uint8_t SimJointGlobalId(void* articulation_ptr, std::string name)
@@ -238,19 +260,7 @@ namespace sim
 
   bool SimStepTimed()
   {
-    gTimes->time<void>(SimStepIk, &gTimes->ik);
-    gTimes->time<void>(SimStepPhysics, &gTimes->px);
-    return gTimes->time<bool>(SimStepOcp, &gTimes->ocp);
-  }
-
-  void SimTic()
-  {
-    gTimes->tic();
-  }
-
-  void SimToc()
-  {
-    gTimes->toc();
+    return gTimes->time<bool>(stepPhysics, &gTimes->total);
   }
 
 } // namespace sim

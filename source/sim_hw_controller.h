@@ -28,14 +28,24 @@ namespace sim_hw_controller
     protected:
 
       virtual void reset();
-
+      
       virtual void sync(void* articulation_ptr);
       
-      virtual bool step();
+      virtual void step(ros::Time time, ros::Duration period);
 
       std::vector<hardware_interface::JointHandle> m_joint_handles;
 
       std::vector<void*> m_articulation_ptrs;
+
+      ros::Time m_stop_time = ros::Time(0);
+
+      float m_stop_duration = 0.5;
+
+      float m_stop_request = false;
+
+      float m_stop_response = false;
+
+      std::vector<float> m_stop_velocities;
   };
 
 } // namespace sim_hw_controller
