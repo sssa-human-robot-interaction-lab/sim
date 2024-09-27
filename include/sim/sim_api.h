@@ -17,6 +17,8 @@ namespace sim
 
   bool SimAdvanceTimed();
 
+  void SimROSInitSilent();
+
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private);
 
   void SimROSInitStack(ros::NodeHandle nh);

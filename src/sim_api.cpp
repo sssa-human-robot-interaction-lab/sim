@@ -1,6 +1,6 @@
-#include "sim/SimAPI.h"
+#include <sim/sim_api.h>
 
-#include "SimInit.hpp"
+#include "../source/SimInit.hpp"  
 
 namespace sim
 {
@@ -92,8 +92,20 @@ namespace sim
 
   void SimROSInitStack(ros::NodeHandle nh)
   {
-    rSim = new SimROS(nh, gParams->loop_hz);
-    rSim->pub->publish_params();
+    if(rSilent)
+    {
+      ROS_INFO_STREAM("Silent mode enabled");
+    }
+    else
+    {
+      rSim = new SimROS(nh, gParams->loop_hz);
+      rSim->pub->publish_params();
+    }
+  }
+
+  void SimROSInitSilent()
+  {
+    rSilent = true;
   }
 
   void SimSetSpeedScale(float scale)

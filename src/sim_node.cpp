@@ -1,6 +1,5 @@
-#include <sim/SimAPI.h>
-
-#include "../source/SimROSRate.hpp"
+#include <sim/sim_api.h>
+#include <sim/sim_ros_rate.hpp>
 
 using namespace sim;
 

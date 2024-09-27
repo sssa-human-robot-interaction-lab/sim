@@ -1,7 +1,7 @@
 #ifndef SIM_HW_CONTROLLER_HPP
 #define SIM_HW_CONTROLLER_HPP
 
-#include "sim_hw_controller.h"
+#include <sim/sim_hw_controller.h>
 
 using namespace sim;
 
@@ -13,6 +13,11 @@ namespace sim_hw_controller
   {
   }
 
+  template <>
+  SimHwController<hardware_interface::VelocityJointInterface>::SimHwController()
+  {
+  }
+  
   template <>
   void SimHwController<hardware_interface::VelocityJointInterface>::reset()
   {

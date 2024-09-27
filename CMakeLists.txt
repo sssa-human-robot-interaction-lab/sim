@@ -44,8 +44,16 @@ generate_dynamic_reconfigure_options(
 )
 
 catkin_package(
-  INCLUDE_DIRS include
-  LIBRARIES sim_api
+  INCLUDE_DIRS 
+    include
+  LIBRARIES 
+    sim_api
+    sim_hw_controller
+  CATKIN_DEPENDS
+    pluginlib
+    combined_robot_hw
+    controller_manager
+    controller_interface
 )
 
 include_directories(
@@ -75,7 +83,7 @@ set(${PROJECT_NAME}_LIBRARIES
 )
 
 add_library(${PROJECT_NAME}_api
-  source/SimAPI.cpp
+  src/sim_api.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_api ${${PROJECT_NAME}_LIBRARIES})
@@ -90,8 +98,6 @@ target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME}_api)
 
 add_library(${PROJECT_NAME}_hw_controller
   src/sim_hw_controller.cpp
-  source/sim_hw_controller.h
-  source/sim_hw_controller.hpp
 )
 
 target_link_libraries(${PROJECT_NAME}_hw_controller ${${PROJECT_NAME}_LIBRARIES} ${PROJECT_NAME}_api)

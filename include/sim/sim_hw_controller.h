@@ -4,7 +4,7 @@
 #include <controller_interface/controller.h>
 #include <hardware_interface/joint_command_interface.h>
 
-#include "sim/SimAPI.h"
+#include <sim/sim_api.h>
 
 namespace sim_hw_controller
 {

@@ -561,6 +561,7 @@ namespace sim
   };
 
   static sim::SimROS* rSim;
+  bool rSilent = false;
 
 } // namespace sim
 
