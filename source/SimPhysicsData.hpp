@@ -318,6 +318,29 @@ namespace sim
     }
 #endif
 
+    void clear()
+    {
+      uint8_t id;
+      for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+      {
+        id = it->second.id - joint_data_offset;
+        if(id >= 0 && id < dofs)
+        {
+          it->second.clear();
+          cache->jointPosition[id] = it->second.position;
+          cache->jointVelocity[id] = it->second.velocity;
+        }
+      }
+      articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+      target_pose->p = effector->getGlobalPose().p;
+      target_pose->q = effector->getGlobalPose().q;
+      target_twist->linear = PxVec3(0);
+      target_twist->angular = PxVec3(0);
+#if USE_POSE_DELTA
+      reset_fixed_frame_transform();
+#endif
+    }
+
     std::future<void> future;
 
     PxU8 id;

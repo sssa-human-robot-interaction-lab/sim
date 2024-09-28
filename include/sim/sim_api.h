@@ -12,7 +12,7 @@ namespace sim
   float SimLoopHz();
 
   void SimReset();
-  
+
   void SimCleanupPhysics();
 
   bool SimAdvanceTimed();

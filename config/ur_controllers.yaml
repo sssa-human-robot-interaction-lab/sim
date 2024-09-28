@@ -31,7 +31,7 @@ scaled_pos_joint_traj_controller:
    action_monitor_rate: 20
 
 sim_hw_velocity_controller:
-   type: velocity_controllers/SimBenchHwController
+   type: velocity_controllers/SimHwController
    fixed_frame: base_link
    end_effector: tool0
    loop_hz: *loop_hz

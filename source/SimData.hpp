@@ -161,6 +161,14 @@ namespace sim
           {          
                joint->setMaxJointVelocity(speed_scale*speed_limit);
           };
+
+          void clear()
+          {
+               velocity = 0.f;
+               acceleration = 0.f;
+               last_velocity = 0.f;
+               last_acceleration = 0.f;
+          }
           
           uint16_t id;
           std::string name;
@@ -171,9 +179,6 @@ namespace sim
 
           PxReal last_velocity = 0.f;
           PxReal last_acceleration = 0.f;
-#if JERK_OCP
-          PxReal jerk = 0.f;
-#endif
 
           PxReal px_position = 0.f;
           PxReal px_velocity = 0.f;

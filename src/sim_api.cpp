@@ -31,7 +31,7 @@ namespace sim
     gThrowsShadows->clear();
     gThrowsTransforms->clear();
 
-    for (auto it : *gObstacles)
+    for(auto it : *gObstacles)
     {
       gScene->removeActor(*it.second);
       it.second->release();
@@ -39,18 +39,9 @@ namespace sim
     gObstacles->clear();
     gObstaclesTransforms->clear();
 
-    for (auto it : *gJointsData)
-    {
-      it.second.velocity = 0.f;
-      it.second.acceleration = 0.f;
-      
-      it.second.last_velocity = 0.f;
-      it.second.last_acceleration = 0.f;
-    }
-
     for (auto it : gArticulationPtrBuffer)
     {
-      it->target_pose = new PxTransform(it->effector->getGlobalPose());
+      it->clear();
     }
   }
 
