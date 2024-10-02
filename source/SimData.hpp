@@ -111,6 +111,7 @@ namespace sim
                joint(joint)
           {
                speed_limit = joint->getMaxJointVelocity();
+               scaled_speed_limit = speed_limit;
           };
 
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
@@ -159,7 +160,8 @@ namespace sim
 
           void update_state_bounds(PxReal speed_scale)
           {          
-               joint->setMaxJointVelocity(speed_scale*speed_limit);
+               scaled_speed_limit = speed_scale*speed_limit;
+               joint->setMaxJointVelocity(scaled_speed_limit);
           };
 
           void clear()
@@ -187,6 +189,7 @@ namespace sim
           PxReal jac_inv_jac_dot_q_dot = 0.f;
           
           PxReal speed_limit = 0.f;
+          PxReal scaled_speed_limit = 0.f;
 
           PxReal* position_ptr = nullptr;
 

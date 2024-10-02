@@ -67,7 +67,7 @@ namespace sim
     for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
     {
       it->second.solve_ocp(gParams->horizon, gDt, false);
-      if (abs(it->second.velocity) > it->second.speed_limit) return false;
+      if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
     }
 
     return true;
