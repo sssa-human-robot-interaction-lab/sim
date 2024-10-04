@@ -14,33 +14,6 @@ namespace sim
                       std::max(-norm, std::min(x.y, norm)),
                       std::max(-norm, std::min(x.z, norm)));
     }
-
-    float SimClamp(float x, float lo, float hi)
-    {
-        return std::max(lo, std::min(x, hi));
-    }
-
-    float SimClamp(float x, float norm)
-    {
-        return std::max(-norm, std::min(x, norm));
-    }
-
-    template <typename T>
-    std::vector<T> SimClamp(std::vector<T> x, float norm)
-    {
-        std::vector<T> y;
-        for (auto i : x)
-        {
-            y.push_back(SimClamp(i, norm));
-        }
-        return y;
-    }
-
-    float SimQuaternionDistance(PxQuat q0, PxQuat q1)
-    {
-        PxQuat q = q1*q0.getConjugate();
-        return 2 * atan2(q.getImaginaryPart().magnitude(),q.w);
-    };
     
     void SimComputeGains(SimTask task, float horizon, float* gain, float* damping)
     {
