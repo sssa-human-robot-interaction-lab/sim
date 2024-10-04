@@ -152,8 +152,9 @@ namespace sim
 
       op->p.update(pose->p, target_pose->p, twist->linear);
       op->o.update(pose->q, target_pose->q, twist->angular);
-      op->o.scale(gGraspCoefficients->rotation);
-
+      op->p.e = op->p.e.getNormalized() * PxClamp(op->p.e.magnitude(), 0.f, 1.f);
+      op->p.scale(3.f*gParams->horizon/2.f);
+      op->o.scale(gGraspCoefficients->rotation * 3.f*gParams->horizon/2.f);
 #if USE_GSL
       SimGSLPseudoInverse(op, gCoefficients->svf_nu, gCoefficients->svf_sigma_zero);
 #else

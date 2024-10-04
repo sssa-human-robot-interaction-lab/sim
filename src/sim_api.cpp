@@ -102,13 +102,9 @@ namespace sim
   void SimSetSpeedScale(float scale)
   {
     jScaleConfig = scale;
-  }
-
-  void SimSetVelocityGain(float gain_scale)
-  {
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
-    gCoefficients->gain *= gain_scale;
+    gCoefficients->gain *= scale;
   }
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)

@@ -367,6 +367,11 @@ namespace sim
                e_dot.x = 0.f; e_dot.y = 0.f; e_dot.z = 0.f;
           }
 
+          void scale(PxReal scale)
+          {
+               e *= scale;
+          }
+
           PxVec3 e;
           PxVec3 e_dot;
      };
@@ -399,13 +404,6 @@ namespace sim
           {
                update(quaternion, target_quaternion);
                e_dot = -angular_twist;
-          }
-
-#warning "TODO: check if it makes sense to scale the orientation error only"
-          void scale(PxReal scale)
-          {
-               e *= scale;
-               // e_dot *= scale;
           }
 
           PxQuat q;

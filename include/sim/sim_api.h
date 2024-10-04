@@ -23,8 +23,6 @@ namespace sim
 
   void SimROSInitStack(ros::NodeHandle nh);
 
-  void SimSetVelocityGain(float gain_scale);
-
   void SimSetSpeedScale(float scale);
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
