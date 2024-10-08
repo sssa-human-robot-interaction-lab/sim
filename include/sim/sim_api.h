@@ -23,7 +23,7 @@ namespace sim
 
   void SimROSInitStack(ros::NodeHandle nh);
 
-  void SimSetSpeedScale(float scale);
+  void SimSetSpeedScale(float task_scale, float joint_scale);
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
 

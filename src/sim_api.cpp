@@ -54,21 +54,36 @@ namespace sim
 
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
   {
-    	gParams = new SimInitParams();
+    	gParams = new SimInitParams();  
       
       if(nh_private.hasParam("loop_hz"))
       {
         nh_private.getParam("loop_hz", gParams->loop_hz);
+      }
+      else
+      {
+        ROS_ERROR_STREAM("Failed to retrieve loop_hz");
+        return false;
       }
 
       if(nh_private.hasParam("horizon"))
       {
         nh_private.getParam("horizon", gParams->horizon);
       }
+      else
+      {
+        ROS_ERROR_STREAM("Failed to retrieve horizon");
+        return false;
+      }
 
       if(nh_private.hasParam("substeps"))
       {
         nh_private.getParam("substeps", gParams->substeps);
+      }
+      else
+      {
+        ROS_ERROR_STREAM("Failed to retrieve substeps");
+        return false;
       }
 
       if(nh_private.hasParam("contact_threshold"))
@@ -76,6 +91,11 @@ namespace sim
         float contact_threshold;
         nh_private.getParam("contact_threshold", contact_threshold);
         gParams->contact_rest_offset = contact_threshold/2.f;
+      }
+      else
+      {
+        ROS_ERROR_STREAM("Failed to retrieve contact_threshold");
+        return false;
       }
       
       return SimInit(nh);
@@ -99,12 +119,12 @@ namespace sim
     rSilent = true;
   }
 
-  void SimSetSpeedScale(float scale)
+  void SimSetSpeedScale(float task_scale, float joint_scale)
   {
-    jScaleConfig = scale;
+    jScaleConfig = joint_scale;
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
-    gCoefficients->gain *= scale;
+    gCoefficients->gain *= task_scale;
   }
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
