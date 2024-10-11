@@ -5,12 +5,13 @@
   <arg name="robot" default="ur10e"/>
   <arg name="headless" default="false"/>
   <arg name="interactive" default="true"/>
+  <arg name="controllers_file" default="$(find sim)/config/ur_combined_controllers.yaml"/>
 
-  <rosparam command="load" file="$(find sim)/config/ur_combined_controllers.yaml" />
+  <rosparam command="load" file="$(arg controllers_file)"/>
  
   <include ns="left_robot_hw" file="$(find sim)/launch/ur_combined_common.launch">
     <arg name="use_tool_communication" value="false"/>
-    <arg name="robot_ip" value="$(arg net).3"/>
+    <arg name="robot_ip" value="$(arg net).4"/>
     <arg name="tf_prefix" value="left_"/>
     <arg name="reverse_port" value="50011"/>
     <arg name="script_sender_port" value="50012"/>
@@ -22,7 +23,7 @@
 
   <include ns="right_robot_hw" file="$(find sim)/launch/ur_combined_common.launch">
     <arg name="use_tool_communication" value="false"/>
-    <arg name="robot_ip" value="$(arg net).4"/>
+    <arg name="robot_ip" value="$(arg net).5"/>
     <arg name="reverse_port" value="50021"/>
     <arg name="script_sender_port" value="50022"/>
     <arg name="trajectory_port" value="50023"/>
