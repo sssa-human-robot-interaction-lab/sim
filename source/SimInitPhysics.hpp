@@ -169,8 +169,6 @@ void initPhysics()
 		sceneDesc.cudaContextManager = gCudaContextManager;
 	
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
-#else
-	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
 #endif
 
 	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL, PxDefaultCpuDispatcherWaitForWorkMode::eYIELD_THREAD);
