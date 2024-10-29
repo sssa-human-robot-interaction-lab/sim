@@ -617,6 +617,17 @@ namespace sim
                gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, e_net, 0.0, q_ddot_des);
           }
 
+          void update(const PxSpatialVelocity* twist)
+          {
+               gsl_vector_set(e_net, 0, twist->linear.x);
+               gsl_vector_set(e_net, 1, twist->linear.y);
+               gsl_vector_set(e_net, 2, twist->linear.z);
+               gsl_vector_set(e_net, 3, twist->angular.x);
+               gsl_vector_set(e_net, 4, twist->angular.y);
+               gsl_vector_set(e_net, 5, twist->angular.z);
+               gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, e_net, 0.0, q_dot_des);
+          }
+
           PxU8 dofs;
 
           gsl_matrix* jac;
