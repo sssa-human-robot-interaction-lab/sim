@@ -16,6 +16,11 @@
   #define USE_POSE_DELTA 0
 #endif
 
+#ifndef USE_PCM
+  // Use the Persistent Contact Manifold for collision detection (slower but more accurate)
+  #define USE_PCM 0
+#endif
+
 #ifndef USE_CUDA
   // Use the GPU for collision detection
   #define USE_CUDA 0
