@@ -1,6 +1,5 @@
-#include <sim/SimAPI.h>
-
-#include "../source/SimROSRate.hpp"
+#include <sim/sim_api.h>
+#include <sim/sim_ros_rate.hpp>
 
 using namespace sim;
 
@@ -47,7 +46,14 @@ int main(int argc, char ** argv)
   while (ros::ok())
   {
     
-    SimAdvanceTimed();
+    if(!SimAdvanceTimed())
+    {
+      ROS_ERROR_STREAM_THROTTLE(1, "Failed to advance simulation");
+      std::cout << "Press any key to reset simulation >";
+      std::cin.get();
+      SimReset();
+      std::cout << "Done!" << std::endl;
+    }
 
     rate.sleep();
 

@@ -1,5 +1,5 @@
 hardware_control_loop:
-   loop_hz: &loop_hz 125
+   loop_hz: &loop_hz 500
 
 ur_hardware_interface:
    joints: &robot_joints
@@ -37,4 +37,5 @@ sim_hw_velocity_controller:
    loop_hz: *loop_hz
    horizon: 0.2
    substeps: 5
-   contact_threshold: 0.005
+   contact_threshold: 0.01
+   stop_duration: 0.5

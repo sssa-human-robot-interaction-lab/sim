@@ -12,6 +12,7 @@
 #include <std_msgs/Float64MultiArray.h>
 #include <cartesian_control_msgs/CartesianTrajectory.h>
 #include <moveit_msgs/ContactInformation.h>
+#include <geometry_msgs/TwistStamped.h>
 
 #if USE_POSE_DELTA
   #include <std_srvs/Trigger.h>
@@ -112,7 +113,23 @@ namespace sim
     *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*delta_pose;
 #else
     *gArticulationPtrBuffer[id]->target_pose = (*gArticulationPtrBuffer[id]->fixed_root_transform)*SimROSMsgToPx(msg->transform);
+    gArticulationPtrBuffer[id]->twist_mode = SimEnabled::eOFF;
 #endif  
+  }
+
+  void SimROSTwistCallback(const geometry_msgs::TwistStamped::ConstPtr& msg)
+  {
+    auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
+      [&](SimArticulationData* data){return data->name == msg->header.frame_id;});
+    if(it == gArticulationPtrBuffer.end())
+    {
+      ROS_WARN_THROTTLE(5.0, "SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
+      return;
+    }
+    PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
+    gArticulationPtrBuffer[id]->target_twist->linear = SimROSMsgToPx(msg->twist.linear);
+    gArticulationPtrBuffer[id]->target_twist->angular = SimROSMsgToPx(msg->twist.angular);
+    gArticulationPtrBuffer[id]->twist_mode = SimEnabled::eON;
   }
 
   void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
@@ -153,7 +170,6 @@ namespace sim
     if(it == gObstacles->end())
     {
       PxRigidStatic* obstacle = gPhysics->createRigidStatic(SimROSMsgToPx(msg->transform));
-      // obstacle->setMass(0.f);
       PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
     	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
       shape->setContactOffset(gParams->contact_offset());
@@ -236,10 +252,10 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
+    jScaleConfig = config.joint_scale;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
-    gCoefficients->gain *= config.gain;
+    gCoefficients->gain *= config.task_scale;
     gCoefficients->null_gain = config.null_gain;
-    jScaleConfig = config.scale;
   }
 
   void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
@@ -497,6 +513,7 @@ namespace sim
     SimROSSubscribers(ros::NodeHandle& nh)
     {
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
+      twist = nh.subscribe<geometry_msgs::TwistStamped>("target_twist", 10, sim::SimROSTwistCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
@@ -506,6 +523,7 @@ namespace sim
 #endif
     }
     ros::Subscriber pose;
+    ros::Subscriber twist;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
     ros::Subscriber state;
@@ -562,6 +580,7 @@ namespace sim
   };
 
   static sim::SimROS* rSim;
+  bool rSilent = false;
 
 } // namespace sim
 

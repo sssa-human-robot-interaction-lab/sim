@@ -2,7 +2,7 @@
 #include <controller_manager/controller_manager.h>
 #include <combined_robot_hw/combined_robot_hw.h>
 
-#include "../source/SimROSRate.hpp"
+#include <sim/sim_ros_rate.hpp>
 
 #include <sched.h>
 

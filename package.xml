@@ -41,7 +41,7 @@
   <depend>controller_manager</depend>
   <depend>moveit_core</depend>
   <depend>moveit_setup_assistant</depend>
-  <exec_depend>controller_interface</exec_depend>
+  <depend>controller_interface</depend>
 
   <export>
     <controller_interface plugin="${prefix}/sim_hw_controller_plugin.xml"/>

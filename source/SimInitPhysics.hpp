@@ -110,6 +110,7 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
 	shape->setContactOffset(gParams->contact_offset());
 	gScene->addActor(*dynamic);
 	gThrows->push_back(dynamic);
+	gThrowsTransforms->push_back(pose);
 	PxRigidStatic* shadow = gPhysics->createRigidStatic(pose);
 	PxShape* shadow_shape = PxRigidActorExt::createExclusiveShape(*shadow, geometry, *gObstacleMaterial);
 	shadow_shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
@@ -117,7 +118,6 @@ void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVe
 	shadow_shape->setContactOffset(gParams->contact_offset());
 	gScene->addActor(*shadow);
 	gThrowsShadows->push_back(shadow);
-	gThrowsTransforms->push_back(pose);
 }
 
 void lockActor(PxRigidDynamic* actor)
@@ -170,7 +170,9 @@ void initPhysics()
 	
 	sceneDesc.flags |= PxSceneFlag::eENABLE_GPU_DYNAMICS;
 #else
+#if !USE_PCM
 	sceneDesc.flags.clear(PxSceneFlag::eENABLE_PCM);
+#endif
 #endif
 
 	gDispatcher = PxDefaultCpuDispatcherCreate(SIM_THREADS, NULL, PxDefaultCpuDispatcherWaitForWorkMode::eYIELD_THREAD);
@@ -252,10 +254,10 @@ bool stepPhysics()
 	gTimes->time<void>(SimStepIk, &gTimes->ik);
 	gTimes->time<void>(SimStepPhysics, &gTimes->px);
 #if OCP
-	if(!gTimes->time<bool>(SimStepOcp, &gTimes->ocp)) return false;
-#endif
-	gTimes->time<void>(SimStepFk, &gTimes->fk);	
+	return gTimes->time<bool>(SimStepOcp, &gTimes->ocp);
+#else
 	return true;
+#endif
 }
 
 void cleanupPhysics()

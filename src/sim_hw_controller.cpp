@@ -1,7 +1,7 @@
 #include <pluginlib/class_list_macros.h>
 
-#include "../source/sim_hw_controller.h"
-#include "../source/sim_hw_controller.hpp"
+#include <sim/sim_hw_controller.h>
+#include <sim/sim_hw_controller.hpp>
 
 namespace velocity_controllers
 {

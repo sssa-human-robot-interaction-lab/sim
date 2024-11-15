@@ -111,6 +111,7 @@ namespace sim
                joint(joint)
           {
                speed_limit = joint->getMaxJointVelocity();
+               scaled_speed_limit = speed_limit;
           };
 
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
@@ -159,8 +160,17 @@ namespace sim
 
           void update_state_bounds(PxReal speed_scale)
           {          
-               joint->setMaxJointVelocity(speed_scale*speed_limit);
+               scaled_speed_limit = speed_scale*speed_limit;
+               joint->setMaxJointVelocity(scaled_speed_limit);
           };
+
+          void clear()
+          {
+               velocity = 0.f;
+               acceleration = 0.f;
+               last_velocity = 0.f;
+               last_acceleration = 0.f;
+          }
           
           uint16_t id;
           std::string name;
@@ -171,9 +181,6 @@ namespace sim
 
           PxReal last_velocity = 0.f;
           PxReal last_acceleration = 0.f;
-#if JERK_OCP
-          PxReal jerk = 0.f;
-#endif
 
           PxReal px_position = 0.f;
           PxReal px_velocity = 0.f;
@@ -182,6 +189,7 @@ namespace sim
           PxReal jac_inv_jac_dot_q_dot = 0.f;
           
           PxReal speed_limit = 0.f;
+          PxReal scaled_speed_limit = 0.f;
 
           PxReal* position_ptr = nullptr;
 
@@ -359,6 +367,11 @@ namespace sim
                e_dot.x = 0.f; e_dot.y = 0.f; e_dot.z = 0.f;
           }
 
+          void scale(PxReal scale)
+          {
+               e *= scale;
+          }
+
           PxVec3 e;
           PxVec3 e_dot;
      };
@@ -391,13 +404,6 @@ namespace sim
           {
                update(quaternion, target_quaternion);
                e_dot = -angular_twist;
-          }
-
-#warning "TODO: check if it makes sense to scale the orientation error only"
-          void scale(PxReal scale)
-          {
-               e *= scale;
-               // e_dot *= scale;
           }
 
           PxQuat q;
@@ -609,6 +615,17 @@ namespace sim
                gsl_vector_scale(e_net, kd);
                gsl_blas_daxpy(kp, e, e_net);
                gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, e_net, 0.0, q_ddot_des);
+          }
+
+          void update(const PxSpatialVelocity* twist)
+          {
+               gsl_vector_set(e_net, 0, twist->linear.x);
+               gsl_vector_set(e_net, 1, twist->linear.y);
+               gsl_vector_set(e_net, 2, twist->linear.z);
+               gsl_vector_set(e_net, 3, twist->angular.x);
+               gsl_vector_set(e_net, 4, twist->angular.y);
+               gsl_vector_set(e_net, 5, twist->angular.z);
+               gsl_blas_dgemv(CblasNoTrans, 1.0, jacinv, e_net, 0.0, q_dot_des);
           }
 
           PxU8 dofs;
