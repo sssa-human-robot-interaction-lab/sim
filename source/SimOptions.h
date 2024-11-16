@@ -2,62 +2,62 @@
 #define SIM_OPTIONS_H
 
 #ifndef SYNC_HW_VELOCITIES
-  // Update articulation velocities
+  // @brief Update articulation velocities
   #define SYNC_HW_VELOCITIES 0
 #endif
 
 #ifndef SIM_THREADS
-  // Number of simulation threads
+  // @brief Number of simulation threads
   #define SIM_THREADS 0
 #endif
 
 #ifndef USE_POSE_DELTA
-  // Use pose deltas to control the robot
+  // @brief Use pose deltas to control the robot
   #define USE_POSE_DELTA 0
 #endif
 
 #ifndef USE_PCM
-  // Use the Persistent Contact Manifold for collision detection (slower but more accurate)
+  // @brief Use the Persistent Contact Manifold for collision detection (slower but more accurate, use for detailed contact handling)
   #define USE_PCM 0
 #endif
 
 #ifndef USE_CUDA
-  // Use the GPU for collision detection
+  // @brief Use the GPU for collision detection (in practice, mandatory if USE_PCM is enabled and triangle meshes are used)
   #define USE_CUDA 0
 #endif
 
 #ifndef USE_GSL
-  // Use the GNU Scientific Library for pseudo-inverse computation (faster)
+  // @brief Use the GNU Scientific Library for pseudo-inverse computation in place of Eigen (faster)
   #define USE_GSL 1
 #endif
 
 #ifndef OCP
-  // Solve optimal control problem (receding horizon) to derive joint accelerations
+  // @brief Solve optimal control problem (receding horizon) to derive joint accelerations
   #define OCP 1
 #endif
 
 #ifndef JERK_OCP
-  // Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
+  // @brief Use jerk minimization in the optimal control problem (acceleration minimization otherwise)
   #define JERK_OCP 0
 #endif
 
 #ifndef NULL_SPACE
-  // Use null space zero joint position attractor
+  // @brief Use null space home posture attractor
   #define NULL_SPACE 1
 #endif
 
 #ifndef IK_ASYNC
-  // If multiple kinematic chains are present, solve the IK problems asynchronously
+  // @brief If multiple kinematic chains are present, solve the IK problems asynchronously
   #define IK_ASYNC 0
 #endif
 
 #ifndef ENABLE_CONTACT_REPORT
-  // Enable contact visualization
+  // @brief Enable contact visualization
   #define ENABLE_CONTACT_REPORT 0
 #endif
 
 #ifndef SHOW_MILD_CONTACTS
-  // Show mild contacts (no compentration but offset violated) in the visualization
+  // @brief Show mild contacts (no compentration but offset violated) in the visualization
   #define SHOW_MILD_CONTACTS 1
 #endif
 
@@ -90,17 +90,17 @@
 #endif
 
 #ifndef SDF
-  // Use signed distance fields for collision detection
+  // @brief Use signed distance fields for collision detection (faster but less accurate, typically not recommended)
   #define SDF 0
 #endif
 
 #ifndef SDF_SPACING
-  // Spacing of the signed distance field
+  // @brief Spacing of the signed distance field
   #define SDF_SPACING 0.01f
 #endif
 
 #ifndef HIGH_RES_SDF_SPACING
-  // Spacing of the signed distance field for high resolution meshes (grippers, mesh actors, etc.)
+  // @brief Spacing of the signed distance field for high resolution meshes (grippers, mesh actors, etc.)
   #define HIGH_RES_SDF_SPACING 0.001f
 #endif
 
