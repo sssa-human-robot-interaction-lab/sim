@@ -33,13 +33,13 @@
     safety_k_position="20"
   />
 
-  <link name="world"/>
+  <link name="$(arg prefix)world"/>
 
   <xacro:if value="${'$(arg scene)' == 'none'}">
     
     <joint name="${prefix_}robot_attachment" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
-      <parent link="world"/>
+      <parent link="$(arg prefix)world"/>
       <child link="${prefix_}base_link"/>
     </joint>
     
@@ -73,7 +73,7 @@
     
       <joint name="$(arg prefix)right_robot_attachment" type="fixed">
         <origin xyz="1.0 0 0" rpy="0 0 0"/>
-        <parent link="world"/>
+        <parent link="$(arg prefix)world"/>
         <child link="$(arg prefix)right_base_link"/>
       </joint>
       
