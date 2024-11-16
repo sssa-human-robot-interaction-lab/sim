@@ -44,6 +44,8 @@ namespace sim
       is_valid = nh.advertise<std_msgs::Bool>("is_valid", 1, true);
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       px_joint_states = nh.advertise<sensor_msgs::JointState>("px_joint_states", 1);
+      raw_joint_states = nh.advertise<sensor_msgs::JointState>("raw_joint_states", 1);
+      near_joint_states = nh.advertise<sensor_msgs::JointState>("near_joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
@@ -75,6 +77,8 @@ namespace sim
     ros::Publisher is_valid;
     ros::Publisher joint_states;
     ros::Publisher px_joint_states;
+    ros::Publisher raw_joint_states;
+    ros::Publisher near_joint_states;
     ros::Publisher simulation_data;
     ros::Publisher scene_markers;
     ros::Publisher* pose;
@@ -296,6 +300,20 @@ namespace sim
       rJointState.effort[it->second.id] = it->second.px_action;
     }
     pub->px_joint_states.publish(rJointState);
+
+    rJointState.velocity.clear();
+    rJointState.effort.clear();
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      rJointState.position[it->second.id] = it->second.raw_position;
+    }
+    pub->raw_joint_states.publish(rJointState);
+
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      rJointState.position[it->second.id] = it->second.near_position;
+    }
+    pub->near_joint_states.publish(rJointState);
 
     for(auto it : gArticulationPtrBuffer)
     {

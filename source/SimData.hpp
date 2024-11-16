@@ -186,6 +186,9 @@ namespace sim
           PxReal px_velocity = 0.f;
           PxReal px_action = 0.f;
 
+          PxReal raw_position = 0.f;
+          PxReal near_position = 0.f;
+
           PxReal jac_inv_jac_dot_q_dot = 0.f;
           
           PxReal speed_limit = 0.f;

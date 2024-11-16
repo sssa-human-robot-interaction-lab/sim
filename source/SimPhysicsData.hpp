@@ -229,6 +229,8 @@ namespace sim
 #endif
               break;
           }
+          it->second.raw_position = it->second.position + cache->jointVelocity[id] * gDt;
+          it->second.near_position = it->second.position + cache->jointVelocity[id] * gParams->horizon;
         }
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::eVELOCITY);
