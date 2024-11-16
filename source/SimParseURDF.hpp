@@ -197,6 +197,7 @@ namespace sim
 
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
+      gShapes.push_back(shape);
       shape->setSimulationFilterData(PxFilterData(SimActorType::eMANIPULATOR,gCollisionMatrix->id[link->name],0,0));
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setLocalPose(origin);
