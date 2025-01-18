@@ -82,15 +82,17 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
 )
 
+if (CUDA)
+  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};cuda")
+else()
+  message(WARNING "CUDA not found, skipping CUDA libraries")
+endif()
+
 add_library(${PROJECT_NAME}_api
   src/sim_api.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_api ${${PROJECT_NAME}_LIBRARIES})
-
-if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked")
-  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};cuda")
-endif()
 
 add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 
