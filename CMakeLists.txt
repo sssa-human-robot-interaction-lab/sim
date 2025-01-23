@@ -76,13 +76,13 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCooking_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
 )
 
-if (CUDA AND (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked"))
-  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};cuda")
-else()
+if (${CUDA} STREQUAL "CUDA-NOTFOUND")
   message(WARNING "CUDA not found, skipping CUDA libraries")
+else()
+  message("CUDA found, adding CUDA libraries")
+  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};$ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so;libcuda.so")
 endif()
 
 add_library(${PROJECT_NAME}_api
