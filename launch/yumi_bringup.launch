@@ -2,10 +2,10 @@
 <launch>  
 
   <arg name="rviz" default="true"/>
-  <arg name="home" default="true"/>
+  <arg name="home" default="false"/>
   <arg name="scene" default="none"/>
   <arg name="interactive" default="true"/>
-  <arg name="user_collisions" default="true"/>
+  <arg name="user_collisions" default="false"/>
   <arg name="joint_state_publisher" default="false"/>
 
   <!-- Simulation parameters -->
