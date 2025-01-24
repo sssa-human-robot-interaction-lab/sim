@@ -60,7 +60,8 @@ namespace sim
     }
   }
 
-  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::string parent)
+  template <class PxLink>
+  PxTransform SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxLink*>& link_map, std::string parent)
   {
 #if GRIPPER_VISUAL
     if(link->visual != nullptr)
@@ -106,10 +107,12 @@ namespace sim
         origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
       }
 
-      if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
-        gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
-      else
-        gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
+      // if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
+      //   gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
+      // else
+      //   gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
+
+      return origin;
     }
   }
 

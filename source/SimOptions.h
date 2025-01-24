@@ -61,6 +61,11 @@
   #define SHOW_MILD_CONTACTS 1
 #endif
 
+#ifndef TF_SUBGROUPS
+  // @brief Update gripper configuration by looking at the ROS TF tree
+  #define TF_SUBGROUPS 0
+#endif
+
 #ifndef GRIPPER_VISUAL
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.

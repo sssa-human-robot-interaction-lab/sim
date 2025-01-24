@@ -11,6 +11,7 @@ else()
 endif()
 
 add_compile_definitions(NDEBUG)
+add_compile_definitions(USE_PCM=1)
 
 find_package(catkin REQUIRED
   # ros stack
@@ -78,7 +79,7 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
 )
 
-if (${CUDA} STREQUAL "CUDA-NOTFOUND")
+if (CUDA STREQUAL "CUDA-NOTFOUND")
   message(WARNING "CUDA not found, skipping CUDA libraries")
 else()
   message("CUDA found, adding CUDA libraries")

@@ -476,6 +476,7 @@ namespace sim
     pub.publish(markers);
   }
 
+#if TF_SUBGROUPS
   void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
   {
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
@@ -494,6 +495,7 @@ namespace sim
       }
     }
   }
+#endif
 
   struct SimROSDynamicReconfigure
   {
@@ -558,11 +560,15 @@ namespace sim
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
       viz = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+#if TF_SUBGROUPS
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
+#endif
     }
     ros::Timer update;
     ros::Timer viz;
+#if TF_SUBGROUPS
     ros::Timer tf;
+#endif
     tf::TransformListener* listener;
   };
 
