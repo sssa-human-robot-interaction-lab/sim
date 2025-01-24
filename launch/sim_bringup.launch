@@ -7,9 +7,13 @@
     <arg name="substeps" default="10"/>
     <arg name="contact_threshold" default="0.01"/>
 
-    <!-- Interactive parameters -->
+    <!-- Interactive markers parameters -->
     <arg name="bimanual" default="false"/>
     <arg name="interactive" default="true"/>
+
+    <!-- Dynamic reconfigure parameters -->
+    <param name="sim_control/task_scale" value="1.0"/>
+    <param name="sim_control/jpint_scale" value="1.0"/>
 
     <node name="sim" type="sim_node" pkg="sim" output="screen" required="true">
         <param name="loop_hz" value="$(arg loop_hz)"/>
