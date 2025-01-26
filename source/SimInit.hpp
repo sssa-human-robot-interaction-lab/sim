@@ -161,16 +161,16 @@ bool SimInit(ros::NodeHandle nh)
       SimInsertChainLink(new_articulation_ptr, chain[i], link_map);  
     }
 
+    gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
+
 #if TF_SUBGROUPS
     for (unsigned int j = 0; j < subgroup_links[i].size(); j++)
     {
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
 #else
-    SimInitGripperAggregate(urdf_model, end_effector, link_map);
+    SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map);
 #endif
-
-    gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
 
     gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);
     
