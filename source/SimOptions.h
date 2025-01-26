@@ -26,6 +26,11 @@
   #define USE_CUDA 0
 #endif
 
+#ifndef OMNI_PVD
+  // @brief Use the Omni PVD for debugging
+  #define OMNI_PVD 1
+#endif
+
 #ifndef USE_GSL
   // @brief Use the GNU Scientific Library for pseudo-inverse computation in place of Eigen (faster)
   #define USE_GSL 1
@@ -86,7 +91,7 @@
 
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
-  #define COLLISION_INFO 0
+  #define COLLISION_INFO 1
 #endif
 
 #ifndef CONTACT_INFO

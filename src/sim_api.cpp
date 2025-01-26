@@ -1,5 +1,7 @@
 #include <sim/sim_api.h>
 
+#include <fstream> 
+
 #include "../source/SimInit.hpp"  
 
 namespace sim
@@ -97,6 +99,17 @@ namespace sim
         ROS_ERROR_STREAM("Failed to retrieve contact_threshold");
         return false;
       }
+
+#if OMNI_PVD
+    time_t now = time(0);
+    struct tm tstruct;
+    char buf[80];
+    tstruct = *localtime(&now);
+    strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct);
+    std::string date_time(buf);
+    gOmniPvdPath = ros::package::getPath("sim") + "/" + date_time + ".ovd";
+    ROS_INFO_STREAM("Omni PVD path: " << gOmniPvdPath);
+#endif
       
       return SimInit(nh);
   }

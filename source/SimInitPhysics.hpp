@@ -138,6 +138,29 @@ void initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
+#if OMNI_PVD
+	gOmniPvd = PxCreateOmniPvd(*gFoundation);
+	if (!gOmniPvd)
+	{
+		printf("Error : could not create PxOmniPvd!");
+		return;
+	}
+	OmniPvdWriter* omniWriter = gOmniPvd->getWriter();
+	if (!omniWriter)
+	{
+		printf("Error : could not get an instance of PxOmniPvdWriter!");
+		return;
+	}
+	OmniPvdFileWriteStream* fStream = gOmniPvd->getFileWriteStream();
+	if (!fStream)
+	{
+		printf("Error : could not get an instance of PxOmniPvdFileWriteStream!");
+		return;
+	}
+	fStream->setFileName(gOmniPvdPath.c_str());
+	omniWriter->setWriteStream(static_cast<OmniPvdWriteStream*>(fStream));
+#endif
+
 #if USE_CUDA
 	PxCudaContextManagerDesc cudaContextManagerDesc;
 	gCudaContextManager = PxCreateCudaContextManager(*gFoundation, cudaContextManagerDesc, PxGetProfilerCallback());
@@ -150,7 +173,25 @@ void initPhysics()
 #endif
 
 	PxTolerancesScale scale;
+#if OMNI_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, NULL, gOmniPvd);
+
+	if (gPhysics->getOmniPvd())
+	{
+		if (!gPhysics->getOmniPvd()->startSampling())
+		{
+			printf("Error : could not start OmniPvd sampling!");
+			return;
+		}
+	}
+	else
+	{
+		printf("Error : could not start OmniPvd sampling!");
+		return;
+	}
+#else
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
+#endif
 
 	PxCookingParams params(scale);
 
@@ -269,6 +310,9 @@ void cleanupPhysics()
 	PX_RELEASE(gPhysics);
 #if USE_CUDA
 	PX_RELEASE(gCudaContextManager);
+#endif
+#if OMNI_PVD
+	PX_RELEASE(gOmniPvd);
 #endif
 	PX_RELEASE(gFoundation);
 }

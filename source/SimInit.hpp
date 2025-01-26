@@ -199,7 +199,7 @@ bool SimInit(ros::NodeHandle nh)
   rPose.points.resize(1);
   rSimulationData.data.resize(8);
 
-  gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
+  // gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
   ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gParams->horizon << " s)\033[0m");
   

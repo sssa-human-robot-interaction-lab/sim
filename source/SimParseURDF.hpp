@@ -114,6 +114,7 @@ namespace sim
 
       return origin;
     }
+    return PxTransform(PxIdentity);
   }
 
   void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::vector<urdf::LinkConstSharedPtr>& chain_links)

@@ -3,7 +3,7 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE release) 
+set(PX_BUILD_TYPE debug) 
 
 if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked" OR PX_BUILD_TYPE STREQUAL "release")
 else()
@@ -12,6 +12,7 @@ endif()
 
 add_compile_definitions(NDEBUG)
 add_compile_definitions(USE_PCM=1)
+add_compile_definitions(OMNI_PVD=1)
 
 find_package(catkin REQUIRED
   # ros stack
@@ -77,6 +78,7 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCooking_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPVDRuntime_64.so
 )
 
 if (CUDA STREQUAL "CUDA-NOTFOUND")

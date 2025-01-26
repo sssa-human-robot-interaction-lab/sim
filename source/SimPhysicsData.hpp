@@ -10,6 +10,12 @@
 
 #include "SimMath.hpp"
 
+#if OMNI_PVD
+  #include "omnipvd/PxOmniPvd.h"
+  #include "../pvdruntime/include/OmniPvdWriter.h"
+  #include "../pvdruntime/include/OmniPvdFileWriteStream.h"
+#endif
+
 namespace sim
 {
 #if USE_CUDA
@@ -78,6 +84,11 @@ namespace sim
   static SimTimes* gTimes = NULL;
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
+
+#if OMNI_PVD
+  static PxOmniPvd* gOmniPvd = NULL;
+  static std::string gOmniPvdPath;
+#endif
 
   struct SimArticulationData
   {
