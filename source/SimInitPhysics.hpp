@@ -201,6 +201,7 @@ void initPhysics()
 	}
 #elif USE_PVD
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
+	PxInitExtensions(*gPhysics, gPvd);
 #else
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 #endif
