@@ -24,6 +24,7 @@ namespace sim
   static PxDefaultAllocator		gAllocator;
   static PxDefaultErrorCallback	gErrorCallback;
   static PxFoundation*			gFoundation		= NULL;
+  static PxPvd*					gPvd			= NULL;
   static PxPhysics*				gPhysics		= NULL;
   static PxCooking*				gCooking		= NULL;
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;

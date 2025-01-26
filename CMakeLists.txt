@@ -11,8 +11,6 @@ else()
 endif()
 
 add_compile_definitions(NDEBUG)
-add_compile_definitions(USE_PCM=1)
-add_compile_definitions(OMNI_PVD=1)
 
 find_package(catkin REQUIRED
   # ros stack

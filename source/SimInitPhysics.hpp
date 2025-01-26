@@ -138,23 +138,33 @@ void initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
+#if USE_PVD
+	gPvd = PxCreatePvd(*gFoundation);
+	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate(PVD_HOST, 5425, 100);
+	if(!gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL))
+	{
+		printf("Error : could not connect to PVD!\n");
+		return;
+	}
+#endif
+
 #if OMNI_PVD
 	gOmniPvd = PxCreateOmniPvd(*gFoundation);
 	if (!gOmniPvd)
 	{
-		printf("Error : could not create PxOmniPvd!");
+		printf("Error : could not create PxOmniPvd!\n");
 		return;
 	}
 	OmniPvdWriter* omniWriter = gOmniPvd->getWriter();
 	if (!omniWriter)
 	{
-		printf("Error : could not get an instance of PxOmniPvdWriter!");
+		printf("Error : could not get an instance of PxOmniPvdWriter!\n");
 		return;
 	}
 	OmniPvdFileWriteStream* fStream = gOmniPvd->getFileWriteStream();
 	if (!fStream)
 	{
-		printf("Error : could not get an instance of PxOmniPvdFileWriteStream!");
+		printf("Error : could not get an instance of PxOmniPvdFileWriteStream!\n");
 		return;
 	}
 	fStream->setFileName(gOmniPvdPath.c_str());
@@ -180,15 +190,17 @@ void initPhysics()
 	{
 		if (!gPhysics->getOmniPvd()->startSampling())
 		{
-			printf("Error : could not start OmniPvd sampling!");
+			printf("Error : could not start OmniPvd sampling!\n");
 			return;
 		}
 	}
 	else
 	{
-		printf("Error : could not start OmniPvd sampling!");
+		printf("Error : could not start OmniPvd sampling!\n");
 		return;
 	}
+#elif USE_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
 #else
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 #endif
@@ -234,6 +246,20 @@ void initPhysics()
 
 	gScene = gPhysics->createScene(sceneDesc);
 
+#if USE_PVD
+	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
+	if(pvdClient)
+	{
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONSTRAINTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONTACTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
+	}
+	else
+	{
+		printf("Error : could not get an instance of PxPvdSceneClient!\n");
+		return;
+	}
+#endif
 	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
@@ -304,12 +330,20 @@ bool stepPhysics()
 void cleanupPhysics()
 {
 	PX_RELEASE(gStaticAggregate);
-  PX_RELEASE(gCooking);
+  	PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
 #if USE_CUDA
 	PX_RELEASE(gCudaContextManager);
+#endif
+#if USE_PVD
+	if(gPvd)
+	{
+		PxPvdTransport* transport = gPvd->getTransport();
+		gPvd->release();	gPvd = NULL;
+		PX_RELEASE(transport);
+	}
 #endif
 #if OMNI_PVD
 	PX_RELEASE(gOmniPvd);

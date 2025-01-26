@@ -28,7 +28,16 @@
 
 #ifndef OMNI_PVD
   // @brief Use the Omni PVD for debugging
-  #define OMNI_PVD 1
+  #define OMNI_PVD 0
+#endif
+
+#ifndef USE_PVD
+  // @brief Use the PhysX Visual Debugger for debugging
+  #define USE_PVD 1
+  #ifndef PVD_HOST
+    // @brief Host for the PVD
+    #define PVD_HOST "172.18.80.1"
+  #endif
 #endif
 
 #ifndef USE_GSL
