@@ -20,5 +20,5 @@ config/joint_limits.yaml
 doc
 
 # omniverse pvd
-*.ovd
+ovd/
 ```
