@@ -61,7 +61,7 @@ namespace sim
   }
 
   template <class PxLink>
-  PxTransform SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxLink*>& link_map, std::string parent)
+  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxLink*>& link_map, std::string parent, PxTransform joint = PxTransform(PxIdentity))
   {
 #if GRIPPER_VISUAL
     if(link->visual != nullptr)
@@ -75,7 +75,6 @@ namespace sim
       urdf::Pose pose = link->collision->origin;
 #endif
       PxShape* shape;
-      PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::MESH)
       {
 #if USE_CUDA && !GRIPPER_CONVEX
@@ -94,27 +93,27 @@ namespace sim
 #else
         urdf::Pose pose = link->collision->origin;
 #endif
-        origin = SimROSMsgToPx(pose);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
       assert(gCollisionMatrix->id.find(link->name) != gCollisionMatrix->id.end());
       shape->setSimulationFilterData(PxFilterData(SimActorType::eSUBGROUP,gCollisionMatrix->id[link->name],0,0));
+      shape->setLocalPose(joint);
 
+      PxTransform origin = SimROSMsgToPx(pose);
       if (geom->type == urdf::Geometry::CYLINDER)
       {
         origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
       }
-
-      // if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
-      //   gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
-      // else
-      //   gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
-
-      return origin;
+      
+#if TF_SUBGROUPS
+      if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
+        gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
+      else
+        gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
+#endif
     }
-    return PxTransform(PxIdentity);
   }
 
   void SimInsertSubgroupLink(urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map, std::vector<urdf::LinkConstSharedPtr>& chain_links)
