@@ -25,6 +25,35 @@ using namespace physx;
 
 namespace sim
 {
+     struct SimGripperLink
+     {
+          SimGripperLink(std::string name, PxRigidActor* link, PxTransform origin):
+               name(name),
+               link(link),
+               origin(origin)
+          {};
+          std::string name;
+          PxRigidActor* link;
+          PxTransform origin;
+     };
+
+     struct SimGripperData
+     {
+          SimGripperData(std::map<std::string, SimGripperLink*> link_map, PxArticulationLink* parent):
+               link_map(link_map),
+               parent(parent)
+          {};
+          void set_global_pose()
+          {
+               for (auto it = link_map.begin(); it != link_map.end(); ++it)
+               {
+                    it->second->link->setGlobalPose(parent->getGlobalPose()*it->second->origin);
+               }
+          }
+          std::map<std::string, SimGripperLink*> link_map;
+          PxArticulationLink* parent;
+     };
+
      struct SimTimes
      {
           template <typename T>

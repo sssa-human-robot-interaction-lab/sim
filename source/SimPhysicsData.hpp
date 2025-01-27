@@ -93,11 +93,12 @@ namespace sim
 
   struct SimArticulationData
   {
-    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
+    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints, SimGripperData* gripper):
       id(id),
       fixed_frame(fixed_frame),
       articulation(articulation),
-      effector(effector)
+      effector(effector),
+      gripper(gripper)
     {
       dofs = articulation->getDofs();
       joint_data_offset = scene_joints - dofs;
@@ -400,6 +401,8 @@ namespace sim
     SimKDLJacDotSolver* jac_dot;
 
     SimEnabled twist_mode = SimEnabled::eNONE;
+
+    SimGripperData* gripper;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

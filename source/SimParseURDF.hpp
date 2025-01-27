@@ -61,19 +61,32 @@ namespace sim
   }
 
   template <class PxLink>
-  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link, std::map<std::string, PxLink*>& link_map, std::string parent, PxTransform joint = PxTransform(PxIdentity))
+  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link_ptr, std::map<std::string, PxLink*>& link_map, std::string parent, PxTransform joint = PxTransform(PxIdentity))
   {
+    urdf::LinkSharedPtr link = std::make_shared<urdf::Link>(*link_ptr);
 #if GRIPPER_VISUAL
+    link->collision_array.clear();    
     if(link->visual != nullptr)
     {
-      urdf::GeometrySharedPtr geom = link->visual->geometry;
-      urdf::Pose pose = link->visual->origin;
+      link->visual_array.push_back(link->visual);
+    }
+    for(auto visual : link->visual_array)
+    {
+      link->collision_array.push_back(urdf::CollisionSharedPtr(new urdf::Collision()));
+      link->collision_array.back()->geometry = visual->geometry;
+      link->collision_array.back()->origin = visual->origin;
+    }
 #else
     if(link->collision != nullptr)
     {
-      urdf::GeometrySharedPtr geom = link->collision->geometry;
-      urdf::Pose pose = link->collision->origin;
+      link->collision_array.push_back(link->collision);
+    }
 #endif
+    for (auto it : link->collision_array)
+    {
+      urdf::GeometrySharedPtr geom = it->geometry;
+      urdf::Pose pose = it->origin;
+      
       PxShape* shape;
       if (geom->type == urdf::Geometry::MESH)
       {
@@ -88,11 +101,6 @@ namespace sim
       else
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gMaterial);
-#if GRIPPER_VISUAL
-        urdf::Pose pose = link->visual->origin;
-#else
-        urdf::Pose pose = link->collision->origin;
-#endif
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());

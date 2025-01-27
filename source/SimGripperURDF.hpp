@@ -49,25 +49,33 @@ namespace sim
         return origin;
     }
 
-    void SimInitGripperAggregate(PxAggregate* aggregate, urdf::Model urdf_model, std::string parent, std::map<std::string, PxArticulationLink*> link_map)
+    SimGripperData* SimInitGripperAggregate(PxAggregate* aggregate, urdf::Model urdf_model, std::string end_effector, std::map<std::string, PxArticulationLink*> link_map, std::vector<urdf::LinkConstSharedPtr> chain_links)
     {
+        std::string parent = SimGetParentCollisionChainLink(urdf_model.getLink(end_effector), chain_links)->name;
 
         std::vector<urdf::JointConstSharedPtr> revolute_joints;
 
-        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(parent), &revolute_joints, link_map, parent);
+        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(end_effector), &revolute_joints, link_map, parent);
 
         std::map<std::string, PxRigidActor*> aggregate_map;
+        std::map<std::string, SimGripperLink*> gripper_map;
+
+        PxAggregate* gripper_aggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, false));
 
         for (auto joint : revolute_joints)
         {
             aggregate_map[joint->name] = gPhysics->createRigidDynamic(PxTransform(PxIdentity));
             aggregate_map[joint->name]->setName(joint->name.c_str());
             SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map, joint->name);
-            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model);
+            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, end_effector, urdf_model);
             PxFixedJointCreate(*gPhysics, link_map[parent], origin, aggregate_map[joint->name], PxTransform(PxIdentity));
-            aggregate->addActor(*aggregate_map[joint->name]);
-            break;
+            gripper_aggregate->addActor(*aggregate_map[joint->name]);
+            gripper_map[joint->name] = new SimGripperLink(joint->name, aggregate_map[joint->name], origin);
         }
+
+        gScene->addAggregate(*gripper_aggregate);
+
+        return new SimGripperData(gripper_map, link_map[parent]);
 
     }
                         

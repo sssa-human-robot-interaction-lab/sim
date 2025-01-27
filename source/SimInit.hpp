@@ -169,18 +169,24 @@ bool SimInit(ros::NodeHandle nh)
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
 #else
-    SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map);
+    SimGripperData* gripper = SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map, chain_links[i]);
 #endif
 
     gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);
     
     gScene->addAggregate(*gArticulationAggregates[i]);
 
-    gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
+    gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size(), gripper);
 #if !USE_GSL
     gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
 #endif
   }   
+
+  for (unsigned int i = 0; i < gArticulationPtrBuffer.size(); i++)
+  {
+    gArticulationPtrBuffer[i]->solve_fk();
+    gArticulationPtrBuffer[i]->gripper->set_global_pose();
+  }
 
   gRoot = urdf_model.getRoot()->name;
 
@@ -199,7 +205,7 @@ bool SimInit(ros::NodeHandle nh)
   rPose.points.resize(1);
   rSimulationData.data.resize(8);
 
-  // gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
+  gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
   ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gParams->horizon << " s)\033[0m");
   

@@ -93,6 +93,9 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 		return PxFilterFlag::eKILL;
 	}
 	gCollisionMatrix->end_stream("ENABLED");
+#if COLLISION_INFO && COUT_COLLISION_INFO
+	std::cout << gCollisionMatrix->info.back() << std::endl;
+#endif
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -339,12 +342,9 @@ void cleanupPhysics()
 	PX_RELEASE(gCudaContextManager);
 #endif
 #if USE_PVD
-	if(gPvd)
-	{
-		PxPvdTransport* transport = gPvd->getTransport();
-		gPvd->release();	gPvd = NULL;
-		PX_RELEASE(transport);
-	}
+	PxPvdTransport* transport = gPvd->getTransport();
+	PX_RELEASE(transport);
+	PX_RELEASE(gPvd);
 #endif
 #if OMNI_PVD
 	PX_RELEASE(gOmniPvd);
