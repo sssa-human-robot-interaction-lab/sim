@@ -28,7 +28,7 @@ namespace sim
 
     void SimInsertSubgroupLinksAfterRevolute(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*> aggregate_map, std::string parent, PxTransform origin = PxTransform(PxIdentity))
     {
-        PxTransform pose = origin * SimROSMsgToPx(link->parent_joint->parent_to_joint_origin_transform);
+        PxTransform pose = origin * SimROSMsgToPx(link->parent_joint->parent_to_joint_origin_transform) ;
         SimInsertSubgroupLinkShape(link, aggregate_map, parent, pose);
         for (auto child_link : link->child_links)
         {
@@ -38,10 +38,13 @@ namespace sim
 
     PxTransform SimGetRevoluteJointOrigin(std::string joint_name, std::string parent, urdf::Model urdf_model , PxTransform origin = PxTransform(PxIdentity))
     {
-        origin = SimROSMsgToPx(urdf_model.getJoint(joint_name)->parent_to_joint_origin_transform) * origin;
         if (urdf_model.getJoint(joint_name)->parent_link_name != parent)
         {
-            origin = SimGetRevoluteJointOrigin(urdf_model.getLink(urdf_model.getJoint(joint_name)->parent_link_name)->parent_joint->name, parent, urdf_model, origin) * origin;
+            origin = SimGetRevoluteJointOrigin(urdf_model.getLink(urdf_model.getJoint(joint_name)->parent_link_name)->parent_joint->name, parent, urdf_model, origin);
+        }
+        else
+        {
+            origin = SimROSMsgToPx(urdf_model.getLink(urdf_model.getJoint(joint_name)->child_link_name)->parent_joint->parent_to_joint_origin_transform) * origin;
         }
         return origin;
     }
