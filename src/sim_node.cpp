@@ -43,7 +43,12 @@ int main(int argc, char ** argv)
   
   rate.start();
 
+# define SIM_STEPS 0
+#if SIM_STEPS > 0
+  for (unsigned int i = 0; i < SIM_STEPS; i++)
+#else
   while (ros::ok())
+#endif
   {
     
     if(!SimAdvanceTimed())
