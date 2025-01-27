@@ -209,6 +209,10 @@ namespace sim
     {
       gArticulationPtr->solve_fk();
     }
+    for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      it->second.read();
+    }
   }
 
 } // namespace sim

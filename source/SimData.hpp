@@ -25,6 +25,30 @@ using namespace physx;
 
 namespace sim
 {
+
+     struct SimRevoluteJoint
+     {
+          SimRevoluteJoint(std::string name, PxRevoluteJoint* joint, PxU16 id):
+               name(name),
+               joint(joint),
+               id(id)
+          {};
+          void id_offset(PxU16 offset)
+          {
+               id += offset;
+          }
+          void read()
+          {
+               position = joint->getAngle();
+               velocity = joint->getVelocity();
+          }
+          std::string name;
+          PxU8 id;
+          PxReal position = 0.f;
+          PxReal velocity = 0.f;
+          PxRevoluteJoint* joint;
+     };
+
      struct SimGripperLink
      {
           SimGripperLink(std::string name, PxRigidActor* link, PxTransform origin):

@@ -57,6 +57,7 @@ namespace sim
 
         std::map<std::string, PxRigidActor*> aggregate_map;
         std::map<std::string, SimGripperLink*> gripper_map;
+        std::map<std::string, PxRevoluteJoint*> joint_map;
 
         PxAggregate* gripper_aggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, false));
 
@@ -64,15 +65,33 @@ namespace sim
         {
             aggregate_map[joint->name] = gPhysics->createRigidDynamic(PxTransform(PxIdentity));
             aggregate_map[joint->name]->setName(joint->name.c_str());
+            
             SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map, joint->name);
             PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0)));
+
             PxRevoluteJoint* revolute_joint = PxRevoluteJointCreate(*gPhysics, aggregate_map[joint->name], PxTransform(PxIdentity), link_map[parent], origin);
-            revolute_joint->setRevoluteJointFlag(PxRevoluteJointFlag::eDRIVE_ENABLED, true);
             revolute_joint->setInvMassScale1(0.0f);
             revolute_joint->setInvInertiaScale1(0.0f);
-            revolute_joint->setDriveVelocity(0.0f);
+            revolute_joint->setLimit(PxJointAngularLimitPair(joint->limits->lower, joint->limits->upper));
+            revolute_joint->setRevoluteJointFlag(PxRevoluteJointFlag::eLIMIT_ENABLED, true);
+            
+            joint_map[joint->name] = revolute_joint;
+            
+            if (joint->mimic == nullptr)
+            {
+                revolute_joint->setRevoluteJointFlag(PxRevoluteJointFlag::eDRIVE_ENABLED, true);
+                gRevoluteJoints->emplace(joint->name, SimRevoluteJoint(joint->name, revolute_joint, gRevoluteJoints->size()));
+            }
+            
             gripper_aggregate->addActor(*aggregate_map[joint->name]);
             gripper_map[joint->name] = new SimGripperLink(joint->name, aggregate_map[joint->name], origin);
+        }
+
+        for (auto joint : revolute_joints | boost::adaptors::filtered([](urdf::JointConstSharedPtr joint){return joint->mimic != nullptr;}))
+        { 
+            PxGearJoint* gear_joint = PxGearJointCreate(*gPhysics, aggregate_map[joint->name], PxTransform(PxIdentity), aggregate_map[joint->mimic->joint_name], PxTransform(PxIdentity));
+            gear_joint->setHinges(joint_map[joint->name], joint_map[joint->mimic->joint_name]);
+            gear_joint->setGearRatio(-joint->mimic->multiplier);
         }
 
         gScene->addAggregate(*gripper_aggregate);

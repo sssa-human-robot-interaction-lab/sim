@@ -291,6 +291,14 @@ namespace sim
       rJointState.velocity[it->second.id] = it->second.velocity;
       rJointState.effort[it->second.id] = it->second.px_action;
     }
+#if !TF_SUBGROUPS
+    for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      rJointState.position[it->second.id] = it->second.position;
+      rJointState.velocity[it->second.id] = it->second.velocity;
+      rJointState.effort[it->second.id] = 0.0;
+    }
+#endif
     pub->joint_states.publish(rJointState);
 
     for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
