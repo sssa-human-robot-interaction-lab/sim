@@ -43,7 +43,7 @@ int main(int argc, char ** argv)
   
   rate.start();
 
-# define SIM_STEPS 0
+#define SIM_STEPS 0
 #if SIM_STEPS > 0
   for (unsigned int i = 0; i < SIM_STEPS; i++)
 #else
@@ -68,6 +68,9 @@ int main(int argc, char ** argv)
   
   }
 
+#if SIM_STEPS > 0
+  ROS_WARN_STREAM("Simulation steps completed");
+#endif
   spinner.stop();
   SimCleanupPhysics();
 

@@ -109,13 +109,13 @@ namespace sim
       shape->setSimulationFilterData(PxFilterData(SimActorType::eSUBGROUP,gCollisionMatrix->id[link->name],0,0));
       shape->setLocalPose(joint);
 
+#if TF_SUBGROUPS
       PxTransform origin = SimROSMsgToPx(pose);
       if (geom->type == urdf::Geometry::CYLINDER)
       {
         origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
       }
       
-#if TF_SUBGROUPS
       if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
         gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
       else

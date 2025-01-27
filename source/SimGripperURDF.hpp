@@ -28,25 +28,23 @@ namespace sim
 
     void SimInsertSubgroupLinksAfterRevolute(urdf::LinkConstSharedPtr link, std::map<std::string, PxRigidActor*> aggregate_map, std::string parent, PxTransform origin = PxTransform(PxIdentity))
     {
-        PxTransform pose = origin * SimROSMsgToPx(link->parent_joint->parent_to_joint_origin_transform) ;
-        SimInsertSubgroupLinkShape(link, aggregate_map, parent, pose);
+        SimInsertSubgroupLinkShape(link, aggregate_map, parent, origin*PxTransform(PxQuat(PxHalfPi, PxVec3(0, -1, 0))));
         for (auto child_link : link->child_links)
         {
+            PxTransform pose = origin * SimROSMsgToPx(child_link->parent_joint->parent_to_joint_origin_transform);
             SimInsertSubgroupLinksAfterRevolute(child_link, aggregate_map, parent, pose);
         }
     }
 
     PxTransform SimGetRevoluteJointOrigin(std::string joint_name, std::string parent, urdf::Model urdf_model , PxTransform origin = PxTransform(PxIdentity))
     {
-        if (urdf_model.getJoint(joint_name)->parent_link_name != parent)
+        urdf::JointConstSharedPtr joint = urdf_model.getJoint(joint_name);
+        origin = SimROSMsgToPx(joint->parent_to_joint_origin_transform) * origin;
+        if (joint->parent_link_name == parent)
         {
-            origin = SimGetRevoluteJointOrigin(urdf_model.getLink(urdf_model.getJoint(joint_name)->parent_link_name)->parent_joint->name, parent, urdf_model, origin);
+            return origin;
         }
-        else
-        {
-            origin = SimROSMsgToPx(urdf_model.getLink(urdf_model.getJoint(joint_name)->child_link_name)->parent_joint->parent_to_joint_origin_transform) * origin;
-        }
-        return origin;
+        return SimGetRevoluteJointOrigin(urdf_model.getLink(joint->parent_link_name)->parent_joint->name, parent, urdf_model, origin);
     }
 
     SimGripperData* SimInitGripperAggregate(PxAggregate* aggregate, urdf::Model urdf_model, std::string end_effector, std::map<std::string, PxArticulationLink*> link_map, std::vector<urdf::LinkConstSharedPtr> chain_links)
@@ -55,7 +53,7 @@ namespace sim
 
         std::vector<urdf::JointConstSharedPtr> revolute_joints;
 
-        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(end_effector), &revolute_joints, link_map, parent);
+        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(parent), &revolute_joints, link_map, parent);
 
         std::map<std::string, PxRigidActor*> aggregate_map;
         std::map<std::string, SimGripperLink*> gripper_map;
@@ -67,8 +65,12 @@ namespace sim
             aggregate_map[joint->name] = gPhysics->createRigidDynamic(PxTransform(PxIdentity));
             aggregate_map[joint->name]->setName(joint->name.c_str());
             SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map, joint->name);
-            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, end_effector, urdf_model);
-            PxFixedJointCreate(*gPhysics, link_map[parent], origin, aggregate_map[joint->name], PxTransform(PxIdentity));
+            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0)));
+            PxRevoluteJoint* revolute_joint = PxRevoluteJointCreate(*gPhysics, aggregate_map[joint->name], PxTransform(PxIdentity), link_map[parent], origin);
+            revolute_joint->setRevoluteJointFlag(PxRevoluteJointFlag::eDRIVE_ENABLED, true);
+            revolute_joint->setInvMassScale1(0.0f);
+            revolute_joint->setInvInertiaScale1(0.0f);
+            revolute_joint->setDriveVelocity(0.0f);
             gripper_aggregate->addActor(*aggregate_map[joint->name]);
             gripper_map[joint->name] = new SimGripperLink(joint->name, aggregate_map[joint->name], origin);
         }
