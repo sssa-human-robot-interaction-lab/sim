@@ -67,25 +67,35 @@ namespace sim
 
      struct SimRevoluteJoint
      {
-          SimRevoluteJoint(std::string name, PxRevoluteJoint* joint, PxU16 id):
+          SimRevoluteJoint(std::string name, PxArticulationJointReducedCoordinate* joint, PxU16 id):
                name(name),
                joint(joint),
                id(id)
           {};
+          SimRevoluteJoint(std::string name, PxReal angle, PxU16 id):
+               name(name),
+               id(id)
+          {
+               joint = nullptr;
+               position = angle;
+          };
           void id_offset(PxU16 offset)
           {
                id += offset;
           }
           void read()
           {
-               position = joint->getAngle();
-               velocity = joint->getVelocity();
+               if(joint != nullptr)
+               {
+                    position = joint->getJointPosition(PxArticulationAxis::eSWING2);
+                    velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
+               }
           }
           std::string name;
           PxU8 id;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
-          PxRevoluteJoint* joint;
+          PxArticulationJointReducedCoordinate* joint;
      };
 
      struct SimGripperLink
@@ -102,19 +112,16 @@ namespace sim
 
      struct SimGripperData
      {
-          SimGripperData(std::map<std::string, SimGripperLink*> link_map, PxArticulationLink* parent):
-               link_map(link_map),
+          SimGripperData(PxArticulationReducedCoordinate* articulation, PxArticulationLink* parent):
+               articulation(articulation),
                parent(parent)
           {};
           void set_global_pose()
           {
-               for (auto it = link_map.begin(); it != link_map.end(); ++it)
-               {
-                    it->second->link->setGlobalPose(parent->getGlobalPose()*it->second->origin);
-               }
+               articulation->setRootGlobalPose(parent->getGlobalPose());
           }
-          std::map<std::string, SimGripperLink*> link_map;
           PxArticulationLink* parent;
+          PxArticulationReducedCoordinate* articulation;
      };
 
      struct SimTimes

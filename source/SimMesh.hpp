@@ -136,6 +136,7 @@ namespace sim
   {
     PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, visual ? link->visual->origin : link->collision->origin, SDF_SPACING);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+    PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], 1.f);
     return shape;
   }
 
@@ -144,6 +145,7 @@ namespace sim
   {
     PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, visual ? link->visual->origin : link->collision->origin);
     PxShape* shape = PxRigidActorExt::createExclusiveShape(*link_map[link->name], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+    PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], 1.f);
     return shape;
   }
 

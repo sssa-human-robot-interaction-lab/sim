@@ -29,24 +29,24 @@ namespace sim
       return SimGetParentCollisionChainLink(link->getParent(), chain_links);
   }
 
-  template <class LinkMap>
-  PxShape* SimCreateLinkPrimitiveShape(urdf::GeometrySharedPtr geom, std::string parent, std::map<std::string, LinkMap>& link_map, PxMaterial* material = gMaterial)
+  template <class PxLink>
+  PxShape* SimCreateLinkPrimitiveShape(urdf::GeometrySharedPtr geom, PxLink* parent, PxMaterial* material = gMaterial)
   {
       if (geom->type == urdf::Geometry::BOX)
       {
         urdf::Box* box = static_cast<urdf::Box*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxBoxGeometry(box->dim.x/2.f, box->dim.y/2.f, box->dim.z/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        return PxRigidActorExt::createExclusiveShape(*parent, PxBoxGeometry(box->dim.x/2.f, box->dim.y/2.f, box->dim.z/2.f), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::CYLINDER)
       {
         urdf::Cylinder* cylinder = static_cast<urdf::Cylinder*>(geom.get());
         PxReal height = cylinder->length/2.f - cylinder->radius;
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxCapsuleGeometry(cylinder->radius, PxClamp(height, 0.0f, PX_MAX_F32)), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        return PxRigidActorExt::createExclusiveShape(*parent, PxCapsuleGeometry(cylinder->radius, PxClamp(height, 0.0f, PX_MAX_F32)), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       else if (geom->type == urdf::Geometry::SPHERE)
       {
         urdf::Sphere* sphere = static_cast<urdf::Sphere*>(geom.get());
-        return PxRigidActorExt::createExclusiveShape(*link_map[parent], PxSphereGeometry(sphere->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        return PxRigidActorExt::createExclusiveShape(*parent, PxSphereGeometry(sphere->radius), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
       }
       return nullptr;
   }
@@ -61,7 +61,7 @@ namespace sim
   }
 
   template <class PxLink>
-  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link_ptr, std::map<std::string, PxLink*>& link_map, std::string parent, PxTransform joint = PxTransform(PxIdentity))
+  void SimInsertSubgroupLinkShape(urdf::LinkConstSharedPtr link_ptr, PxLink* parent, PxTransform joint = PxTransform(PxIdentity))
   {
     urdf::LinkSharedPtr link = std::make_shared<urdf::Link>(*link_ptr);
 #if GRIPPER_VISUAL
@@ -92,15 +92,18 @@ namespace sim
       {
 #if USE_CUDA && !GRIPPER_CONVEX
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, HIGH_RES_SDF_SPACING);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = PxRigidActorExt::createExclusiveShape(*parent, PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
 #else
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
-        shape = PxRigidActorExt::createExclusiveShape(*link_map[parent], PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        shape = PxRigidActorExt::createExclusiveShape(*parent, PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
 #endif
       }
       else
       {
-        shape = SimCreateLinkPrimitiveShape(geom, parent, link_map, gMaterial);
+        shape = SimCreateLinkPrimitiveShape(geom, parent, gMaterial);
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
@@ -128,7 +131,7 @@ namespace sim
   {
 
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
-    SimInsertSubgroupLinkShape(link, link_map, parent);
+    SimInsertSubgroupLinkShape(link, link_map[parent]);
   }
 
   void SimGetChainLinks(std::vector<urdf::LinkConstSharedPtr>* chain_links, urdf::Model urdf, std::string root, std::string tip)
@@ -175,7 +178,7 @@ namespace sim
       }
       else
       {
-        shape = SimCreateLinkPrimitiveShape(collision.first, link->name, link_map);
+        shape = SimCreateLinkPrimitiveShape(collision.first, link_map[link->name]);
         origin = SimROSMsgToPx(collision.second);
         if (collision.first->type == urdf::Geometry::CYLINDER)
         {
@@ -283,7 +286,7 @@ namespace sim
       }
       else
       {
-        shape = SimCreateLinkPrimitiveShape(geom, link->name, link_map);
+        shape = SimCreateLinkPrimitiveShape(geom, link_map[link->name]);
         origin = SimROSMsgToPx(link->collision->origin);
         if (geom->type == urdf::Geometry::CYLINDER)
         {

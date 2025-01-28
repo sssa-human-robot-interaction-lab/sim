@@ -175,7 +175,7 @@ bool SimInit(ros::NodeHandle nh)
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
 #else
-    SimGripperData* gripper = SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map, chain_links[i], disabled_joints, limited_joints);
+    SimGripperData* gripper = SimInitGripperAggregate(urdf_model, end_effector, link_map, chain_links[i], disabled_joints, limited_joints);
 #endif
 
     gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);
