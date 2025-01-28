@@ -93,17 +93,17 @@ namespace sim
 #if USE_CUDA && !GRIPPER_CONVEX
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, HIGH_RES_SDF_SPACING);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
+        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
 #else
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
+        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
 #endif
       }
       else
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, gMaterial);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
+        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
@@ -209,17 +209,6 @@ namespace sim
     link_map[link->name]->setName(link->name.c_str());
 
     SimInsertChainLinkShape(link, link_map);
-
-    if(link->inertial != nullptr)
-    {
-        link_map[link->name]->setCMassLocalPose(SimROSMsgToPx(link->inertial->origin));
-    }
-    else
-    {
-        link_map[link->name]->setCMassLocalPose(PxTransform(PxIdentity));
-    }
-    // link_map[link->name]->setMass(1e-3f);
-    // link_map[link->name]->setMassSpaceInertiaTensor(PxVec3(1e-3f));
 
     PxArticulationJointReducedCoordinate* joint = static_cast<PxArticulationJointReducedCoordinate*>(link_map[link->name]->getInboundJoint());
 

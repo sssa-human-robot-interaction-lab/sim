@@ -108,6 +108,11 @@
   #define CONTACT_INFO 0
 #endif
 
+#ifndef MASS_MAGNITUDE
+  // @brief Magnitude of the mass of the objects: gripper links are 10^(2*MASS_MAGNITUDE) times heavier than the default
+  #define MASS_MAGNITUDE 3
+#endif
+
 #ifndef SDF
   // @brief Use signed distance fields for collision detection (faster but less accurate, typically not recommended)
   #define SDF 0

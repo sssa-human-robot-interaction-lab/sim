@@ -59,6 +59,7 @@ namespace sim
         
         PxArticulationReducedCoordinate* gripper = gPhysics->createArticulationReducedCoordinate();
         gripper->setArticulationFlag(PxArticulationFlag::eDISABLE_SELF_COLLISION, true);
+        gripper->setSolverIterationCounts(1U,1U);
         
         PxArticulationLink* gripper_base = gripper->createLink(NULL, PxTransform(PxIdentity));
         PxFixedJoint* fixed_joint = PxFixedJointCreate(*gPhysics, gripper_base, PxTransform(PxIdentity), link_map[parent], PxTransform(PxIdentity));
