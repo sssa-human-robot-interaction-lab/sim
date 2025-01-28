@@ -6,21 +6,21 @@
 namespace sim
 {
 
-    void SimInsertSubgroupLinksUntilRevolute(urdf::LinkConstSharedPtr link, std::vector<urdf::JointConstSharedPtr>* revolute_joints, std::map<std::string, PxArticulationLink*>& link_map, std::string parent, PxTransform origin = PxTransform(PxIdentity))
+    void SimInsertSubgroupLinksUntilRevolute(urdf::LinkConstSharedPtr link, std::vector<urdf::JointConstSharedPtr>* revolute_joints, std::map<std::string, PxArticulationLink*>& link_map, std::string parent, std::map<std::string, double> disabled_joints, PxTransform origin = PxTransform(PxIdentity))
     {
         for (unsigned int i = 0; i < link->child_links.size(); i++)
         {
-            if (link->child_links[i]->parent_joint->type == urdf::Joint::REVOLUTE)
+            if (link->child_links[i]->parent_joint->type == urdf::Joint::REVOLUTE && disabled_joints.find(link->child_links[i]->parent_joint->name) == disabled_joints.end())
             {
                 revolute_joints->push_back(link->child_links[i]->parent_joint);
             }
             else
             {       
-                if (link->child_links[i]->parent_joint->type == urdf::Joint::FIXED)
+                if (link->child_links[i]->parent_joint->type == urdf::Joint::FIXED || disabled_joints.find(link->child_links[i]->parent_joint->name) != disabled_joints.end())                    
                 {
                     PxTransform pose = origin * SimROSMsgToPx(link->child_links[i]->parent_joint->parent_to_joint_origin_transform);
                     SimInsertSubgroupLinkShape(link->child_links[i], link_map, parent, pose);
-                    SimInsertSubgroupLinksUntilRevolute(link->child_links[i], revolute_joints, link_map, parent, pose);
+                    SimInsertSubgroupLinksUntilRevolute(link->child_links[i], revolute_joints, link_map, parent, disabled_joints, pose);
                 }
             }
         }
@@ -47,13 +47,13 @@ namespace sim
         return SimGetRevoluteJointOrigin(urdf_model.getLink(joint->parent_link_name)->parent_joint->name, parent, urdf_model, origin);
     }
 
-    SimGripperData* SimInitGripperAggregate(PxAggregate* aggregate, urdf::Model urdf_model, std::string end_effector, std::map<std::string, PxArticulationLink*> link_map, std::vector<urdf::LinkConstSharedPtr> chain_links)
+    SimGripperData* SimInitGripperAggregate(PxAggregate* aggregate, urdf::Model urdf_model, std::string end_effector, std::map<std::string, PxArticulationLink*> link_map, std::vector<urdf::LinkConstSharedPtr> chain_links, std::map<std::string, double> disabled_joints, std::map<std::string, SimUserJointLimits*> limited_joints)
     {
         std::string parent = SimGetParentCollisionChainLink(urdf_model.getLink(end_effector), chain_links)->name;
 
         std::vector<urdf::JointConstSharedPtr> revolute_joints;
 
-        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(parent), &revolute_joints, link_map, parent);
+        SimInsertSubgroupLinksUntilRevolute(urdf_model.getLink(parent), &revolute_joints, link_map, parent, disabled_joints);
 
         std::map<std::string, PxRigidActor*> aggregate_map;
         std::map<std::string, SimGripperLink*> gripper_map;
@@ -72,7 +72,12 @@ namespace sim
             PxRevoluteJoint* revolute_joint = PxRevoluteJointCreate(*gPhysics, aggregate_map[joint->name], PxTransform(PxIdentity), link_map[parent], origin);
             revolute_joint->setInvMassScale1(0.0f);
             revolute_joint->setInvInertiaScale1(0.0f);
-            revolute_joint->setLimit(PxJointAngularLimitPair(joint->limits->lower, joint->limits->upper));
+            PxJointAngularLimitPair limit = PxJointAngularLimitPair(joint->limits->lower, joint->limits->upper);
+            if (limited_joints.find(joint->name) != limited_joints.end()) 
+            {
+                limited_joints[joint->name]->update(&limit);
+            }
+            revolute_joint->setLimit(limit);
             revolute_joint->setRevoluteJointFlag(PxRevoluteJointFlag::eLIMIT_ENABLED, true);
             
             joint_map[joint->name] = revolute_joint;

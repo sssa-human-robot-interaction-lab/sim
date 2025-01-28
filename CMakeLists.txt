@@ -60,6 +60,7 @@ include_directories(
   include
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
+  $ENV{PX_ROOT_DIR}/pvdruntime
   )
 
 add_executable(${PROJECT_NAME}_combined_hw_interface src/${PROJECT_NAME}_combined_hw_interface.cpp)

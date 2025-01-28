@@ -25,6 +25,45 @@ using namespace physx;
 
 namespace sim
 {
+     struct SimUserJointLimits
+     {
+          SimUserJointLimits(std::string name):
+               joint_name(name)
+          {}
+
+          void update(PxJointAngularLimitPair* pair)
+          {
+               if (lower) pair->lower = lower_limit;
+               if (upper) pair->upper = upper_limit;
+          }
+
+          std::string info()
+          {
+               std::stringstream info_stream;
+               switch ((lower ? 1 : 0) | (upper ? 2 : 0))
+               {
+               case 3: // both lower and upper are true
+               info_stream << "User defined joint limits: [" << lower_limit << ", " << upper_limit << "] for joint " << joint_name;
+               break;
+               case 1: // only lower is true
+               info_stream << "User defined lower joint limit " << lower_limit << " for joint " << joint_name;
+               break;
+               case 2: // only upper is true
+               info_stream << "User defined upper joint limit " << upper_limit << " for joint " << joint_name;
+               break;
+               default:
+               info_stream << "No limits defined for joint " << joint_name;
+               break;
+               }
+               return info_stream.str();
+          }
+
+          std::string joint_name;
+          bool lower = false;
+          bool upper = false;
+          double lower_limit = 0;
+          double upper_limit = 0;
+     };
 
      struct SimRevoluteJoint
      {

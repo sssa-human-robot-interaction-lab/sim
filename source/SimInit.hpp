@@ -4,6 +4,7 @@
 #include "SimInitPhysics.hpp"
 #include "SimGripperURDF.hpp"
 #include "SimROS.hpp"
+#include "SimROSParams.hpp"
 
 bool SimInit(ros::NodeHandle nh)
 {
@@ -122,6 +123,11 @@ bool SimInit(ros::NodeHandle nh)
 
   gTimes->total = 0.f;
 
+#if !TF_SUBGROUPS
+  std::map<std::string, double> disabled_joints = SimROSGetUserDisabledJoints(&nh, urdf_model);
+  std::map<std::string, SimUserJointLimits*> limited_joints = SimROSGetUserLimitedJoints(&nh, urdf_model);
+#endif
+
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
   for (unsigned int i = 0; i < other_links.size(); i++)
@@ -169,7 +175,7 @@ bool SimInit(ros::NodeHandle nh)
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
 #else
-    SimGripperData* gripper = SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map, chain_links[i]);
+    SimGripperData* gripper = SimInitGripperAggregate(gArticulationAggregates[i], urdf_model, end_effector, link_map, chain_links[i], disabled_joints, limited_joints);
 #endif
 
     gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);

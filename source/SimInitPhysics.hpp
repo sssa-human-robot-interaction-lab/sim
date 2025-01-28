@@ -186,9 +186,17 @@ void initPhysics()
 #endif
 
 	PxTolerancesScale scale;
-#if OMNI_PVD
+#if OMNI_PVD && USE_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd, gOmniPvd);
+#elif OMNI_PVD
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, NULL, gOmniPvd);
+#elif USE_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
+#else
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
+#endif
 
+#if OMNI_PVD
 	if (gPhysics->getOmniPvd())
 	{
 		if (!gPhysics->getOmniPvd()->startSampling())
@@ -202,11 +210,10 @@ void initPhysics()
 		printf("Error : could not start OmniPvd sampling!\n");
 		return;
 	}
-#elif USE_PVD
-	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
+#endif
+
+#if USE_PVD
 	PxInitExtensions(*gPhysics, gPvd);
-#else
-	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
 #endif
 
 	PxCookingParams params(scale);
@@ -299,7 +306,7 @@ void initPhysics()
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	
-  	gCoefficients = new SimCoefficients(gParams->horizon);
+	gCoefficients = new SimCoefficients(gParams->horizon);
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
@@ -335,7 +342,7 @@ bool stepPhysics()
 void cleanupPhysics()
 {
 	PX_RELEASE(gStaticAggregate);
-  	PX_RELEASE(gCooking);
+	PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
@@ -343,9 +350,7 @@ void cleanupPhysics()
 	PX_RELEASE(gCudaContextManager);
 #endif
 #if USE_PVD
-	PxPvdTransport* transport = gPvd->getTransport();
-	PX_RELEASE(transport);
-	PX_RELEASE(gPvd);
+	PxCloseExtensions();
 #endif
 #if OMNI_PVD
 	PX_RELEASE(gOmniPvd);

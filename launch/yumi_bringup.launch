@@ -5,7 +5,7 @@
   <arg name="home" default="false"/>
   <arg name="scene" default="none"/>
   <arg name="interactive" default="true"/>
-  <arg name="user_collisions" default="false"/>
+  <arg name="user_defined" default="false"/>
   <arg name="joint_state_publisher" default="false"/>
 
   <!-- Simulation parameters -->
@@ -15,7 +15,7 @@
   <arg name="contact_threshold" default="0.005"/>
 
   <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
-  <rosparam if="$(arg user_collisions)" command="load" file="$(find sim)/config/user_collisions.yaml" />
+  <rosparam if="$(arg user_defined)" command="load" file="$(find sim)/config/user_defined.yaml" />
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 

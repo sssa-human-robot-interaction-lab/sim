@@ -44,7 +44,7 @@ int main(int argc, char ** argv)
   
   rate.start();
 
-#define SIM_STEPS 100
+#define SIM_STEPS 0
 #if SIM_STEPS > 0
   float duration = 0;
   for (unsigned int i = 0; i < SIM_STEPS; i++)
@@ -74,7 +74,7 @@ int main(int argc, char ** argv)
   }
 #if SIM_STEPS > 0
   ROS_INFO_STREAM("Simulation step time: " << duration/float(SIM_STEPS) << " ms");
-  ROS_WARN_STREAM("Simulation steps completed");
+  ROS_INFO_STREAM("Simulation steps completed");
 #endif
   spinner.stop();
   SimCleanupPhysics();
