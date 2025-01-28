@@ -110,7 +110,7 @@ namespace sim
       shape->setLocalPose(joint);
 
 #if TF_SUBGROUPS
-      PxTransform origin = SimROSMsgToPx(pose);
+      PxTransform origin = PxTransform(PxIdentity);
       if (geom->type == urdf::Geometry::CYLINDER)
       {
         origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
@@ -128,30 +128,7 @@ namespace sim
   {
 
     std::string parent = SimGetParentCollisionChainLink(link, chain_links)->name;
-
-#if GRIPPER_VISUAL
-    if(link->visual_array.size())
-    {
-      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
-      for(urdf::VisualSharedPtr it : link->visual_array)
-      {
-        link_ptr->visual = it;
-#else
-    if(link->collision_array.size())
-    {
-      urdf::LinkSharedPtr link_ptr = std::make_shared<urdf::Link>(*link);
-      for(urdf::CollisionSharedPtr it : link->collision_array)
-      {
-        link_ptr->collision = it;
-#endif
-        SimInsertSubgroupLinkShape(link_ptr, link_map, parent);
-      }
-    }
-    else
-    {
-      SimInsertSubgroupLinkShape(link, link_map, parent);
-    }
-
+    SimInsertSubgroupLinkShape(link, link_map, parent);
   }
 
   void SimGetChainLinks(std::vector<urdf::LinkConstSharedPtr>* chain_links, urdf::Model urdf, std::string root, std::string tip)

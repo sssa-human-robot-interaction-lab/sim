@@ -95,7 +95,7 @@ namespace sim
 
   struct SimArticulationData
   {
-    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints, SimGripperData* gripper):
+    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints, SimGripperData* gripper = nullptr):
       id(id),
       fixed_frame(fixed_frame),
       articulation(articulation),
