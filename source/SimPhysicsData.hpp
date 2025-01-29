@@ -88,6 +88,9 @@ namespace sim
   static SimInitParams* gParams = NULL;
 
   static SimReconfigurable<PxReal>* gJointSpeedScale = NULL;
+  static SimReconfigurable<PxReal>* gGripperAttachmentScale = NULL;
+  static SimReconfigurable<std::pair<PxReal, PxReal>>* gGripperDriveParams = NULL;
+
 #if OMNI_PVD
   static PxOmniPvd* gOmniPvd = NULL;
   static std::string gOmniPvdPath;

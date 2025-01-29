@@ -253,7 +253,7 @@ void initPhysics()
 #endif
 
 	sceneDesc.limits.maxNbActors = 32;
-	sceneDesc.solverType = PxSolverType::ePGS;
+	sceneDesc.solverType = PxSolverType::eTGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
 
@@ -327,6 +327,9 @@ void initPhysics()
 	gTimes = new SimTimes();	
 
 	gJointSpeedScale = new SimReconfigurable<PxReal>(1.f);
+	gGripperAttachmentScale = new SimReconfigurable<PxReal>(0.f);
+	gGripperDriveParams = new SimReconfigurable<std::pair<PxReal, PxReal>>(std::make_pair(10.f, 1.f));
+
 }
 
 bool stepPhysics()

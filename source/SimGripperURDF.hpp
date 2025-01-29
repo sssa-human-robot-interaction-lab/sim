@@ -88,7 +88,7 @@ namespace sim
 
             if (joint->mimic == nullptr)
             {
-                revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eTARGET);
+                revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eACCELERATION);
                 gRevoluteJoints->emplace(joint->name, SimRevoluteJoint(joint->name, revolute_joint, gRevoluteJoints->size()));
             }   
             else

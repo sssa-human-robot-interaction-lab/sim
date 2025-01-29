@@ -71,7 +71,9 @@ namespace sim
                name(name),
                joint(joint),
                id(id)
-          {};
+          {
+               drive = joint->getDriveParams(PxArticulationAxis::eSWING2);
+          }
           SimRevoluteJoint(std::string name, PxReal angle, PxU16 id):
                name(name),
                id(id)
@@ -91,11 +93,23 @@ namespace sim
                     velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
                }
           }
+          void set_drive_params(PxReal stiffness, PxReal damping)
+          {
+               if(joint != nullptr)
+               {
+                    drive.stiffness = stiffness;
+                    drive.damping = damping;
+                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
+               }
+
+          }
           std::string name;
           PxU8 id;
+          PxReal target_position = 0.f;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
           PxArticulationJointReducedCoordinate* joint;
+          PxArticulationDrive drive;
      };
 
      struct SimGripperLink
@@ -121,12 +135,13 @@ namespace sim
           {
                articulation->setRootGlobalPose(parent->getGlobalPose());
           }
-          void scale_attachment(double scale)
+          void scale_attachment(PxReal scale)
           {
-               attachment->setInvMassScale0(exp(-scale));
-               attachment->setInvInertiaScale0(exp(-scale));
-               attachment->setInvInertiaScale1(exp(scale));
-               attachment->setInvMassScale1(exp(scale));
+               double dscale = static_cast<double>(scale);
+               attachment->setInvMassScale0(exp(-dscale));
+               attachment->setInvInertiaScale0(exp(-dscale));
+               attachment->setInvInertiaScale1(exp(dscale));
+               attachment->setInvMassScale1(exp(dscale));
           }
           PxArticulationLink* parent;
           PxArticulationReducedCoordinate* articulation;

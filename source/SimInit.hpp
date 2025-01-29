@@ -207,6 +207,22 @@ bool SimInit(ros::NodeHandle nh)
     }
   }));
 
+  gGripperAttachmentScale->attach(std::function<void(PxReal)>([](PxReal scale)
+  {
+    for (auto it : gArticulationPtrBuffer)
+    {
+      it->gripper->scale_attachment(scale);
+    }
+  }));
+
+  gGripperDriveParams->attach(std::function<void(std::pair<PxReal, PxReal>)>([](std::pair<PxReal, PxReal> params)
+  {
+    for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      it->second.set_drive_params(params.first, params.second);
+    }
+  }));
+
   rIsValid.data = true;
 
   rJointState.name.resize(gJointsData->size() + gRevoluteJoints->size());

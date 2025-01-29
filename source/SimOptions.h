@@ -23,7 +23,7 @@
 
 #ifndef USE_PVD
   // @brief Use the PhysX Visual Debugger for debugging
-  #define USE_PVD 0
+  #define USE_PVD 1
   #ifndef PVD_HOST
     // @brief Host for the PVD
     #define PVD_HOST "172.18.80.1"
@@ -106,11 +106,6 @@
 #ifndef CONTACT_INFO
   // @brief Print contact information via ROS topic
   #define CONTACT_INFO 0
-#endif
-
-#ifndef MASS_MAGNITUDE
-  // @brief Magnitude of the mass of the objects: gripper links are 10^(2*MASS_MAGNITUDE) times heavier than the default
-  #define MASS_MAGNITUDE 3
 #endif
 
 #ifndef SDF

@@ -93,6 +93,26 @@ namespace sim
     ros::Publisher params;
   };
 
+  void SimROSJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  {
+    for(int i = 0; i < msg->name.size(); i++)
+    {
+      auto it = gRevoluteJoints->find(msg->name[i]);
+      if(it != gRevoluteJoints->end())
+      {
+        gRevoluteJoints->at(it->first).target_position = msg->position[i];
+      }
+      else if (gJointsData->find(msg->name[i]) != gJointsData->end())
+      {
+        ROS_WARN_THROTTLE(5.0, "SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+      }
+      else
+      {
+        ROS_WARN_THROTTLE(5.0, "SimROSJointStateCallback: invalid joint '%s'", msg->name[i].c_str());
+      }
+    }
+  }
+
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
@@ -257,6 +277,9 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
     gJointSpeedScale->reconfigure(config.joint_scale);
+    gGripperAttachmentScale->reconfigure(config.scale_attachment);
+    gGripperDriveParams->reconfigure(std::make_pair(config.gripper_stiffness, config.gripper_damping));
+
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= config.task_scale;
     gCoefficients->null_gain = config.null_gain;
@@ -546,6 +569,7 @@ namespace sim
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
+      target_joint_states = nh.subscribe<sensor_msgs::JointState>("target_joint_states", 10, sim::SimROSJointStateCallback);
 #if DYNAMIC_CONTACT_THRESHOLD
       dyn_contact_threshold = nh.subscribe<std_msgs::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
 #endif
@@ -556,6 +580,7 @@ namespace sim
     ros::Subscriber obstacles;
     ros::Subscriber state;
     ros::Subscriber mesh_actors;
+    ros::Subscriber target_joint_states;
 #if DYNAMIC_CONTACT_THRESHOLD
     ros::Subscriber dyn_contact_threshold;
 #endif
