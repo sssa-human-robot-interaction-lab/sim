@@ -146,7 +146,7 @@ namespace sim
 
   void SimSetSpeedScale(float task_scale, float joint_scale)
   {
-    jScaleConfig = joint_scale;
+    gJointSpeedScale->reconfigure(joint_scale);
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= task_scale;

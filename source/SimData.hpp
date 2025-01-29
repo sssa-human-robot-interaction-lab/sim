@@ -133,6 +133,35 @@ namespace sim
           PxFixedJoint* attachment;
      };
 
+     template <typename T>
+     struct SimReconfigurable
+     {
+          SimReconfigurable(T data):
+               data(data),
+               new_data(data)
+          {};
+          void reconfigure(T new_data)
+          {
+               this->new_data = new_data;
+          }
+          void attach(std::function<void(T)> f)
+          {
+               this->f = f;
+          }
+          void update()
+          {
+               if (data != new_data)
+               {
+                    data = new_data;
+                    f(data);
+               }
+          }
+          private:
+               T data;
+               T new_data;
+               std::function<void(T)> f;
+     };
+
      struct SimTimes
      {
           template <typename T>

@@ -199,6 +199,14 @@ bool SimInit(ros::NodeHandle nh)
 
   gRoot = urdf_model.getRoot()->name;
 
+  gJointSpeedScale->attach(std::function<void(PxReal)>([](PxReal scale)
+  {
+    for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      it->second.update_state_bounds(scale);
+    }
+  }));
+
   rIsValid.data = true;
 
   rJointState.name.resize(gJointsData->size() + gRevoluteJoints->size());

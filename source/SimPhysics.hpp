@@ -25,22 +25,7 @@ namespace sim
     }
 #endif
 
-    if(jScale != jScaleConfig)
-    {
-      for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-      {
-        it->second.update_state_bounds(jScaleConfig);
-      }
-      jScale = jScaleConfig;
-    }
-
-    if(jScaleAttachment != jScaleAttachmentConfig)
-    {
-      for (auto it : gArticulationPtrBuffer)
-      {
-        it->gripper->scale_attachment(jScaleAttachmentConfig);
-      }
-      jScaleAttachment = jScaleAttachmentConfig;
+    gJointSpeedScale->update();
     }
 
     for(PxU32 i = 0; i < gThrows->size(); ++i)
@@ -48,7 +33,7 @@ namespace sim
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
       gThrowsShadows->at(i)->setGlobalPose(gThrowsTransforms->at(i));
     }
-
+#if TF_SUBGROUPS
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
     {
       for(auto link_shape : it->second.link_shapes)
@@ -56,6 +41,7 @@ namespace sim
         link_shape.shape->setLocalPose(it->second.transform*link_shape.origin);
       }
     }
+#endif
   }
 
   void SimStep()

@@ -40,10 +40,6 @@ namespace sim
   static PxTransform* gFixedFrameTransform = NULL;
 
   static PxReal gDt = 0.f;
-  static PxReal jScale = 0.f;
-  static PxReal jScaleConfig = 1.f;
-  static PxReal jScaleAttachment = 0.f;
-  static PxReal jScaleAttachmentConfig = 0.f;
 
   static PxReal gDynamicContactThreshold = -1.f;
 
@@ -91,6 +87,7 @@ namespace sim
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
 
+  static SimReconfigurable<PxReal>* gJointSpeedScale = NULL;
 #if OMNI_PVD
   static PxOmniPvd* gOmniPvd = NULL;
   static std::string gOmniPvdPath;

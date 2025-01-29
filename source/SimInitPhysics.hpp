@@ -326,6 +326,7 @@ void initPhysics()
 
 	gTimes = new SimTimes();	
 
+	gJointSpeedScale = new SimReconfigurable<PxReal>(1.f);
 }
 
 bool stepPhysics()
