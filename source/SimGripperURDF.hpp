@@ -19,6 +19,10 @@ namespace sim
                 if (link->child_links[i]->parent_joint->type == urdf::Joint::FIXED || disabled_joints.find(link->child_links[i]->parent_joint->name) != disabled_joints.end())                    
                 {
                     PxTransform pose = origin * SimROSMsgToPx(link->child_links[i]->parent_joint->parent_to_joint_origin_transform);
+                    if (disabled_joints.find(link->child_links[i]->parent_joint->name) != disabled_joints.end())
+                    {
+                        pose = pose * PxTransform(PxQuat(disabled_joints[link->child_links[i]->parent_joint->name], PxVec3(0, 0, 1)));
+                    }
                     SimInsertSubgroupLinkShape(link->child_links[i], parent, pose);
                     SimInsertSubgroupLinksUntilRevolute(link->child_links[i], revolute_joints, parent, disabled_joints, pose);
                 }
@@ -88,12 +92,14 @@ namespace sim
 
             if (joint->mimic == nullptr)
             {
-                revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eACCELERATION);
+                revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eFORCE);
+                revolute_joint->setMaxJointVelocity(joint->limits->velocity);
                 gRevoluteJoints->emplace(joint->name, SimRevoluteJoint(joint->name, revolute_joint, gRevoluteJoints->size()));
             }   
             else
             {
                 revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eNONE);
+                revolute_joint->setMaxJointVelocity(joint->limits->velocity);
             }
         }
 

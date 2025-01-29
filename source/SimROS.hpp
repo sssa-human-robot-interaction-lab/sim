@@ -104,11 +104,11 @@ namespace sim
       }
       else if (gJointsData->find(msg->name[i]) != gJointsData->end())
       {
-        ROS_WARN_THROTTLE(5.0, "SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+        ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
       }
       else
       {
-        ROS_WARN_THROTTLE(5.0, "SimROSJointStateCallback: invalid joint '%s'", msg->name[i].c_str());
+        ROS_ERROR_ONCE("SimROSJointStateCallback: invalid joint '%s'", msg->name[i].c_str());
       }
     }
   }
@@ -123,10 +123,10 @@ namespace sim
       [&](SimArticulationData* data){return data->fixed_frame == msg->header.frame_id;});
       if(it == gArticulationPtrBuffer.end())
       {
-        ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
+        ROS_ERROR_ONCE("SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
         return;
       }
-      ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
+      ROS_ERROR_ONCE("SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -147,7 +147,7 @@ namespace sim
       [&](SimArticulationData* data){return data->name == msg->header.frame_id;});
     if(it == gArticulationPtrBuffer.end())
     {
-      ROS_WARN_THROTTLE(5.0, "SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
+      ROS_ERROR_ONCE("SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -278,7 +278,7 @@ namespace sim
   { 
     gJointSpeedScale->reconfigure(config.joint_scale);
     gGripperAttachmentScale->reconfigure(config.scale_attachment);
-    gGripperDriveParams->reconfigure(std::make_pair(config.gripper_stiffness, config.gripper_damping));
+    gGripperDriveParams->reconfigure(std::make_pair(config.gripper_damping,config.gripper_inertia));
 
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= config.task_scale;

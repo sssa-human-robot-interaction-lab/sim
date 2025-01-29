@@ -93,13 +93,15 @@ namespace sim
                     velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
                }
           }
-          void set_drive_params(PxReal stiffness, PxReal damping)
+          void set_drive_params(PxReal stiffness, PxReal armature)
           {
                if(joint != nullptr)
                {
-                    drive.stiffness = stiffness;
-                    drive.damping = damping;
+                    double dstiffness = static_cast<double>(stiffness);
+                    drive.stiffness = exp(-dstiffness);
+                    drive.damping = exp(dstiffness);
                     joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
+                    joint->setArmature(PxArticulationAxis::eSWING2, armature*1e-6f);
                }
 
           }
