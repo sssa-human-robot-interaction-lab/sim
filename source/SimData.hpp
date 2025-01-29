@@ -112,16 +112,25 @@ namespace sim
 
      struct SimGripperData
      {
-          SimGripperData(PxArticulationReducedCoordinate* articulation, PxArticulationLink* parent):
+          SimGripperData(PxArticulationReducedCoordinate* articulation, PxArticulationLink* parent, PxFixedJoint* attachment):
                articulation(articulation),
-               parent(parent)
+               parent(parent),
+               attachment(attachment)
           {};
           void set_global_pose()
           {
                articulation->setRootGlobalPose(parent->getGlobalPose());
           }
+          void scale_attachment(double scale)
+          {
+               attachment->setInvMassScale0(exp(-scale));
+               attachment->setInvInertiaScale0(exp(-scale));
+               attachment->setInvInertiaScale1(exp(scale));
+               attachment->setInvMassScale1(exp(scale));
+          }
           PxArticulationLink* parent;
           PxArticulationReducedCoordinate* articulation;
+          PxFixedJoint* attachment;
      };
 
      struct SimTimes

@@ -93,17 +93,17 @@ namespace sim
 #if USE_CUDA && !GRIPPER_CONVEX
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, HIGH_RES_SDF_SPACING);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
 #else
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
 #endif
       }
       else
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, gMaterial);
-        PxRigidBodyExt::updateMassAndInertia(*parent, pow(10, MASS_MAGNITUDE));
+        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());

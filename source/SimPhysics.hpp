@@ -34,6 +34,15 @@ namespace sim
       jScale = jScaleConfig;
     }
 
+    if(jScaleAttachment != jScaleAttachmentConfig)
+    {
+      for (auto it : gArticulationPtrBuffer)
+      {
+        it->gripper->scale_attachment(jScaleAttachmentConfig);
+      }
+      jScaleAttachment = jScaleAttachmentConfig;
+    }
+
     for(PxU32 i = 0; i < gThrows->size(); ++i)
     {
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();

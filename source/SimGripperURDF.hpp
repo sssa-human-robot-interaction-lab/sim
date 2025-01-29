@@ -111,7 +111,7 @@ namespace sim
         gripper_aggregate->addArticulation(*gripper);
         gScene->addAggregate(*gripper_aggregate);
 
-        return new SimGripperData(gripper, link_map[parent]);
+        return new SimGripperData(gripper, link_map[parent], fixed_joint);
 
     }
                         
