@@ -21,7 +21,8 @@ namespace sim
                     PxTransform pose = origin * SimROSMsgToPx(link->child_links[i]->parent_joint->parent_to_joint_origin_transform);
                     if (disabled_joints.find(link->child_links[i]->parent_joint->name) != disabled_joints.end())
                     {
-                        pose = pose * PxTransform(PxQuat(disabled_joints[link->child_links[i]->parent_joint->name], PxVec3(0, 0, 1)));
+                        PxReal angle = disabled_joints[link->child_links[i]->parent_joint->name] * link->child_links[i]->parent_joint->axis.z;
+                        pose = pose * PxTransform(PxQuat(angle, PxVec3(0, 0, 1)));
                     }
                     SimInsertSubgroupLinkShape(link->child_links[i], parent, pose);
                     SimInsertSubgroupLinksUntilRevolute(link->child_links[i], revolute_joints, parent, disabled_joints, pose);
@@ -72,14 +73,15 @@ namespace sim
 
         for (auto joint : revolute_joints)
         {
+            PxTransform axis = PxTransform(PxQuat(PxHalfPi*joint->axis.z - PxHalfPi, PxVec3(0, 1, 0)));
             aggregate_map[joint->name] = gripper->createLink(gripper_base, PxTransform(PxIdentity));
             aggregate_map[joint->name]->setName(joint->name.c_str());
             
-            SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map[joint->name]);
-            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model); 
+            SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map[joint->name], axis);
+            PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model);
 
             PxArticulationJointReducedCoordinate* revolute_joint = aggregate_map[joint->name]->getInboundJoint();
-            revolute_joint->setParentPose(origin);
+            revolute_joint->setParentPose(origin*axis);
             revolute_joint->setJointType(PxArticulationJointType::eREVOLUTE_UNWRAPPED);
             revolute_joint->setMotion(PxArticulationAxis::eSWING2, PxArticulationMotion::eLIMITED);
             
