@@ -95,7 +95,8 @@
 
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
-  #define COLLISION_INFO 1
+  #define COLLISION_INFO 0
+#warning "Collision info causes race conditions in the ROS topic (to fix)"
 #endif
 
 #ifndef COUT_COLLISION_INFO
