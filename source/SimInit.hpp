@@ -186,16 +186,19 @@ bool SimInit(ros::NodeHandle nh)
     gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
 #else
     gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size(), gripper);
+#endif
+#if !USE_GSL
+    gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
+#endif
+  }   
+
+#if !TF_SUBGROUPS
     for (unsigned int i = 0; i < gArticulationPtrBuffer.size(); i++)
     {
       gArticulationPtrBuffer[i]->solve_fk();
       gArticulationPtrBuffer[i]->gripper->set_global_pose();
     }
 #endif
-#if !USE_GSL
-    gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
-#endif
-  }   
 
   gRoot = urdf_model.getRoot()->name;
 
