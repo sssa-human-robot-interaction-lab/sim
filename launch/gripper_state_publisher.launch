@@ -36,13 +36,15 @@
     <group if="$(arg bimanual)">
 
       <node name="left_gripper_joint_state_publisher_gui_1" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-        <remap from="joint_states" to="$(arg gripper_state_out_topic)_left" />
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)_left" if="$(eval arg('gripper_state_out_topic') == 'raw')" />
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)" unless="$(eval arg('gripper_state_out_topic') == 'raw')" />
         <remap from="robot_description" to="left_gripper_description"/>
         <param name="rate" value="125"/>
       </node>
 
       <node name="right_gripper_joint_state_publisher_gui_1" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui">
-        <remap from="joint_states" to="$(arg gripper_state_out_topic)_right" />
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)_right" if="$(eval arg('gripper_state_out_topic') == 'raw')" />
+        <remap from="joint_states" to="$(arg gripper_state_out_topic)" unless="$(eval arg('gripper_state_out_topic') == 'raw')" />
         <remap from="robot_description" to="right_gripper_description"/>
         <param name="rate" value="125"/>
       </node>
