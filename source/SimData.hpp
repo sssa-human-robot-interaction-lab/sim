@@ -19,7 +19,7 @@
 #include <kdl_parser/kdl_parser.hpp>
 #include <kdl/chainjnttojacdotsolver.hpp>
 
-#include "PxPhysicsAPI.h"
+#include <PxPhysicsAPI.h>
 
 using namespace physx;
 
@@ -63,63 +63,6 @@ namespace sim
           bool upper = false;
           double lower_limit = 0;
           double upper_limit = 0;
-     };
-
-     struct SimRevoluteJoint
-     {
-          SimRevoluteJoint(std::string name, PxArticulationJointReducedCoordinate* joint, PxU16 id):
-               name(name),
-               joint(joint),
-               id(id)
-          {
-               drive = joint->getDriveParams(PxArticulationAxis::eSWING2);
-          }
-          SimRevoluteJoint(std::string name, PxReal angle, PxU16 id):
-               name(name),
-               id(id)
-          {
-               joint = nullptr;
-               position = angle;
-          };
-          void id_offset(PxU16 offset)
-          {
-               id += offset;
-          }
-          void read()
-          {
-               if(joint != nullptr)
-               {
-                    position = joint->getJointPosition(PxArticulationAxis::eSWING2);
-                    velocity = joint->getJointVelocity(PxArticulationAxis::eSWING2);
-               }
-          }
-          void set_drive_params(PxReal stiffness, PxReal armature)
-          {
-               if(joint != nullptr)
-               {
-                    double dstiffness = static_cast<double>(stiffness);
-                    drive.stiffness = exp(-dstiffness);
-                    drive.damping = exp(dstiffness);
-                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
-
-                    double darmature = static_cast<double>(armature);
-                    joint->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
-               }
-               for(auto it : mimic)
-               {
-                    double darmature = static_cast<double>(armature);
-                    it->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
-               }
-
-          }
-          std::string name;
-          PxU8 id;
-          PxReal target_position = 0.f;
-          PxReal position = 0.f;
-          PxReal velocity = 0.f;
-          PxArticulationDrive drive;
-          PxArticulationJointReducedCoordinate* joint;
-          std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };
 
      struct SimGripperLink
@@ -276,6 +219,12 @@ namespace sim
                scaled_speed_limit = speed_limit;
           };
 
+         SimJointData(uint16_t id, std::string name, PxReal angle):
+               id(id),
+               name(name),
+               position(angle)
+          {}; 
+
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
@@ -359,6 +308,48 @@ namespace sim
           PxReal* position_ptr = nullptr;
 
           PxArticulationJointReducedCoordinate* joint = nullptr;
+     };
+
+
+     struct SimRevoluteJoint : public SimJointData
+     {
+          SimRevoluteJoint(std::string name, PxArticulationJointReducedCoordinate* joint, PxU16 id):
+               SimJointData(id, name, joint)
+          {
+               drive = joint->getDriveParams(PxArticulationAxis::eSWING2);
+          }
+          SimRevoluteJoint(std::string name, PxReal angle, PxU16 id):
+               SimJointData(id, name, angle)
+          {
+               joint = nullptr;
+               position = angle;
+          };
+          void id_offset(PxU16 offset)
+          {
+               id += offset;
+          }
+          void set_drive_params(PxReal stiffness, PxReal armature)
+          {
+               if(joint != nullptr)
+               {
+                    double dstiffness = static_cast<double>(stiffness);
+                    drive.stiffness = exp(-dstiffness);
+                    drive.damping = exp(dstiffness);
+                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
+
+                    double darmature = static_cast<double>(armature);
+                    joint->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
+               }
+               for(auto it : mimic)
+               {
+                    double darmature = static_cast<double>(armature);
+                    it->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
+               }
+
+          }
+          PxReal target_position = 0.f;
+          PxArticulationDrive drive;
+          std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };
 
      struct SimKDLJacDotSolver

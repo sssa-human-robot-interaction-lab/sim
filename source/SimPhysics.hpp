@@ -70,7 +70,14 @@ namespace sim
       it->second.solve_ocp(gParams->horizon, gDt, false);
       if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
     }
-
+    for (std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      if (it->second.joint != nullptr)
+      {
+        it->second.solve_ocp(gParams->horizon, gDt, false);
+        if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
+      }
+    }
     return true;
   }
 
@@ -212,7 +219,9 @@ namespace sim
     }
     for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
     {
-      it->second.read();
+      if (it->second.joint == nullptr) continue;
+      it->second.joint->setJointPosition(PxArticulationAxis::eSWING2, it->second.position);
+      it->second.joint->setJointVelocity(PxArticulationAxis::eSWING2, it->second.velocity);
     }
   }
 
