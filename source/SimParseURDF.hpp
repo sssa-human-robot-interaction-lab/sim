@@ -93,17 +93,15 @@ namespace sim
 #if USE_CUDA && !GRIPPER_CONVEX
         PxTriangleMesh* pxmesh = SimCreateTriangleMesh(geom, pose, HIGH_RES_SDF_SPACING);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxTriangleMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
+        
 #else
         PxConvexMesh* pxmesh = SimCreateConvexMesh(geom, pose);
         shape = PxRigidActorExt::createExclusiveShape(*parent, PxConvexMeshGeometry(pxmesh), *gMaterial, PxShapeFlag::eSIMULATION_SHAPE);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
 #endif
       }
       else
       {
         shape = SimCreateLinkPrimitiveShape(geom, parent, gMaterial);
-        PxRigidBodyExt::updateMassAndInertia(*parent, 1.f);
       }
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
@@ -185,7 +183,6 @@ namespace sim
           origin.q *= PxQuat(PxHalfPi, PxVec3(0, 1, 0));
         }
       }
-
       shape->setRestOffset(gParams->contact_rest_offset);
       shape->setContactOffset(gParams->contact_offset());
       gShapes.push_back(shape);
@@ -194,6 +191,7 @@ namespace sim
       shape->setLocalPose(origin);
 
     }
+    PxVec3 null(0.f); PxRigidBodyExt::updateMassAndInertia(*link_map[link->name], 1.f, &null);
   }
 
   void SimInsertChainLink(PxArticulationReducedCoordinate* articulation_ptr, urdf::LinkConstSharedPtr link, std::map<std::string, PxArticulationLink*>& link_map)

@@ -101,7 +101,14 @@ namespace sim
                     drive.stiffness = exp(-dstiffness);
                     drive.damping = exp(dstiffness);
                     joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
-                    joint->setArmature(PxArticulationAxis::eSWING2, armature*1e-6f);
+
+                    double darmature = static_cast<double>(armature);
+                    joint->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
+               }
+               for(auto it : mimic)
+               {
+                    double darmature = static_cast<double>(armature);
+                    it->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
                }
 
           }
@@ -110,8 +117,9 @@ namespace sim
           PxReal target_position = 0.f;
           PxReal position = 0.f;
           PxReal velocity = 0.f;
-          PxArticulationJointReducedCoordinate* joint;
           PxArticulationDrive drive;
+          PxArticulationJointReducedCoordinate* joint;
+          std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };
 
      struct SimGripperLink

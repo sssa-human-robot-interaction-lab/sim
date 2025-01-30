@@ -253,7 +253,7 @@ void initPhysics()
 #endif
 
 	sceneDesc.limits.maxNbActors = 32;
-	sceneDesc.solverType = PxSolverType::eTGS;
+	sceneDesc.solverType = PxSolverType::ePGS;
 
 	gScene = gPhysics->createScene(sceneDesc);
 

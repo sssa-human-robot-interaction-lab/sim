@@ -24,10 +24,11 @@
 #ifndef USE_PVD
   // @brief Use the PhysX Visual Debugger for debugging
   #define USE_PVD 0
-  #ifndef PVD_HOST
-    // @brief Host for the PVD
-    #define PVD_HOST "172.18.80.1"
-  #endif
+#endif
+
+#ifndef PVD_HOST
+  // @brief Host for the PVD
+  #define PVD_HOST "172.18.80.1"
 #endif
 
 #ifndef OMNI_PVD

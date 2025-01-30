@@ -78,6 +78,7 @@ namespace sim
             aggregate_map[joint->name]->setName(joint->name.c_str());
             
             SimInsertSubgroupLinksAfterRevolute(urdf_model.getLink(joint->child_link_name), aggregate_map[joint->name], axis);
+            PxVec3 null(0.f); PxRigidBodyExt::updateMassAndInertia(*aggregate_map[joint->name], 1.f, &null);
             PxTransform origin = SimGetRevoluteJointOrigin(joint->name, parent, urdf_model);
 
             PxArticulationJointReducedCoordinate* revolute_joint = aggregate_map[joint->name]->getInboundJoint();
@@ -91,24 +92,25 @@ namespace sim
                 limited_joints[joint->name]->update(&limit);
             }
             revolute_joint->setLimit(PxArticulationAxis::eSWING2, limit.lower, limit.upper);      
+            revolute_joint->setMaxJointVelocity(joint->limits->velocity);
 
             if (joint->mimic == nullptr)
             {
                 revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eFORCE);
-                revolute_joint->setMaxJointVelocity(joint->limits->velocity);
                 gRevoluteJoints->emplace(joint->name, SimRevoluteJoint(joint->name, revolute_joint, gRevoluteJoints->size()));
             }   
-            else
+            else 
             {
                 revolute_joint->setDrive(PxArticulationAxis::eSWING2, 0.f, 0.f, joint->limits->effort, PxArticulationDriveType::eNONE);
-                revolute_joint->setMaxJointVelocity(joint->limits->velocity);
             }
         }
 
         for (auto joint : revolute_joints | boost::adaptors::filtered([](urdf::JointConstSharedPtr joint){return joint->mimic != nullptr;}))
         { 
-            PxGearJoint* gear_joint = PxGearJointCreate(*gPhysics, aggregate_map[joint->name], PxTransform(PxIdentity)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0))), aggregate_map[joint->mimic->joint_name], PxTransform(PxIdentity)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0))));
+            PxGearJoint* gear_joint = PxGearJointCreate(*gPhysics, aggregate_map[joint->mimic->joint_name], PxTransform(PxIdentity)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0))), aggregate_map[joint->name], PxTransform(PxIdentity)*PxTransform(PxQuat(PxHalfPi, PxVec3(0, 1, 0))));
+            gear_joint->setHinges(aggregate_map[joint->mimic->joint_name]->getInboundJoint(), aggregate_map[joint->name]->getInboundJoint());
             gear_joint->setGearRatio(-joint->mimic->multiplier);
+            gRevoluteJoints->at(joint->mimic->joint_name).mimic.push_back(aggregate_map[joint->name]->getInboundJoint());
         }
 
         for (auto joint : disabled_joints)
