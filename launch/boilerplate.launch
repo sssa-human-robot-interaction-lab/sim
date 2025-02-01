@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch>
+
+  <rosparam file="$(find sim)/config/boilerplate.yaml" command="load"></rosparam>
+
+  <node name="sim_hardware_interface" pkg="ros_control_boilerplate" type="sim_hw_main" output="screen"/>
+
+  <node name="joint_state_controller_spawner" pkg="controller_manager" type="spawner" args="joint_state_controller" respawn="false" output="screen"/>
+
+  <node name="joint_trajectory_controller_spawner" pkg="controller_manager" type="spawner" args="--stopped joint_trajectory_controller" respawn="false" output="screen"/>
+
+  <!-- <node name="sim_hw_velocity_controller_spawner" pkg="controller_manager" type="spawner" args="sim_hw_velocity_controller" respawn="false" output="screen"/> -->
+
+</launch>

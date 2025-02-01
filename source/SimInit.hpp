@@ -230,21 +230,29 @@ bool SimInit(ros::NodeHandle nh)
     }
   }));
 
-  rIsValid.data = true;
+  gJointPtrs = new std::map<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>>();
 
-  rJointState.name.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.position.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.velocity.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.effort.resize(gJointsData->size() + gRevoluteJoints->size());
-
-  for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)
   {
-    rJointState.name[it->second.id] = it->first;
+    gJointPtrs->emplace(it->first, &it->second);
   }
-  for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+  for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
   {
     it->second.id_offset(gJointsData->size());
-    rJointState.name[it->second.id] = it->first;
+    gJointPtrs->emplace(it->first, &it->second);
+  }
+
+
+  rIsValid.data = true;
+
+  rJointState.name.resize(gJointPtrs->size());
+  rJointState.position.resize(gJointPtrs->size());
+  rJointState.velocity.resize(gJointPtrs->size());
+  rJointState.effort.resize(gJointPtrs->size());
+
+  for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
+  {
+    boost::apply_visitor([&](auto&& joint) {rJointState.name[joint->id] = it->first;}, it->second);
   }
 
   rPose.points.resize(1);

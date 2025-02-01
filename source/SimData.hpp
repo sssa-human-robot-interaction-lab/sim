@@ -225,6 +225,11 @@ namespace sim
                position(angle)
           {}; 
 
+          bool get()
+          {
+               return joint != nullptr;
+          }
+
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
@@ -266,7 +271,7 @@ namespace sim
                last_velocity = velocity;
                last_acceleration = acceleration;
 
-               return true;
+               return velocity < scaled_speed_limit;
           };
 
           void update_state_bounds(PxReal speed_scale)
@@ -299,6 +304,7 @@ namespace sim
 
           PxReal raw_position = 0.f;
           PxReal near_position = 0.f;
+          PxReal target_position = 0.f;
 
           PxReal jac_inv_jac_dot_q_dot = 0.f;
           
@@ -347,7 +353,6 @@ namespace sim
                }
 
           }
-          PxReal target_position = 0.f;
           PxArticulationDrive drive;
           std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };
