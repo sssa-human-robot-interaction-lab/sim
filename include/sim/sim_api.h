@@ -44,7 +44,7 @@ namespace sim
 
   void SimApplyArticulationCache(void* articulation_ptr);
 
-  uint8_t SimJointGlobalId(void* articulation_ptr, std::string name);
+  uint8_t SimJointCacheId(void* articulation_ptr, std::string name);
 
   uint8_t SimArticulationDofs(void* articulation_ptr);
 

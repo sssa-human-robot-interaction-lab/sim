@@ -74,7 +74,7 @@ namespace sim_hw_controller
     uint8_t id;
     for(auto it : m_joint_handles)
     {
-      id = SimJointGlobalId(articulation_ptr, it.getName());
+      id = SimJointCacheId(articulation_ptr, it.getName());
       if(id >= 0 && id < SimArticulationDofs(articulation_ptr))
       {
         SimCacheJointPosition(articulation_ptr, id, it.getPosition());
