@@ -10,12 +10,15 @@ urdf/scenes/external.urdf.xacro
 # home joint states
 config/home_joint_states.yaml
 
-# disabled pairs
-config/user_collisions.yaml
+# user overrides
+config/user_defined.yaml
 
 # joint limits
 config/joint_limits.yaml
 
 #doc
 doc
+
+# omniverse pvd
+ovd/
 ```

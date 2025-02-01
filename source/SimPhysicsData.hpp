@@ -5,10 +5,17 @@
 #include <deque>
 #include <queue>
 #include <vector>
-
 #include <future>
 
+#include <boost/range/adaptor/filtered.hpp>
+
 #include "SimMath.hpp"
+
+#if OMNI_PVD
+  #include "omnipvd/PxOmniPvd.h"
+  #include "../pvdruntime/include/OmniPvdWriter.h"
+  #include "../pvdruntime/include/OmniPvdFileWriteStream.h"
+#endif
 
 namespace sim
 {
@@ -18,6 +25,8 @@ namespace sim
   static PxDefaultAllocator		gAllocator;
   static PxDefaultErrorCallback	gErrorCallback;
   static PxFoundation*			gFoundation		= NULL;
+  static PxPvd*					gPvd			= NULL;
+  static PxPvdTransport*			gTransport		= NULL;
   static PxPhysics*				gPhysics		= NULL;
   static PxCooking*				gCooking		= NULL;
   static PxDefaultCpuDispatcher*	gDispatcher		= NULL;
@@ -31,8 +40,6 @@ namespace sim
   static PxTransform* gFixedFrameTransform = NULL;
 
   static PxReal gDt = 0.f;
-  static PxReal jScale = 0.f;
-  static PxReal jScaleConfig = 1.f;
 
   static PxReal gDynamicContactThreshold = -1.f;
 
@@ -43,6 +50,7 @@ namespace sim
 
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
+  static std::map<std::string, SimRevoluteJoint>* gRevoluteJoints = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxRigidStatic*>* gThrowsShadows = NULL;
@@ -79,13 +87,23 @@ namespace sim
   static SimCollisionMatrix* gCollisionMatrix = NULL;
   static SimInitParams* gParams = NULL;
 
+  static SimReconfigurable<PxReal>* gJointSpeedScale = NULL;
+  static SimReconfigurable<PxReal>* gGripperAttachmentScale = NULL;
+  static SimReconfigurable<std::pair<PxReal, PxReal>>* gGripperDriveParams = NULL;
+
+#if OMNI_PVD
+  static PxOmniPvd* gOmniPvd = NULL;
+  static std::string gOmniPvdPath;
+#endif
+
   struct SimArticulationData
   {
-    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints):
+    SimArticulationData(PxU8 id, PxArticulationReducedCoordinate* articulation, PxArticulationLink* effector, std::string fixed_frame, PxU8 scene_joints, SimGripperData* gripper = nullptr):
       id(id),
       fixed_frame(fixed_frame),
       articulation(articulation),
-      effector(effector)
+      effector(effector),
+      gripper(gripper)
     {
       dofs = articulation->getDofs();
       joint_data_offset = scene_joints - dofs;
@@ -388,6 +406,8 @@ namespace sim
     SimKDLJacDotSolver* jac_dot;
 
     SimEnabled twist_mode = SimEnabled::eNONE;
+
+    SimGripperData* gripper;
   };
 
   static std::vector<SimArticulationData*> gArticulationPtrBuffer;

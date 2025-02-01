@@ -6,6 +6,7 @@
 #include <moveit/setup_assistant/tools/compute_default_collisions.h>
 
 #include "SimData.hpp"
+#include "SimROSParams.hpp"
 
 namespace sim
 {
@@ -39,48 +40,28 @@ namespace sim
       }
     }
 
-    if(nh->hasParam("user_disabled_pairs"))
+    std::vector<std::pair<std::string, std::string>> disabled_pairs = SimROSGetUserDisabledPairs(nh, urdf_model);
+    for (const auto& pair : disabled_pairs)
     {
-      XmlRpc::XmlRpcValue user_disabled_pairs;
-      nh->getParam("user_disabled_pairs", user_disabled_pairs);
-      if(user_disabled_pairs.getType() == XmlRpc::XmlRpcValue::TypeArray)
+      const std::string& link1 = pair.first;
+      const std::string& link2 = pair.second;
+      if(cm.id.find(link1) != cm.id.end() && cm.id.find(link2) != cm.id.end())
       {
-        for(int i = 0; i < user_disabled_pairs.size(); i++)
+        if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
         {
-          if(user_disabled_pairs[i].getType() == XmlRpc::XmlRpcValue::TypeArray)
-          {
-            if(user_disabled_pairs[i].size() == 2)
-            {
-              if(user_disabled_pairs[i][0].getType() == XmlRpc::XmlRpcValue::TypeString && user_disabled_pairs[i][1].getType() == XmlRpc::XmlRpcValue::TypeString)
-              {
-                std::string link1 = static_cast<std::string>(user_disabled_pairs[i][0]);
-                std::string link2 = static_cast<std::string>(user_disabled_pairs[i][1]);
-                if(cm.id.find(link1) != cm.id.end() && cm.id.find(link2) != cm.id.end())
-                {
-                  if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
-                  {
-                    cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
-                    ROS_WARN_STREAM("User disabled collision between " << link1 << " and " << link2);
-                  }
-                }
-              }
-            }
-          }
+          cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
+          ROS_WARN_STREAM("User disabled collision between " << link1 << " and " << link2);
         }
       }
     }
 
-    if(nh->hasParam("user_forced_link_checks"))
+    std::vector<std::string> user_forced_link_checks = SimROSGetUserForcedLinkChecks(nh, urdf_model);
+    for (auto link : user_forced_link_checks)
     {
-      std::vector<std::string> user_forced_link_checks;
-      nh->getParam("user_forced_link_checks", user_forced_link_checks);
-      for (auto link : user_forced_link_checks)
+      if(cm.id.find(link) != cm.id.end())
       {
-        if(cm.id.find(link) != cm.id.end())
-        {
-          cm.matrix[cm.id[link]].clear();
-          ROS_WARN_STREAM("User forced link checks for " << link);
-        }
+        cm.matrix[cm.id[link]].clear();
+        ROS_WARN_STREAM("User forced link checks for " << link);
       }
     }
 

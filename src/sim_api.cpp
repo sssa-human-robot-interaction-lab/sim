@@ -1,6 +1,10 @@
 #include <sim/sim_api.h>
 
-#include "../source/SimInit.hpp"  
+#include "../source/SimInit.hpp"
+
+#if OMNI_PVD
+#include <boost/filesystem.hpp>
+#endif
 
 namespace sim
 {
@@ -97,6 +101,27 @@ namespace sim
         ROS_ERROR_STREAM("Failed to retrieve contact_threshold");
         return false;
       }
+
+#if OMNI_PVD    
+    std::string ovd_dir = ros::package::getPath("sim") + "/ovd";
+    if (!boost::filesystem::exists(ovd_dir))
+    {
+      if(!boost::filesystem::create_directory(ovd_dir))
+      {
+        ROS_ERROR_STREAM("Failed to create Omni PVD directory");
+        return false;
+      }
+    }
+    time_t now = time(0);
+    struct tm tstruct;
+    char buf[80];
+    tstruct = *localtime(&now);
+    strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct);
+    std::string datetime = std::string(buf);
+    std::replace(datetime.begin(), datetime.end(), ':', '_');
+    gOmniPvdPath = ovd_dir + "/omni_" + datetime + ".ovd";
+    ROS_INFO_STREAM("Omni PVD path: " << gOmniPvdPath);
+#endif
       
       return SimInit(nh);
   }
@@ -121,7 +146,7 @@ namespace sim
 
   void SimSetSpeedScale(float task_scale, float joint_scale)
   {
-    jScaleConfig = joint_scale;
+    gJointSpeedScale->reconfigure(joint_scale);
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= task_scale;

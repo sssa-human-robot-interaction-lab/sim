@@ -19,12 +19,117 @@
 #include <kdl_parser/kdl_parser.hpp>
 #include <kdl/chainjnttojacdotsolver.hpp>
 
-#include "PxPhysicsAPI.h"
+#include <PxPhysicsAPI.h>
 
 using namespace physx;
 
 namespace sim
 {
+     struct SimUserJointLimits
+     {
+          SimUserJointLimits(std::string name):
+               joint_name(name)
+          {}
+
+          void update(PxJointAngularLimitPair* pair)
+          {
+               if (lower) pair->lower = lower_limit;
+               if (upper) pair->upper = upper_limit;
+          }
+
+          std::string info()
+          {
+               std::stringstream info_stream;
+               switch ((lower ? 1 : 0) | (upper ? 2 : 0))
+               {
+               case 3: // both lower and upper are true
+               info_stream << "User defined joint limits: [" << lower_limit << ", " << upper_limit << "] for joint " << joint_name;
+               break;
+               case 1: // only lower is true
+               info_stream << "User defined lower joint limit " << lower_limit << " for joint " << joint_name;
+               break;
+               case 2: // only upper is true
+               info_stream << "User defined upper joint limit " << upper_limit << " for joint " << joint_name;
+               break;
+               default:
+               info_stream << "No limits defined for joint " << joint_name;
+               break;
+               }
+               return info_stream.str();
+          }
+
+          std::string joint_name;
+          bool lower = false;
+          bool upper = false;
+          double lower_limit = 0;
+          double upper_limit = 0;
+     };
+
+     struct SimGripperLink
+     {
+          SimGripperLink(std::string name, PxRigidActor* link, PxTransform origin):
+               name(name),
+               link(link),
+               origin(origin)
+          {};
+          std::string name;
+          PxRigidActor* link;
+          PxTransform origin;
+     };
+
+     struct SimGripperData
+     {
+          SimGripperData(PxArticulationReducedCoordinate* articulation, PxArticulationLink* parent, PxFixedJoint* attachment):
+               articulation(articulation),
+               parent(parent),
+               attachment(attachment)
+          {};
+          void set_global_pose()
+          {
+               articulation->setRootGlobalPose(parent->getGlobalPose());
+          }
+          void scale_attachment(PxReal scale)
+          {
+               double dscale = static_cast<double>(scale);
+               attachment->setInvMassScale0(exp(-dscale));
+               attachment->setInvInertiaScale0(exp(-dscale));
+               attachment->setInvInertiaScale1(exp(dscale));
+               attachment->setInvMassScale1(exp(dscale));
+          }
+          PxArticulationLink* parent;
+          PxArticulationReducedCoordinate* articulation;
+          PxFixedJoint* attachment;
+     };
+
+     template <typename T>
+     struct SimReconfigurable
+     {
+          SimReconfigurable(T data):
+               data(data),
+               new_data(data)
+          {};
+          void reconfigure(T new_data)
+          {
+               this->new_data = new_data;
+          }
+          void attach(std::function<void(T)> f)
+          {
+               this->f = f;
+          }
+          void update()
+          {
+               if (data != new_data)
+               {
+                    data = new_data;
+                    f(data);
+               }
+          }
+          private:
+               T data;
+               T new_data;
+               std::function<void(T)> f;
+     };
+
      struct SimTimes
      {
           template <typename T>
@@ -114,6 +219,12 @@ namespace sim
                scaled_speed_limit = speed_limit;
           };
 
+         SimJointData(uint16_t id, std::string name, PxReal angle):
+               id(id),
+               name(name),
+               position(angle)
+          {}; 
+
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
@@ -197,6 +308,48 @@ namespace sim
           PxReal* position_ptr = nullptr;
 
           PxArticulationJointReducedCoordinate* joint = nullptr;
+     };
+
+
+     struct SimRevoluteJoint : public SimJointData
+     {
+          SimRevoluteJoint(std::string name, PxArticulationJointReducedCoordinate* joint, PxU16 id):
+               SimJointData(id, name, joint)
+          {
+               drive = joint->getDriveParams(PxArticulationAxis::eSWING2);
+          }
+          SimRevoluteJoint(std::string name, PxReal angle, PxU16 id):
+               SimJointData(id, name, angle)
+          {
+               joint = nullptr;
+               position = angle;
+          };
+          void id_offset(PxU16 offset)
+          {
+               id += offset;
+          }
+          void set_drive_params(PxReal stiffness, PxReal armature)
+          {
+               if(joint != nullptr)
+               {
+                    double dstiffness = static_cast<double>(stiffness);
+                    drive.stiffness = exp(-dstiffness);
+                    drive.damping = exp(dstiffness);
+                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
+
+                    double darmature = static_cast<double>(armature);
+                    joint->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
+               }
+               for(auto it : mimic)
+               {
+                    double darmature = static_cast<double>(armature);
+                    it->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
+               }
+
+          }
+          PxReal target_position = 0.f;
+          PxArticulationDrive drive;
+          std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };
 
      struct SimKDLJacDotSolver

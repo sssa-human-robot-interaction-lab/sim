@@ -1,11 +1,6 @@
 #ifndef SIM_OPTIONS_H
 #define SIM_OPTIONS_H
 
-#ifndef SYNC_HW_VELOCITIES
-  // @brief Update articulation velocities
-  #define SYNC_HW_VELOCITIES 0
-#endif
-
 #ifndef SIM_THREADS
   // @brief Number of simulation threads
   #define SIM_THREADS 0
@@ -24,6 +19,21 @@
 #ifndef USE_CUDA
   // @brief Use the GPU for collision detection (in practice, mandatory if USE_PCM is enabled and triangle meshes are used)
   #define USE_CUDA 0
+#endif
+
+#ifndef USE_PVD
+  // @brief Use the PhysX Visual Debugger for debugging
+  #define USE_PVD 0
+#endif
+
+#ifndef PVD_HOST
+  // @brief Host for the PVD
+  #define PVD_HOST "172.18.80.1"
+#endif
+
+#ifndef OMNI_PVD
+  // @brief Use the Omni PVD for debugging
+  #define OMNI_PVD 0
 #endif
 
 #ifndef USE_GSL
@@ -61,6 +71,11 @@
   #define SHOW_MILD_CONTACTS 1
 #endif
 
+#ifndef TF_SUBGROUPS
+  // @brief Update gripper configuration by looking at the ROS TF tree
+  #define TF_SUBGROUPS 0
+#endif
+
 #ifndef GRIPPER_VISUAL
   // @brief Use the viusalization meshes of the gripper for collision detection.
   // Requires USE_CUDA to directly use the triangle meshes for collision detection.
@@ -82,6 +97,12 @@
 #ifndef COLLISION_INFO
   // @brief Print collision information via ROS topic
   #define COLLISION_INFO 0
+#warning "Collision info causes race conditions in the ROS topic (to fix)"
+#endif
+
+#ifndef COUT_COLLISION_INFO
+  // @brief Print collision information also via cout
+  #define COUT_COLLISION_INFO 0
 #endif
 
 #ifndef CONTACT_INFO
@@ -112,6 +133,11 @@
 #ifndef DYNAMIC_CONTACT_THRESHOLD
   // @brief Dynamically change the contact threshold via ROS topic
   #define DYNAMIC_CONTACT_THRESHOLD 1
+#endif
+
+#ifndef SYNC_HW_VELOCITIES
+  // @brief Update articulation velocities
+  #define SYNC_HW_VELOCITIES 0
 #endif
 
 #endif // SIM_OPTIONS_H

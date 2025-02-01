@@ -25,13 +25,13 @@ namespace sim
     }
 #endif
 
-    if(jScale != jScaleConfig)
+    gJointSpeedScale->update();
+    gGripperAttachmentScale->update();
+    gGripperDriveParams->update();
+
+    for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
     {
-      for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-      {
-        it->second.update_state_bounds(jScaleConfig);
-      }
-      jScale = jScaleConfig;
+      if(it->second.joint != nullptr) it->second.joint->setDriveTarget(PxArticulationAxis::eSWING2, it->second.target_position);
     }
 
     for(PxU32 i = 0; i < gThrows->size(); ++i)
@@ -39,7 +39,7 @@ namespace sim
       gThrowsTransforms->at(i) = gThrows->at(i)->getGlobalPose();
       gThrowsShadows->at(i)->setGlobalPose(gThrowsTransforms->at(i));
     }
-
+#if TF_SUBGROUPS
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
     {
       for(auto link_shape : it->second.link_shapes)
@@ -47,6 +47,7 @@ namespace sim
         link_shape.shape->setLocalPose(it->second.transform*link_shape.origin);
       }
     }
+#endif
   }
 
   void SimStep()
@@ -69,7 +70,14 @@ namespace sim
       it->second.solve_ocp(gParams->horizon, gDt, false);
       if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
     }
-
+    for (std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      if (it->second.joint != nullptr)
+      {
+        it->second.solve_ocp(gParams->horizon, gDt, false);
+        if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
+      }
+    }
     return true;
   }
 
@@ -208,6 +216,12 @@ namespace sim
     for(auto gArticulationPtr : gArticulationPtrBuffer)
     {
       gArticulationPtr->solve_fk();
+    }
+    for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      if (it->second.joint == nullptr) continue;
+      it->second.joint->setJointPosition(PxArticulationAxis::eSWING2, it->second.position);
+      it->second.joint->setJointVelocity(PxArticulationAxis::eSWING2, it->second.velocity);
     }
   }
 
