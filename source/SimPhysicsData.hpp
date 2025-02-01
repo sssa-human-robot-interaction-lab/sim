@@ -74,6 +74,7 @@ namespace sim
   static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
 
   static std::string gRoot;
+  static std::string gInitStream;
 
   static std::vector<PxContactPairPoint>* gContactPoints = NULL;
   static std::deque<PxVec3>* gContacts = NULL;

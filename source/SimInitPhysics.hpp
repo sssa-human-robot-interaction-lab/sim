@@ -137,7 +137,7 @@ void unlockActor(PxRigidDynamic* actor)
 	actor->setMass(1e-3f);
 }
 
-void initPhysics()
+bool initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
@@ -146,8 +146,8 @@ void initPhysics()
 	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate(PVD_HOST, 5425, 100);
 	if(!gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL))
 	{
-		printf("Error : could not connect to PVD!\n");
-		return;
+		gInitStream = "could not connect to PVD!";
+		return false;
 	}
 #endif
 
@@ -155,20 +155,20 @@ void initPhysics()
 	gOmniPvd = PxCreateOmniPvd(*gFoundation);
 	if (!gOmniPvd)
 	{
-		printf("Error : could not create PxOmniPvd!\n");
-		return;
+		gInitStream = "could not create PxOmniPvd!";
+		return false;
 	}
 	OmniPvdWriter* omniWriter = gOmniPvd->getWriter();
 	if (!omniWriter)
 	{
-		printf("Error : could not get an instance of PxOmniPvdWriter!\n");
-		return;
+		gInitStream = "could not get an instance of PxOmniPvdWriter!";
+		return false;
 	}
 	OmniPvdFileWriteStream* fStream = gOmniPvd->getFileWriteStream();
 	if (!fStream)
 	{
-		printf("Error : could not get an instance of PxOmniPvdFileWriteStream!\n");
-		return;
+		gInitStream = "could not get an instance of PxOmniPvdFileWriteStream!";
+		return false;
 	}
 	fStream->setFileName(gOmniPvdPath.c_str());
 	omniWriter->setWriteStream(static_cast<OmniPvdWriteStream*>(fStream));
@@ -181,7 +181,8 @@ void initPhysics()
 	{
 		gCudaContextManager->release();
 		gCudaContextManager = NULL;
-		printf("Failed to initialize cuda context.\n");
+		gInitStream = "failed to initialize cuda context.";
+		return false;
 	}
 #endif
 
@@ -201,14 +202,14 @@ void initPhysics()
 	{
 		if (!gPhysics->getOmniPvd()->startSampling())
 		{
-			printf("Error : could not start OmniPvd sampling!\n");
-			return;
+			gInitStream = "could not start OmniPvd sampling!";
+			return false;
 		}
 	}
 	else
 	{
-		printf("Error : could not start OmniPvd sampling!\n");
-		return;
+		gInitStream = "could not start OmniPvd sampling!";
+		return false;
 	}
 #endif
 
@@ -267,8 +268,8 @@ void initPhysics()
 	}
 	else
 	{
-		printf("Error : could not get an instance of PxPvdSceneClient!\n");
-		return;
+		gInitStream = "could not get an instance of PxPvdSceneClient!";
+		return false;
 	}
 #endif
 	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
@@ -330,6 +331,7 @@ void initPhysics()
 	gGripperAttachmentScale = new SimReconfigurable<PxReal>(0.f);
 	gGripperDriveParams = new SimReconfigurable<std::pair<PxReal, PxReal>>(std::make_pair(10.f, 1.f));
 
+	return true;
 }
 
 bool stepPhysics()

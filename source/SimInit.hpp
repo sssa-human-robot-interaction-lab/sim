@@ -11,7 +11,11 @@ bool SimInit(ros::NodeHandle nh)
 
   gDt = 1.f/gParams->loop_hz;
 
-  initPhysics();
+  if(!initPhysics())
+  {
+    ROS_ERROR_STREAM("Failed to initialize physics: " << gInitStream);
+    return false;
+  }
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
