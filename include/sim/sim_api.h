@@ -71,6 +71,14 @@ namespace sim
 
   void SimSetJointLimits(std::string name, float min_position, float max_position);
 
+  bool SimSimpleRevoluteJointType(std::string name);
+
+  bool SimChainRevoluteJointType(std::string name);
+
+  void SimApplyJointPosition(std::string name);
+
+  void SimApplyJointVelocity(std::string name);
+
 } // namespace sim
 
 #endif // SIM_API_H

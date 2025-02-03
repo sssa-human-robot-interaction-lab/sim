@@ -312,4 +312,24 @@ namespace sim
     return gTimes->time<bool>(stepPhysics, &gTimes->total);
   }
 
+  bool SimSimpleRevoluteJointType(std::string name)
+  {
+    return gJointPtrs->at(name).type() == typeid(SimRevoluteJoint*);
+  }
+
+  bool SimChainRevoluteJointType(std::string name)
+  {
+    return gJointPtrs->at(name).type() == typeid(SimJointData*);
+  }
+
+  void SimApplyJointPosition(std::string name)
+  {
+    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointPosition(PxArticulationAxis::eSWING2, jdata->position);}, gJointPtrs->at(name));
+  }
+
+  void SimApplyJointVelocity(std::string name)
+  {
+    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointVelocity(PxArticulationAxis::eSWING2, jdata->velocity);}, gJointPtrs->at(name));
+  }
+
 } // namespace sim
