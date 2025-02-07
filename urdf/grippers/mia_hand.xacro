@@ -54,7 +54,7 @@
         <collision >
           <origin xyz="-0.016737008 -0.126896188 -0.051269896" rpy="0.457628608 -1.375251532 0.776470125"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/index.stl" scale="0.000999987 0.000999987 0.000999987"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/index.stl" scale="0.000999987 0.000999987 0.000999987"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
@@ -82,7 +82,7 @@
         <collision >
           <origin xyz="0.021798987 -0.079884358 -0.042128358" rpy="-0.088661931 -1.918641925 1.604480386"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/little.stl" scale="0.000999987 0.000999987 0.000999987"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/little.stl" scale="0.000999987 0.000999987 0.000999987"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
@@ -117,7 +117,7 @@
         <collision >
           <origin xyz="0.007670809 -0.12344341 -0.045150004" rpy="1.396263361 -1.570796371 0"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/middle.stl" scale="0.000999987 0.000999987 0.000999987"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/middle.stl" scale="0.000999987 0.000999987 0.000999987"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
@@ -152,14 +152,14 @@
         <collision >
           <origin xyz="-0.039999999 0.015274569 -0.023892667" rpy="1.308997035 0 0"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/palm.stl" scale="0.000999999 0.000999999 0.000999999"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/palm.stl" scale="0.000999999 0.000999999 0.000999999"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
         <collision >
           <origin xyz="-0.039999999 0.015274569 -0.023892667" rpy="1.308997035 0 0"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/wrist.stl" scale="0.000999999 0.000999999 0.000999999"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/wrist.stl" scale="0.000999999 0.000999999 0.000999999"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
@@ -199,7 +199,7 @@
         <collision >
           <origin xyz="0.01104607 -0.090066954 -0.043558836" rpy="1.65e-07 -1.745330095 1.413716316"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/ring.stl" scale="0.000999987 0.000999987 0.000999987"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/ring.stl" scale="0.000999987 0.000999987 0.000999987"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
@@ -227,7 +227,7 @@
         <collision >
           <origin xyz="-0.003567816 -0.07197547 0.054485805" rpy="0.62849319 1.087863922 0.258483142"/>
           <geometry>
-            <mesh filename="package://sim_test/meshes/collision/mia_hand/thumb.stl" scale="0.000999988 0.000999987 0.000999987"/>
+            <mesh filename="package://sim/meshes/collision/mia_hand/thumb.stl" scale="0.000999988 0.000999987 0.000999987"/>
           </geometry>
           <material name="RWHITE"/>
         </collision>
