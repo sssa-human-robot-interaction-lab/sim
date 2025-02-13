@@ -214,6 +214,7 @@ bool SimInit(ros::NodeHandle nh)
     }
   }));
 
+#if !TF_SUBGROUPS
   gGripperAttachmentScale->attach(std::function<void(PxReal)>([](PxReal scale)
   {
     for (auto it : gArticulationPtrBuffer)
@@ -229,7 +230,7 @@ bool SimInit(ros::NodeHandle nh)
       it->second.set_drive_params(params.first, params.second);
     }
   }));
-
+#endif
   gJointPtrs = new std::map<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>>();
 
   for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)

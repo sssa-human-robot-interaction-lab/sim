@@ -26,9 +26,10 @@ namespace sim
 #endif
 
     gJointSpeedScale->update();
+#if !TF_SUBGROUPS
     gGripperAttachmentScale->update();
     gGripperDriveParams->update();
-
+#endif
     for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
     {
       if(it->second.joint != nullptr) it->second.joint->setDriveTarget(PxArticulationAxis::eSWING2, it->second.target_position);

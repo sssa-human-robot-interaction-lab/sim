@@ -287,9 +287,10 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
     gJointSpeedScale->reconfigure(config.joint_scale);
+#if !TF_SUBGROUPS
     gGripperAttachmentScale->reconfigure(config.scale_attachment);
     gGripperDriveParams->reconfigure(std::make_pair(config.gripper_damping,config.gripper_compliance));
-
+#endif
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= config.task_scale;
     gCoefficients->null_gain = config.null_gain;

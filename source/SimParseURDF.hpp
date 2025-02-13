@@ -118,7 +118,7 @@ namespace sim
       }
       
       if(gSubgroupLinks->find(link->name) == gSubgroupLinks->end())
-        gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent, shape, origin));
+        gSubgroupLinks->emplace(link->name, SimLinkData(link->name, parent->getName(), shape, origin));
       else
         gSubgroupLinks->at(link->name).link_shapes.push_back(SimLinkShape(shape, origin));
 #endif
