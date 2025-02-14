@@ -240,6 +240,13 @@
 			<mesh filename="package://mia_hand_description/meshes/stl/thumb_metacarpus_mirrored.stl" scale="0.000999987 0.000999987 0.000999987"/>
 		  </geometry>
 		</visual>
+		<collision>
+			<origin xyz="0 -0.015 0" rpy="0 0 0"/>
+			<geometry>
+				<sphere radius="0.03"/>
+			</geometry>
+			<material name="WHITE"/>
+		</collision>
 	  </link>
 	  <link name="${prefix}thumb_sensor">
 		<inertial>
@@ -263,7 +270,7 @@
 		<parent link="${prefix}index_fle"/>
 		<child link="${prefix}index_sensor"/>
 	  </joint>
-	  <joint name="${prefix}j_little_fle" type="revolute">
+	  <joint name="${prefix}jm_little_fle" type="revolute">
 		<dynamics damping="0.1"/>
 		<origin rpy="1.863250048589795 1.3656738125897925 1.5144063555897949" xyz="-0.027859999000000003 -0.107325219 -0.02060511899999999"/>
 		<parent link="${prefix}palm"/>
@@ -285,7 +292,7 @@
 		<parent link="${prefix}middle_fle"/>
 		<child link="${prefix}middle_sensor"/>
 	  </joint>
-	  <joint name="${prefix}j_ring_fle" type="revolute">
+	  <joint name="${prefix}jm_ring_fle" type="revolute">
 		<dynamics damping="0.1"/>
 		<origin rpy="1.990784438589791 1.460348041589791 1.819812687589792" xyz="-0.012250358000000001 -0.11202888899999999 -0.02393635699999999"/>
 		<parent link="${prefix}palm"/>
@@ -302,7 +309,7 @@
 		<axis xyz="0 0 -1"/>
 		<limit lower="${j_thumb_fle_lower_limit}" upper="${j_thumb_fle_upper_limit}" effort="3.5" velocity="1.570000052"/>
 	  </joint>
-	  <joint name="${prefix}j_thumb_opp" type="revolute">
+	  <joint name="${prefix}j_thumb_opp" type="fixed">
 		<dynamics damping="0.2"/>
 		<origin rpy="-1.4371908900000006 0.369162738 -0.31859204200000013" xyz="0.013073999000000001 -0.06810817100000002 -0.0019494180000000014"/>
 		<parent link="${prefix}palm"/>
@@ -336,8 +343,8 @@
 		<xacro:mia_hand_transmission_macro joint_name="${prefix}j_index_fle"  trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
 		<xacro:mia_hand_transmission_macro joint_name="${prefix}j_thumb_fle"  trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
 		<xacro:mia_hand_transmission_macro joint_name="${prefix}j_mrl_fle"    trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
-		<xacro:mia_hand_transmission_macro joint_name="${prefix}j_ring_fle"	  trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
-		<xacro:mia_hand_transmission_macro joint_name="${prefix}j_little_fle" trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
+		<xacro:mia_hand_transmission_macro joint_name="${prefix}jm_ring_fle"	  trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
+		<xacro:mia_hand_transmission_macro joint_name="${prefix}jm_little_fle" trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
 
     </xacro:macro>
 </robot>

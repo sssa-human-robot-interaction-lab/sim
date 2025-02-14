@@ -245,6 +245,13 @@
           </geometry>
           <material name="RWHITE"/>
         </visual>
+        <collision>
+          <origin xyz="0 0.015 0" rpy="0 0 0"/>
+          <geometry>
+            <sphere radius="0.03"/>
+          </geometry>
+          <material name="RWHITE"/>
+        </collision>
       </link>
   	<link name="${prefix}thumb_sensor">
         <inertial>
@@ -266,14 +273,14 @@
         <parent link="${prefix}index_fle"/>
         <child link="${prefix}index_sensor"/>
       </joint>
-  	<joint name="${prefix}j_little_fle" type="revolute">
+  	<joint name="${prefix}jm_little_fle" type="revolute">
         <origin xyz="-0.027859999 0.107325219 -0.020605115" rpy="1.278342605 1.775918841 1.627186179"/>
         <parent link="${prefix}palm"/>
         <child link="${prefix}little_fle"/>
         <dynamics damping="0.1"/>
         <axis xyz="-6e-08 1.7e-08 1.0"/>
         <limit lower="${j_mrl_fle_lower_limit}" upper="${j_mrl_fle_upper_limit}" effort="1.75" velocity="3.140000105"/>
-        <mimic joint="${prefix}j_mrl_fle" multiplier="1" offset="0" /> <!-- to be manually added for Rviz -->
+        <mimic joint="${prefix}j_mrl_fle" multiplier="1" offset="0" /><!--  to be manually added for Rviz -->
       </joint>
   	<joint name="${prefix}j_mrl_fle" type="revolute">
         <origin xyz="0.00514942 0.113555029 -0.024345273" rpy="-1.570794106 1.483529925 -1.570793986"/>
@@ -288,7 +295,7 @@
         <parent link="${prefix}middle_fle"/>
         <child link="${prefix}middle_sensor"/>
       </joint>
-  	<joint name="${prefix}j_ring_fle" type="revolute">
+  	<joint name="${prefix}jm_ring_fle" type="revolute">
         <origin xyz="-0.012250358 0.112028912 -0.023936352" rpy="1.150808096 1.681244493 1.321779966"/>
         <parent link="${prefix}palm"/>
         <child link="${prefix}ring_fle"/>
@@ -297,7 +304,7 @@
         <limit lower="${j_mrl_fle_lower_limit}" upper="${j_mrl_fle_upper_limit}" effort="1.75" velocity="3.140000105"/>
         <mimic joint="${prefix}j_mrl_fle" multiplier="1" offset="0" /> <!-- to be manually added for Rviz -->
       </joint>
-  	<joint name="${prefix}j_thumb_fle" type="revolute">
+  	<joint name="${prefix}j_thumb_fle" type="fixed">
         <origin xyz="-2.7426e-05 -1.0543e-05 -0.008989788" rpy="-1.570910335 0.438224047 1.570665002"/>
         <parent link="${prefix}thumb_sensor"/>
         <child link="${prefix}thumb_fle"/>
@@ -334,8 +341,8 @@
     <xacro:mia_hand_transmission_macro joint_name="${prefix}j_index_fle"  trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
     <xacro:mia_hand_transmission_macro joint_name="${prefix}j_thumb_fle"  trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
     <xacro:mia_hand_transmission_macro joint_name="${prefix}j_mrl_fle"    trans_type="transmission_interface/SimpleTransmission"  hw_interface="VelocityJointInterface"/>
-    <xacro:mia_hand_transmission_macro joint_name="${prefix}j_ring_fle"	  trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
-    <xacro:mia_hand_transmission_macro joint_name="${prefix}j_little_fle" trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
+    <xacro:mia_hand_transmission_macro joint_name="${prefix}jm_ring_fle"	  trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
+    <xacro:mia_hand_transmission_macro joint_name="${prefix}jm_little_fle" trans_type="transmission_interface/SimpleTransmission"  hw_interface="PositionJointInterface"/>
 
   </xacro:macro>
 </robot>
