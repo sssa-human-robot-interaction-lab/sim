@@ -304,7 +304,7 @@
         <limit lower="${j_mrl_fle_lower_limit}" upper="${j_mrl_fle_upper_limit}" effort="1.75" velocity="3.140000105"/>
         <mimic joint="${prefix}j_mrl_fle" multiplier="1" offset="0" /> <!-- to be manually added for Rviz -->
       </joint>
-  	<joint name="${prefix}j_thumb_fle" type="fixed">
+  	<joint name="${prefix}j_thumb_fle" type="revolute">
         <origin xyz="-2.7426e-05 -1.0543e-05 -0.008989788" rpy="-1.570910335 0.438224047 1.570665002"/>
         <parent link="${prefix}thumb_sensor"/>
         <child link="${prefix}thumb_fle"/>
