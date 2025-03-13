@@ -116,6 +116,10 @@ namespace sim
           {
                this->f = f;
           }
+          T get()
+          {
+               return data;
+          }
           void update()
           {
                if (data != new_data)

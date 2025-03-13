@@ -1,99 +1,93 @@
 #ifndef SIM_ROS_HPP
 #define SIM_ROS_HPP
 
-#include <ros/ros.h>
+#include <rclcpp/rclcpp.hpp>
+#include <tf2_ros/transform_listener.h>
+#include <tf2_ros/buffer.h>
 
-#include <tf/transform_listener.h>
-
-#include <sensor_msgs/JointState.h>
-#include <std_msgs/Bool.h>
-#include <std_msgs/String.h>
-#include <std_msgs/Float64.h>
-#include <std_msgs/Float64MultiArray.h>
-#include <cartesian_control_msgs/CartesianTrajectory.h>
-#include <moveit_msgs/ContactInformation.h>
-#include <geometry_msgs/TwistStamped.h>
+#include <sensor_msgs/msg/joint_state.hpp>
+#include <std_msgs/msg/bool.hpp>
+#include <std_msgs/msg/string.hpp>
+#include <std_msgs/msg/float64.hpp>
+#include <std_msgs/msg/float64_multi_array.hpp>
+#include <moveit_msgs/msg/cartesian_trajectory.hpp>
+#include <moveit_msgs/msg/contact_information.hpp>
+#include <geometry_msgs/msg/twist_stamped.hpp>
 
 #if USE_POSE_DELTA
-  #include <std_srvs/Trigger.h>
+  #include <std_srvs/srv/trigger.hpp>
 #endif
 
-#include <dynamic_reconfigure/server.h>
-
-#include <visualization_msgs/Marker.h>
-#include <visualization_msgs/MarkerArray.h>
-
-#include <sim/SimControlConfig.h>
-#include <sim/SimGraspConfig.h>
-#include <sim/SimThrowsConfig.h>
+#include <visualization_msgs/msg/marker.hpp>
+#include <visualization_msgs/msg/marker_array.hpp>
 
 #include "SimROSConversions.hpp"
 
 namespace sim
 {
 
-  static std_msgs::Bool rIsValid;
-  static sensor_msgs::JointState rJointState;
-  static cartesian_control_msgs::CartesianTrajectory rPose;
-  static std_msgs::Float64MultiArray rSimulationData;
+  static std_msgs::msg::Bool rIsValid;
+  static sensor_msgs::msg::JointState rJointState;
+  static moveit_msgs::msg::CartesianTrajectory rPose;
+  static std_msgs::msg::Float64MultiArray rSimulationData;
 
   struct SimROSPublishers
   {
-    SimROSPublishers(ros::NodeHandle& nh)
+    SimROSPublishers(rclcpp::Node::SharedPtr node)
     {
-      is_valid = nh.advertise<std_msgs::Bool>("is_valid", 1, true);
-      joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
-      px_joint_states = nh.advertise<sensor_msgs::JointState>("px_joint_states", 1);
-      raw_joint_states = nh.advertise<sensor_msgs::JointState>("raw_joint_states", 1);
-      near_joint_states = nh.advertise<sensor_msgs::JointState>("near_joint_states", 1);
-      simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
-      scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
-      pose = new ros::Publisher[gArticulationPtrBuffer.size()];
+      is_valid = node->create_publisher<std_msgs::msg::Bool>("is_valid", 1);
+      joint_states = node->create_publisher<sensor_msgs::msg::JointState>("joint_states", 1);
+      px_joint_states = node->create_publisher<sensor_msgs::msg::JointState>("px_joint_states", 1);
+      raw_joint_states = node->create_publisher<sensor_msgs::msg::JointState>("raw_joint_states", 1);
+      near_joint_states = node->create_publisher<sensor_msgs::msg::JointState>("near_joint_states", 1);
+      simulation_data = node->create_publisher<std_msgs::msg::Float64MultiArray>("simulation_data", 1);
+      scene_markers = node->create_publisher<visualization_msgs::msg::MarkerArray>("scene_markers", 1);
+      pose = new rclcpp::Publisher<moveit_msgs::msg::CartesianTrajectory>::SharedPtr[gArticulationPtrBuffer.size()];
       for(int i = 0; i < gArticulationPtrBuffer.size(); i++)
       {
         std::string name = "frame/" + gArticulationPtrBuffer[i]->name;
-        pose[i] = nh.advertise<cartesian_control_msgs::CartesianTrajectory>(name, 1);
+        pose[i] = node->create_publisher<moveit_msgs::msg::CartesianTrajectory>(name, 1);
       }
 #if COLLISION_INFO
-      collision_info = nh.advertise<std_msgs::String>("collision_info", 1);
-      msg_collision_info = new std_msgs::String();
+      collision_info = node->create_publisher<std_msgs::msg::String>("collision_info", 1);
+      msg_collision_info = new std_msgs::msg::String();
 #endif
 #if CONTACT_INFO
-      contact_info = nh.advertise<moveit_msgs::ContactInformation>("contact_info", 1);
-      msg_contact_info = new moveit_msgs::ContactInformation();
+      contact_info = node->create_publisher<moveit_msgs::msg::ContactInformation>("contact_info", 1);
+      msg_contact_info = new moveit_msgs::msg::ContactInformation();
 #endif
-      params = nh.advertise<std_msgs::String>("sim_params", 1, true);
+      params = node->create_publisher<std_msgs::msg::String>("sim_params", 1);
     }
 
     void publish_params()
     {
       std::stringstream strstream;
       strstream << "loop_hz,substeps,horizon,contact_rest_offset\n" << gParams->loop_hz << "," << gParams->substeps << "," << gParams->horizon << "," << gParams->contact_rest_offset;
-      std_msgs::String msg;
+      std_msgs::msg::String msg;
       msg.data = strstream.str();
-      params.publish(msg);
+      params->publish(msg);
     }
 
-    ros::Publisher is_valid;
-    ros::Publisher joint_states;
-    ros::Publisher px_joint_states;
-    ros::Publisher raw_joint_states;
-    ros::Publisher near_joint_states;
-    ros::Publisher simulation_data;
-    ros::Publisher scene_markers;
-    ros::Publisher* pose;
+    rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr is_valid;
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_states;
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr px_joint_states;
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr raw_joint_states;
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr near_joint_states;
+    rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr simulation_data;
+    rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr scene_markers;
+    rclcpp::Publisher<moveit_msgs::msg::CartesianTrajectory>::SharedPtr* pose;
 #if COLLISION_INFO
-    ros::Publisher collision_info;
-    std_msgs::String* msg_collision_info;
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr collision_info;
+    std_msgs::msg::String* msg_collision_info;
 #endif
 #if CONTACT_INFO
-    ros::Publisher contact_info;
-    moveit_msgs::ContactInformation* msg_contact_info;
+    rclcpp::Publisher<moveit_msgs::msg::ContactInformation>::SharedPtr contact_info;
+    moveit_msgs::msg::ContactInformation* msg_contact_info;
 #endif
-    ros::Publisher params;
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr params;
   };
 
-  void SimROSJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  void SimROSJointStateCallback(const sensor_msgs::msg::JointState::SharedPtr msg)
   {
     for(int i = 0; i < msg->name.size(); i++)
     {
@@ -108,22 +102,22 @@ namespace sim
           }
           else
           {
-            ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' was user disabled", msg->name[i].c_str());
+            RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSJointStateCallback: joint '%s' was user disabled", msg->name[i].c_str());
           }
         }
         else if (it->second.type() == typeid(SimJointData*))
         {
-          ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+          RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
         }
       }
       else
       {
-        ROS_ERROR_ONCE("SimROSJointStateCallback: invalid joint '%s' (mimic or not found)", msg->name[i].c_str());
+        RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSJointStateCallback: invalid joint '%s' (mimic or not found)", msg->name[i].c_str());
       }
     }
   }
 
-  void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
+  void SimROSPoseCallback(const geometry_msgs::msg::TransformStamped::SharedPtr msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
       [&](SimArticulationData* data){return data->name == msg->child_frame_id && data->fixed_frame == msg->header.frame_id;});
@@ -133,10 +127,10 @@ namespace sim
       [&](SimArticulationData* data){return data->fixed_frame == msg->header.frame_id;});
       if(it == gArticulationPtrBuffer.end())
       {
-        ROS_ERROR_ONCE("SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
+        RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
         return;
       }
-      ROS_ERROR_ONCE("SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
+      RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -151,13 +145,13 @@ namespace sim
 #endif  
   }
 
-  void SimROSTwistCallback(const geometry_msgs::TwistStamped::ConstPtr& msg)
+  void SimROSTwistCallback(const geometry_msgs::msg::TwistStamped::SharedPtr msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
       [&](SimArticulationData* data){return data->name == msg->header.frame_id;});
     if(it == gArticulationPtrBuffer.end())
     {
-      ROS_ERROR_ONCE("SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
+      RCLCPP_ERROR_ONCE(rclcpp::get_logger("rclcpp"), "SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -166,7 +160,7 @@ namespace sim
     gArticulationPtrBuffer[id]->twist_mode = SimEnabled::eON;
   }
 
-  void SimROSSetJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  void SimROSSetJointStateCallback(const sensor_msgs::msg::JointState::SharedPtr msg)
   {
     for(int i = 0; i < msg->name.size(); i++)
     {
@@ -178,7 +172,7 @@ namespace sim
     }
   }
 
-  void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
+  void SimROSRvizThrowCallback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
   {
     float lo = -gThrowsCoefficients->separation;
     float hi = gThrowsCoefficients->separation;
@@ -194,10 +188,10 @@ namespace sim
       gThrowsAdd->push(add_pose);
     }
 
-    ros::Duration(0.3f).sleep();
+    rclcpp::sleep_for(std::chrono::milliseconds(300));
   }
 
-  void SimROSObstacleCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
+  void SimROSObstacleCallback(const geometry_msgs::msg::TransformStamped::SharedPtr msg)
   {
     auto it = std::find_if(gObstacles->begin(), gObstacles->end(), 
       [&](std::pair<std::string, PxRigidStatic*> data){return data.first == msg->child_frame_id;});
@@ -218,10 +212,10 @@ namespace sim
     }
   }
 
-  void SimROSMeshActorsCallback(const visualization_msgs::Marker::ConstPtr& msg)
+  void SimROSMeshActorsCallback(const visualization_msgs::msg::Marker::SharedPtr msg)
   {
 
-    if(msg->action == visualization_msgs::Marker::DELETEALL)
+    if(msg->action == visualization_msgs::msg::Marker::DELETEALL)
     {
       for(auto it : *gMeshActors)
       {
@@ -234,13 +228,13 @@ namespace sim
 
     if(gMeshActors->find(msg->ns) != gMeshActors->end())
     {
-      if(msg->action == visualization_msgs::Marker::DELETE)
+      if(msg->action == visualization_msgs::msg::Marker::DELETE)
       {
         gMeshActorsRemove->push(msg->ns);
         return;
       }
 
-      if(msg->action == visualization_msgs::Marker::MODIFY || msg->action == visualization_msgs::Marker::ADD)
+      if(msg->action == visualization_msgs::msg::Marker::MODIFY || msg->action == visualization_msgs::msg::Marker::ADD)
       {
 #warning "TODO: mesh_resource modify not implemented (only pose modify)"
         gMeshActorsModify->push(std::make_pair(msg->ns, SimROSMsgToPx(msg->pose)));
@@ -263,7 +257,7 @@ namespace sim
     }
     else
     {
-      ROS_ERROR("Unsupported mesh format: %s", filename.c_str());
+      RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Unsupported mesh format: %s", filename.c_str());
     }
 
 #if DYNAMIC_ACTORS
@@ -284,40 +278,13 @@ namespace sim
     gMeshActorsAdd->push(msg->ns);
   }
 
-  void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
-  { 
-    gJointSpeedScale->reconfigure(config.joint_scale);
-#if !TF_SUBGROUPS
-    gGripperAttachmentScale->reconfigure(config.scale_attachment);
-    gGripperDriveParams->reconfigure(std::make_pair(config.gripper_damping,config.gripper_compliance));
-#endif
-    SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
-    gCoefficients->gain *= config.task_scale;
-    gCoefficients->null_gain = config.null_gain;
-  }
-
-  void SimROSGraspConfigCallback(sim::SimGraspConfig &config, uint32_t level) 
-  {  
-    gGraspCoefficients->rotation = config.rotation;
-    gGraspCoefficients->lock = SimEnabled(config.lock_mesh_actors);
-    gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !config.grasp_friction);
-  }
-
-  void SimROSThrowsConfigCallback(sim::SimThrowsConfig &config, uint32_t level) 
-  {  
-    gThrowsCoefficients->num = config.num;
-    gThrowsCoefficients->separation = config.separation;
-    gThrowsCoefficients->prec = config.prec;
-    gThrowsCoefficients->speed = config.speed;
-  }
-
-  void SimROSTimerCallback(const ros::TimerEvent& event, const SimROSPublishers* pub)
+  void SimROSTimerCallback(const SimROSPublishers* pub)
   {
     rIsValid.data = gContacts->size() == 0;
 
-    pub->is_valid.publish(rIsValid);
+    pub->is_valid->publish(rIsValid);
 
-    rJointState.header.stamp = ros::Time::now();
+    rJointState.header.stamp = rclcpp::Clock().now();
     
     for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
@@ -325,7 +292,7 @@ namespace sim
       boost::apply_visitor([&](auto&& jdata) {rJointState.velocity[jdata->id] = jdata->velocity;}, it->second);
       boost::apply_visitor([&](auto&& jdata) {rJointState.effort[jdata->id] = jdata->px_action;}, it->second);
     }
-    pub->joint_states.publish(rJointState);
+    pub->joint_states->publish(rJointState);
 
     rJointState.effort.clear();
     rJointState.velocity.clear();
@@ -333,43 +300,43 @@ namespace sim
     {
       boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->raw_position;}, it->second);
     }
-    pub->raw_joint_states.publish(rJointState);
+    pub->raw_joint_states->publish(rJointState);
 
     for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
       boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->near_position;}, it->second);
     }
-    pub->near_joint_states.publish(rJointState);
+    pub->near_joint_states->publish(rJointState);
 
     for(auto it : gArticulationPtrBuffer)
     {
-      rPose.points[0].pose = SimPxToROSMsg<geometry_msgs::Pose>(*it->pose);
-      rPose.points[0].twist = SimPxToROSMsg<geometry_msgs::Twist>(*it->twist);
-      cartesian_control_msgs::CartesianTrajectory trajectory;
-      rPose.header.stamp = ros::Time::now();
+      rPose.points[0].point.pose = SimPxToROSMsg<geometry_msgs::msg::Pose>(*it->pose);
+      rPose.points[0].point.velocity = SimPxToROSMsg<geometry_msgs::msg::Twist>(*it->twist);
+      moveit_msgs::msg::CartesianTrajectory trajectory;
+      rPose.header.stamp = rclcpp::Clock().now();
       rPose.header.frame_id = gRoot;
-      rPose.controlled_frame = it->name;
-      pub->pose[it->id].publish(rPose);
+      rPose.tracked_frame = it->name;
+      pub->pose[it->id]->publish(rPose);
     }
 
 #if COLLISION_INFO
     for(int i = 0; i < gCollisionMatrix->info.size(); i++)
     {
       pub->msg_collision_info->data = gCollisionMatrix->info.front();
-      pub->collision_info.publish(*pub->msg_collision_info);
+      pub->collision_info->publish(*pub->msg_collision_info);
       gCollisionMatrix->info.pop();
     }
 #endif
 
 #if CONTACT_INFO
-    pub->msg_contact_info->header.stamp = ros::Time::now();
+    pub->msg_contact_info->header.stamp = rclcpp::Clock().now();
     for (auto it : *gContactPoints)
     {
       pub->msg_contact_info->header.frame_id = gRoot;
       pub->msg_contact_info->depth = it.separation;
-      pub->msg_contact_info->position = SimPxToROSMsg<geometry_msgs::Point>(it.position);
-      pub->msg_contact_info->normal = SimPxToROSMsg<geometry_msgs::Vector3>(it.normal);
-      pub->contact_info.publish(*pub->msg_contact_info);
+      pub->msg_contact_info->position = SimPxToROSMsg<geometry_msgs::msg::Point>(it.position);
+      pub->msg_contact_info->normal = SimPxToROSMsg<geometry_msgs::msg::Vector3>(it.normal);
+      pub->contact_info->publish(*pub->msg_contact_info);
     }
 #endif
 
@@ -382,24 +349,24 @@ namespace sim
     rSimulationData.data[6] = gTimes->fk;
     rSimulationData.data[7] = gTimes->total;
 
-    pub->simulation_data.publish(rSimulationData);
+    pub->simulation_data->publish(rSimulationData);
     
   }
 
-  void SimROSVisualizationTimerCallback(const ros::TimerEvent& event, ros::Publisher& pub)
+  void SimROSVisualizationTimerCallback(rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub)
   {
     int i = 0;
-    visualization_msgs::MarkerArray markers;
+    visualization_msgs::msg::MarkerArray markers;
     for (auto it : *gThrowsTransforms)
     {
-      visualization_msgs::Marker marker;
+      visualization_msgs::msg::Marker marker;
       marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
+      marker.header.stamp = rclcpp::Clock().now();
       marker.id = i;
       marker.ns = "throws";
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.p);
+      marker.type = visualization_msgs::msg::Marker::SPHERE;
+      marker.action = visualization_msgs::msg::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::msg::Point>(it.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.1f;
       marker.scale.y = 0.1f;
@@ -408,7 +375,7 @@ namespace sim
       marker.color.r = 1.f;
       marker.color.g = 1.f;
       marker.color.b = 1.f;
-      marker.lifetime = ros::Duration(0.1f);
+      marker.lifetime = rclcpp::Duration(std::chrono::milliseconds(100));
       markers.markers.push_back(marker);
       i++;
     }
@@ -416,21 +383,21 @@ namespace sim
     i = PX_MAX_U8;
     for(auto it : *gContacts)
     {
-      visualization_msgs::Marker marker;
+      visualization_msgs::msg::Marker marker;
       marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
+      marker.header.stamp = rclcpp::Clock().now();
       marker.id = i;
       marker.ns = "contacts";
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
+      marker.type = visualization_msgs::msg::Marker::SPHERE;
+      marker.action = visualization_msgs::msg::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::msg::Point>(it);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
       marker.scale.z = 0.05f;
       marker.color.a = 0.8f;
       marker.color.r = 1.f;
-      marker.lifetime = ros::Duration(1.0f);
+      marker.lifetime = rclcpp::Duration(std::chrono::milliseconds(1000));
       markers.markers.push_back(marker);
       i++;
     }
@@ -438,21 +405,21 @@ namespace sim
     i = 2*PX_MAX_U8;
     for(auto it : *gMildContacts)
     {
-      visualization_msgs::Marker marker;
+      visualization_msgs::msg::Marker marker;
       marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
+      marker.header.stamp = rclcpp::Clock().now();
       marker.id = i;
       marker.ns = "mild_contacts";
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
+      marker.type = visualization_msgs::msg::Marker::SPHERE;
+      marker.action = visualization_msgs::msg::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::msg::Point>(it);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.05f;
       marker.scale.y = 0.05f;
       marker.scale.z = 0.05f;
       marker.color.a = 0.8f;
       marker.color.g = 1.f;
-      marker.lifetime = ros::Duration(1.0f);
+      marker.lifetime = rclcpp::Duration(std::chrono::milliseconds(1000));
       markers.markers.push_back(marker);
       i++;
     }
@@ -461,14 +428,14 @@ namespace sim
     i = 4*PX_MAX_U8;
     for(auto it : *gObstaclesTransforms)
     {
-      visualization_msgs::Marker marker;
+      visualization_msgs::msg::Marker marker;
       marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
+      marker.header.stamp = rclcpp::Clock().now();
       marker.id = i;
       marker.ns = "throws";
-      marker.type = visualization_msgs::Marker::SPHERE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.second.p);
+      marker.type = visualization_msgs::msg::Marker::SPHERE;
+      marker.action = visualization_msgs::msg::Marker::MODIFY;
+      marker.pose.position = SimPxToROSMsg<geometry_msgs::msg::Point>(it.second.p);
       marker.pose.orientation.w = 1.f;
       marker.scale.x = 0.2f;
       marker.scale.y = 0.2f;
@@ -477,47 +444,47 @@ namespace sim
       marker.color.r = 0.f;
       marker.color.g = 1.f;
       marker.color.b = 0.f;
-      marker.lifetime = ros::Duration(1.0f);
+      marker.lifetime = rclcpp::Duration(std::chrono::milliseconds(1000));
       markers.markers.push_back(marker);
       i++;
     }
     i = 5*PX_MAX_U8;
     for (auto it : *gMeshActorsData)
     {
-      visualization_msgs::Marker marker;
+      visualization_msgs::msg::Marker marker;
       marker.header.frame_id = gRoot;
-      marker.header.stamp = ros::Time::now();
+      marker.header.stamp = rclcpp::Clock().now();
       marker.id = i;
       marker.ns = "mesh_actors";
-      marker.type = visualization_msgs::Marker::MESH_RESOURCE;
-      marker.action = visualization_msgs::Marker::MODIFY;
-      marker.pose = SimPxToROSMsg<geometry_msgs::Pose>(it.second.origin);
-      marker.scale = SimPxToROSMsg<geometry_msgs::Vector3>(it.second.scale);
+      marker.type = visualization_msgs::msg::Marker::MESH_RESOURCE;
+      marker.action = visualization_msgs::msg::Marker::MODIFY;
+      marker.pose = SimPxToROSMsg<geometry_msgs::msg::Pose>(it.second.origin);
+      marker.scale = SimPxToROSMsg<geometry_msgs::msg::Vector3>(it.second.scale);
       marker.color.a = 1.f;
       marker.color.r = 1.f;
       marker.mesh_resource = it.second.mesh_resource;
-      marker.lifetime = ros::Duration(1.0f);
+      marker.lifetime = rclcpp::Duration(std::chrono::milliseconds(1000));
       markers.markers.push_back(marker);
     }
-    pub.publish(markers);
+    pub->publish(markers);
   }
 
 #if TF_SUBGROUPS
-  void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
+  void SimROSTfTimerCallback(tf2_ros::Buffer* buffer)
   {
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
     {
-      if(listener->canTransform(it->second.parent, it->first, ros::Time(0)))
+      if(buffer->canTransform(it->second.parent, it->first, rclcpp::Time(0)))
       {
-      tf::StampedTransform transform;
-      listener->lookupTransform(it->second.parent, it->first, ros::Time(0), transform);
-      it->second.transform.p.x = transform.getOrigin().x();
-      it->second.transform.p.y = transform.getOrigin().y();
-      it->second.transform.p.z = transform.getOrigin().z();
-      it->second.transform.q.x = transform.getRotation().x();
-      it->second.transform.q.y = transform.getRotation().y();
-      it->second.transform.q.z = transform.getRotation().z();
-      it->second.transform.q.w = transform.getRotation().w();
+      geometry_msgs::msg::TransformStamped transform;
+      transform = buffer->lookupTransform(it->second.parent, it->first, rclcpp::Time(0));
+      it->second.transform.p.x = transform.transform.translation.x;
+      it->second.transform.p.y = transform.transform.translation.y;
+      it->second.transform.p.z = transform.transform.translation.z;
+      it->second.transform.q.x = transform.transform.rotation.x;
+      it->second.transform.q.y = transform.transform.rotation.y;
+      it->second.transform.q.z = transform.transform.rotation.z;
+      it->second.transform.q.w = transform.transform.rotation.w;
       }
     }
   }
@@ -525,30 +492,68 @@ namespace sim
 
   struct SimROSDynamicReconfigure
   {
-    SimROSDynamicReconfigure(ros::NodeHandle& nh)
+    SimROSDynamicReconfigure(rclcpp::Node::SharedPtr node)
     {
-      dynamic_reconfigure::Server<sim::SimControlConfig>::CallbackType f1;
-      f1 = boost::bind(&sim::SimROSConfigCallback, _1, _2);
-      control_server = new dynamic_reconfigure::Server<sim::SimControlConfig>(ros::NodeHandle(nh, "sim_control"));
-      control_server->setCallback(f1);
-      
-      dynamic_reconfigure::Server<sim::SimGraspConfig>::CallbackType f2;
-      f2 = boost::bind(&sim::SimROSGraspConfigCallback, _1, _2);
-      grasp_server = new dynamic_reconfigure::Server<sim::SimGraspConfig>(ros::NodeHandle(nh, "sim_grasp"));
-      grasp_server->setCallback(f2);
+      // Implement parameter services for dynamic reconfigure
+      node->declare_parameter("sim_control.joint_scale", 1.0);
+      node->declare_parameter("sim_control.scale_attachment", 1.0);
+      node->declare_parameter("sim_control.gripper_damping", 1.0);
+      node->declare_parameter("sim_control.gripper_compliance", 1.0);
+      node->declare_parameter("sim_control.task_scale", 1.0);
+      node->declare_parameter("sim_control.null_gain", 1.0);
 
-      dynamic_reconfigure::Server<sim::SimThrowsConfig>::CallbackType f3;
-      f3 = boost::bind(&sim::SimROSThrowsConfigCallback, _1, _2);
-      throws_server = new dynamic_reconfigure::Server<sim::SimThrowsConfig>(ros::NodeHandle(nh, "sim_throws"));
-      throws_server->setCallback(f3);
+      node->declare_parameter("sim_grasp.rotation", 1.0);
+      node->declare_parameter("sim_grasp.lock_mesh_actors", false);
+      node->declare_parameter("sim_grasp.grasp_friction", true);
+
+      node->declare_parameter("sim_throws.num", 1.0);
+      node->declare_parameter("sim_throws.separation", 1.0);
+      node->declare_parameter("sim_throws.prec", 1.0);
+      node->declare_parameter("sim_throws.speed", 1.0);
+
+      control_server = node->add_on_set_parameters_callback(
+        [this](const std::vector<rclcpp::Parameter> &parameters) {
+          for (const auto &param : parameters) {
+            if (param.get_name() == "sim_control.joint_scale") {
+              gJointSpeedScale->reconfigure(param.as_double());
+            } else if (param.get_name() == "sim_control.scale_attachment") {
+              gGripperAttachmentScale->reconfigure(param.as_double());
+            } else if (param.get_name() == "sim_control.gripper_damping") {
+              gGripperDriveParams->reconfigure(std::make_pair(param.as_double(), gGripperDriveParams->get().second));
+            } else if (param.get_name() == "sim_control.gripper_compliance") {
+              gGripperDriveParams->reconfigure(std::make_pair(gGripperDriveParams->get().first, param.as_double()));
+            } else if (param.get_name() == "sim_control.task_scale") {
+              SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
+              gCoefficients->gain *= param.as_double();
+            } else if (param.get_name() == "sim_control.null_gain") {
+              gCoefficients->null_gain = param.as_double();
+            } else if (param.get_name() == "sim_grasp.rotation") {
+              gGraspCoefficients->rotation = param.as_double();
+            } else if (param.get_name() == "sim_grasp.lock_mesh_actors") {
+              gGraspCoefficients->lock = SimEnabled(param.as_bool());
+            } else if (param.get_name() == "sim_grasp.grasp_friction") {
+              gGraspMaterial->setFlag(PxMaterialFlag::eDISABLE_FRICTION, !param.as_bool());
+            } else if (param.get_name() == "sim_throws.num") {
+              gThrowsCoefficients->num = param.as_double();
+            } else if (param.get_name() == "sim_throws.separation") {
+              gThrowsCoefficients->separation = param.as_double();
+            } else if (param.get_name() == "sim_throws.prec") {
+              gThrowsCoefficients->prec = param.as_double();
+            } else if (param.get_name() == "sim_throws.speed") {
+              gThrowsCoefficients->speed = param.as_double();
+            }
+          }
+          rcl_interfaces::msg::SetParametersResult result;
+          result.successful = true;
+          result.reason = "success";
+          return result;
+        });
     }
-      dynamic_reconfigure::Server<sim::SimControlConfig>* control_server;
-      dynamic_reconfigure::Server<sim::SimGraspConfig>* grasp_server;
-      dynamic_reconfigure::Server<sim::SimThrowsConfig>* throws_server;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr control_server;
   };
 
 #if DYNAMIC_CONTACT_THRESHOLD
-  void SimROSDynamicContactThresholdCallback(const std_msgs::Float64::ConstPtr& msg)
+  void SimROSDynamicContactThresholdCallback(const std_msgs::msg::Float64::SharedPtr msg)
   {
     gDynamicContactThreshold = msg->data;
   };
@@ -556,60 +561,83 @@ namespace sim
 
   struct SimROSSubscribers
   {
-    SimROSSubscribers(ros::NodeHandle& nh)
+    SimROSSubscribers(rclcpp::Node::SharedPtr node)
     {
-      pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
-      twist = nh.subscribe<geometry_msgs::TwistStamped>("target_twist", 10, sim::SimROSTwistCallback);
-      throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
-      obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
-      state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
-      mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
-      target_joint_states = nh.subscribe<sensor_msgs::JointState>("target_joint_states", 10, sim::SimROSJointStateCallback);
+      pose = node->create_subscription<geometry_msgs::msg::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
+      twist = node->create_subscription<geometry_msgs::msg::TwistStamped>("target_twist", 10, sim::SimROSTwistCallback);
+      throws = node->create_subscription<geometry_msgs::msg::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
+      obstacles = node->create_subscription<geometry_msgs::msg::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
+      state = node->create_subscription<sensor_msgs::msg::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
+      mesh_actors = node->create_subscription<visualization_msgs::msg::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
+      target_joint_states = node->create_subscription<sensor_msgs::msg::JointState>("target_joint_states", 10, sim::SimROSJointStateCallback);
 #if DYNAMIC_CONTACT_THRESHOLD
-      dyn_contact_threshold = nh.subscribe<std_msgs::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
+      dyn_contact_threshold = node->create_subscription<std_msgs::msg::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
 #endif
     }
-    ros::Subscriber pose;
-    ros::Subscriber twist;
-    ros::Subscriber throws;
-    ros::Subscriber obstacles;
-    ros::Subscriber state;
-    ros::Subscriber mesh_actors;
-    ros::Subscriber target_joint_states;
+    rclcpp::Subscription<geometry_msgs::msg::TransformStamped>::SharedPtr pose;
+    rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr twist;
+    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr throws;
+    rclcpp::Subscription<geometry_msgs::msg::TransformStamped>::SharedPtr obstacles;
+    rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr state;
+    rclcpp::Subscription<visualization_msgs::msg::Marker>::SharedPtr mesh_actors;
+    rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr target_joint_states;
 #if DYNAMIC_CONTACT_THRESHOLD
-    ros::Subscriber dyn_contact_threshold;
+    rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr dyn_contact_threshold;
 #endif
   };
 
   struct SimROSTimers
   {
-    SimROSTimers(ros::NodeHandle& nh, const SimROSPublishers* pub, float rate_hz = 30.f)
+    SimROSTimers(rclcpp::Node::SharedPtr node, const SimROSPublishers* pub, float rate_hz = 30.f):
+      pub(pub)
     {
-      listener = new tf::TransformListener();
-      update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
-      viz = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+      buffer = new tf2_ros::Buffer(node->get_clock());
+      listener = new tf2_ros::TransformListener(*buffer);
+      update = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(update_, this));
+      viz = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(viz_, this));
 #if TF_SUBGROUPS
-      tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
+      tf = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(tf_, this));
 #endif
     }
-    ros::Timer update;
-    ros::Timer viz;
+
+    void update_()
+    {
+      sim::SimROSTimerCallback(pub);
+    }
+
+    void viz_()
+    {
+      sim::SimROSVisualizationTimerCallback(pub->scene_markers);
+    }
 #if TF_SUBGROUPS
-    ros::Timer tf;
+    void tf_()
+    {
+      sim::SimROSTfTimerCallback(buffer);
+    }
 #endif
-    tf::TransformListener* listener;
+
+    rclcpp::TimerBase::SharedPtr update;
+    rclcpp::TimerBase::SharedPtr viz;
+#if TF_SUBGROUPS
+    rclcpp::TimerBase::SharedPtr tf;
+#endif
+
+    tf2_ros::Buffer* buffer;
+    tf2_ros::TransformListener* listener;
+
+    const SimROSPublishers* pub;
   };
 
   struct SimROS
   {
-    SimROS(ros::NodeHandle& nh, int loop_hz)
+    SimROS(rclcpp::Node::SharedPtr node, int loop_hz)
     {
-      pub = new SimROSPublishers(nh);
-      sub = new SimROSSubscribers(nh);
-      timers = new SimROSTimers(nh, pub, loop_hz);
-      reconfigure = new SimROSDynamicReconfigure(nh);
+      pub = new SimROSPublishers(node);
+      sub = new SimROSSubscribers(node);
+      timers = new SimROSTimers(node, pub, loop_hz);
+      reconfigure = new SimROSDynamicReconfigure(node);
 #if USE_POSE_DELTA
-      reset_zero_pose_service = new ros::ServiceServer(nh.advertiseService("reset_zero_pose", &SimROS::reset_zero_pose, this));
+      reset_zero_pose_service = node->create_service<std_srvs::srv::Trigger>("reset_zero_pose", std::bind(&SimROS::reset_zero_pose, this, std::placeholders::_1, std::placeholders::_2));
 #endif  
     }
     SimROSPublishers* pub;
@@ -618,16 +646,16 @@ namespace sim
     SimROSDynamicReconfigure* reconfigure;
 #if USE_POSE_DELTA
     private:
-      bool reset_zero_pose(std_srvs::Trigger::Request& req, std_srvs::Trigger::Response& res)
+      bool reset_zero_pose(const std::shared_ptr<std_srvs::srv::Trigger::Request> req, std::shared_ptr<std_srvs::srv::Trigger::Response> res)
       {
         for(auto it : gArticulationPtrBuffer)
         {
           it->reset_fixed_frame_transform();
         }
-        res.success = true;
+        res->success = true;
         return true;
       }
-      ros::ServiceServer* reset_zero_pose_service;
+      rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr reset_zero_pose_service;
 #endif
   };
 

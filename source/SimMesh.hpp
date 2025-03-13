@@ -5,14 +5,13 @@
 #include <kdl_parser/kdl_parser.hpp>
 #include <urdf/model.h>
 #include <urdf_model/joint.h>
-#include <ros/package.h>
+#include <ament_index_cpp/get_package_share_directory.hpp>
 
 #include <PxPhysicsAPI.h>
 
 #include "SimParseVTK.hpp"
 
 namespace sim 
-
 {
   std::string SimGetMeshResource(std::string filename)
   {
@@ -20,7 +19,7 @@ namespace sim
     size_t pos = filename.find("/");
     std::string package = filename.substr(0, pos);
     filename.erase(0, pos);
-    std::string package_path = ros::package::getPath(package);
+    std::string package_path = ament_index_cpp::get_package_share_directory(package);
     return package_path + filename;
   }
 

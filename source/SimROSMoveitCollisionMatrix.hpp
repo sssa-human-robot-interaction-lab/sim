@@ -3,7 +3,8 @@
 
 #include <moveit/planning_scene/planning_scene.h>
 #include <moveit/robot_model_loader/robot_model_loader.h>
-#include <moveit/setup_assistant/tools/compute_default_collisions.h>
+#include <moveit_setup_srdf_plugins/compute_default_collisions.h>
+#include <rclcpp/rclcpp.hpp>
 
 #include "SimData.hpp"
 #include "SimROSParams.hpp"
@@ -11,7 +12,7 @@
 namespace sim
 {
   
-  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(const ros::NodeHandle* nh, const urdf::ModelInterface& urdf_model, bool verbose = false)
+  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(const rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model, bool verbose = false)
   {
     SimCollisionMatrix cm;
 
@@ -21,7 +22,7 @@ namespace sim
     planning_scene::PlanningSceneConstPtr planning_scene(new planning_scene::PlanningScene(kinematic_model));
 
     unsigned int progress = 0;
-    moveit_setup_assistant::LinkPairMap pairs = moveit_setup_assistant::computeDefaultCollisions(planning_scene, &progress, true, 100000, 0.95, verbose);      
+    moveit_setup::srdf_setup::LinkPairMap pairs = moveit_setup::srdf_setup::computeDefaultCollisions(planning_scene, &progress, true, 100000, 0.95, verbose);      
 
     unsigned int c = 0;
     for (auto link : urdf_model.links_)
@@ -40,7 +41,7 @@ namespace sim
       }
     }
 
-    std::vector<std::pair<std::string, std::string>> disabled_pairs = SimROSGetUserDisabledPairs(nh, urdf_model);
+    std::vector<std::pair<std::string, std::string>> disabled_pairs = SimROSGetUserDisabledPairs(node, urdf_model);
     for (const auto& pair : disabled_pairs)
     {
       const std::string& link1 = pair.first;
@@ -50,18 +51,18 @@ namespace sim
         if (std::find(cm.matrix[cm.id[link1]].begin(), cm.matrix[cm.id[link1]].end(), cm.id[link2]) == cm.matrix[cm.id[link1]].end())
         {
           cm.matrix[cm.id[link1]].push_back(cm.id[link2]);
-          ROS_WARN_STREAM("User disabled collision between " << link1 << " and " << link2);
+          RCLCPP_WARN_STREAM(node->get_logger(), "User disabled collision between " << link1 << " and " << link2);
         }
       }
     }
 
-    std::vector<std::string> user_forced_link_checks = SimROSGetUserForcedLinkChecks(nh, urdf_model);
+    std::vector<std::string> user_forced_link_checks = SimROSGetUserForcedLinkChecks(node, urdf_model);
     for (auto link : user_forced_link_checks)
     {
       if(cm.id.find(link) != cm.id.end())
       {
         cm.matrix[cm.id[link]].clear();
-        ROS_WARN_STREAM("User forced link checks for " << link);
+        RCLCPP_WARN_STREAM(node->get_logger(), "User forced link checks for " << link);
       }
     }
 

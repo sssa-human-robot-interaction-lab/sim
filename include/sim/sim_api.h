@@ -1,10 +1,11 @@
 #ifndef SIM_API_H
 #define SIM_API_H
 
-#include <ros/ros.h>
+#include <rclcpp/rclcpp.hpp>
 
-#include <geometry_msgs/TransformStamped.h>
-#include <sensor_msgs/JointState.h>
+#include <geometry_msgs/msg/transform_stamped.hpp>
+#include <geometry_msgs/msg/vector3.hpp>
+#include <sensor_msgs/msg/joint_state.hpp>
 
 namespace sim
 {
@@ -19,9 +20,9 @@ namespace sim
 
   void SimROSInitSilent();
 
-  bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private);
+  bool SimROSInit(std::shared_ptr<rclcpp::Node> node);
 
-  void SimROSInitStack(ros::NodeHandle nh);
+  void SimROSInitStack(std::shared_ptr<rclcpp::Node> node);
 
   void SimSetSpeedScale(float task_scale, float joint_scale);
 
@@ -29,13 +30,13 @@ namespace sim
 
   bool SimSetHome(std::vector<float> position);
 
-  void SimAddObstacle(geometry_msgs::TransformStamped transform);
+  void SimAddObstacle(geometry_msgs::msg::TransformStamped transform);
 
-  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity);
+  void SimAddDynamicObstacle(geometry_msgs::msg::TransformStamped transform, geometry_msgs::msg::Vector3 velocity);
 
-  void SimSetTargetPose(geometry_msgs::TransformStamped transform);
+  void SimSetTargetPose(geometry_msgs::msg::TransformStamped transform);
 
-  sensor_msgs::JointState SimJointState();
+  sensor_msgs::msg::JointState SimJointState();
 
   std::vector<std::string> SimJointNames();
 
