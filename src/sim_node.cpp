@@ -1,84 +1,87 @@
+#include <rclcpp/rclcpp.hpp>
 #include <sim/sim_api.h>
-#include <sim/sim_ros_rate.hpp>
 
 using namespace sim;
 
 int main(int argc, char ** argv)
 {
-  ros::init(argc, argv, "sim");
-  ros::NodeHandle nh;
-  ros::NodeHandle nh_private("~");
+  rclcpp::init(argc, argv);
+  auto node = rclcpp::Node::make_shared("sim");
 
-  if(!SimROSInit(nh,nh_private))
+  if(!SimROSInit(node))
   {
-    ROS_ERROR_STREAM("Failed to initialize simulation");
+    RCLCPP_ERROR(node->get_logger(), "Failed to initialize simulation");
     return -1;
   }
-  SimROSInitStack(nh);
+  SimROSInitStack(node);
 
-  if(nh.hasParam("home/name") && nh.hasParam("home/position"))
+  // Check for home parameters
+  std::vector<std::string> name;
+  std::vector<double> position;
+  if(node->has_parameter("home.name") && node->has_parameter("home.position"))
   {
-    std::vector<std::string> name;
-    std::vector<double> position;
-    nh.getParam("home/name", name);
-    nh.getParam("home/position", position);
-    ROS_INFO_STREAM("Found home position.");
+    node->get_parameter("home.name", name);
+    node->get_parameter("home.position", position);
+    RCLCPP_INFO(node->get_logger(), "Found home position.");
     if(!SimSetHomeNamed(name, position))
     {
-      ROS_ERROR_STREAM("Failed to set home position.");
+      RCLCPP_ERROR(node->get_logger(), "Failed to set home position.");
       return -1;
     }
   }
 
-  ros::AsyncSpinner spinner(2);
-  spinner.start();
+  auto executor = rclcpp::executors::MultiThreadedExecutor();
+  executor.add_node(node);
 
-  SimROSRate rate(SimLoopHz(), 1.f);
-
-  ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
+  rclcpp::Rate rate(SimLoopHz());
 
   std::chrono::high_resolution_clock::time_point start;
   std::chrono::high_resolution_clock::time_point end;
 
   start = std::chrono::high_resolution_clock::now();
   
-  rate.start();
-
 #define SIM_STEPS 0
 #if SIM_STEPS > 0
   float duration = 0;
   for (unsigned int i = 0; i < SIM_STEPS; i++)
 #else
-  while (ros::ok())
+  while (rclcpp::ok())
 #endif
   {
-    
     if(!SimAdvanceTimed())
     {
-      ROS_ERROR_STREAM_THROTTLE(1, "Failed to advance simulation");
+      RCLCPP_ERROR_THROTTLE(node->get_logger(), 
+                           *node->get_clock(), 1000, 
+                           "Failed to advance simulation");
       std::cout << "Press any key to reset simulation >";
       std::cin.get();
       SimReset();
       std::cout << "Done!" << std::endl;
     }
 #if SIM_STEPS > 0
-    duration += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f;
+    duration += std::chrono::duration_cast<std::chrono::microseconds>(
+                 std::chrono::high_resolution_clock::now() - start).count()/1000.f;
 #endif
     rate.sleep();
 
     end = std::chrono::high_resolution_clock::now();
   
-    ROS_DEBUG_STREAM_THROTTLE(1, "Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count()/1000.f << " ms");
+    RCLCPP_DEBUG_THROTTLE(node->get_logger(), 
+                         *node->get_clock(), 1000,
+                         "Loop time: %.2f ms", 
+                         std::chrono::duration_cast<std::chrono::microseconds>(
+                           end - start).count()/1000.f);
 
     start = std::chrono::high_resolution_clock::now();
+    executor.spin_some();
   }
+
 #if SIM_STEPS > 0
-  ROS_INFO_STREAM("Simulation step time: " << duration/float(SIM_STEPS) << " ms");
-  ROS_INFO_STREAM("Simulation steps completed");
+  RCLCPP_INFO(node->get_logger(), "Simulation step time: %.2f ms", duration/float(SIM_STEPS));
+  RCLCPP_INFO(node->get_logger(), "Simulation steps completed");
 #endif
-  spinner.stop();
+
   SimCleanupPhysics();
-
+  rclcpp::shutdown();
   return 0;
-
 }

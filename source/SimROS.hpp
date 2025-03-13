@@ -593,10 +593,10 @@ namespace sim
     {
       buffer = new tf2_ros::Buffer(node->get_clock());
       listener = new tf2_ros::TransformListener(*buffer);
-      update = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(update_, this));
-      viz = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(viz_, this));
+      update = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(&sim::SimROSTimers::update_, this));
+      viz = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(&sim::SimROSTimers::viz_, this));
 #if TF_SUBGROUPS
-      tf = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(tf_, this));
+      tf = node->create_timer(std::chrono::duration<float>(1.f/rate_hz), std::bind(&sim::SimROSTimers::tf_, this));
 #endif
     }
 

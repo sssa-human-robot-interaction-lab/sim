@@ -16,8 +16,8 @@ namespace sim
   {
     SimCollisionMatrix cm;
 
-    robot_model_loader::RobotModelLoader robot_model_loader("robot_description");
-    const moveit::core::RobotModelPtr& kinematic_model = robot_model_loader.getModel();
+    robot_model_loader::RobotModelLoaderPtr robot_model_loader = std::make_shared<robot_model_loader::RobotModelLoader>(node, "robot_description");
+    const moveit::core::RobotModelPtr& kinematic_model = robot_model_loader->getModel();
   
     planning_scene::PlanningSceneConstPtr planning_scene(new planning_scene::PlanningScene(kinematic_model));
 

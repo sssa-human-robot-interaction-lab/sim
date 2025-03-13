@@ -5,40 +5,48 @@
 #include "SimGripperURDF.hpp"
 #include "SimROS.hpp"
 #include "SimROSParams.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include <urdf/model.h>
 
-bool SimInit(ros::NodeHandle nh)
+bool SimInit(std::shared_ptr<rclcpp::Node> node)
 {
 
   gDt = 1.f/gParams->loop_hz;
 
   if(!initPhysics())
   {
-    ROS_ERROR_STREAM("Failed to initialize physics: " << gInitStream);
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to initialize physics: " << gInitStream);
     return false;
   }
 
-  urdf::Model urdf_model;
-  if(!urdf_model.initParam("robot_description"))
+  std::string urdf_string;
+  if(!node->get_parameter("robot_description", urdf_string))
   {
-    ROS_ERROR_STREAM("Failed to retrieve robot_descritpion");
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to retrieve robot_description");
+    return false;
+  }
+  urdf::Model urdf_model;
+  if(!urdf_model.initString(urdf_string))
+  {
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to parse URDF");
     return false;
   }
 
-  ROS_INFO_STREAM("Found robot description: " << urdf_model.getName());
+  RCLCPP_INFO_STREAM(node->get_logger(), "Found robot description: " << urdf_model.getName());
   
   std::string fixed_frame;
-  if(!nh.getParam("fixed_frame", fixed_frame))
+  if(!node->get_parameter("fixed_frame", fixed_frame))
   {
-    ROS_ERROR_STREAM("Failed to retrieve fixed_frame");
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to retrieve fixed_frame");
     return false;
   }
 
   std::vector<std::string> fixed_frames = SimGetEndEffectors(fixed_frame);
 
   std::string end_effector;
-  if(!nh.getParam("end_effector", end_effector))
+  if(!node->get_parameter("end_effector", end_effector))
   {
-    ROS_ERROR_STREAM("Failed to retrieve end_effector");
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to retrieve end_effector");
     return false;
   }
 
@@ -47,9 +55,9 @@ bool SimInit(ros::NodeHandle nh)
   std::string root_frame;
   if(fixed_frames.size() != 1)
   {
-    if(!nh.getParam("root_frame", root_frame))
+    if(!node->get_parameter("root_frame", root_frame))
     {
-      ROS_ERROR_STREAM("Failed to retrieve root_frame");
+      RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to retrieve root_frame");
       return false;
     }
   }
@@ -60,10 +68,10 @@ bool SimInit(ros::NodeHandle nh)
 
   if(urdf_model.getLink(root_frame) == nullptr)
   {
-    ROS_ERROR_STREAM("Root frame link '" << root_frame << "' not found in URDF");
+    RCLCPP_ERROR_STREAM(node->get_logger(), "Root frame link '" << root_frame << "' not found in URDF");
     return false;
   }
-  ROS_INFO_STREAM("Using root frame: " << root_frame);
+  RCLCPP_INFO_STREAM(node->get_logger(), "Using root frame: " << root_frame);
 
   if(fixed_frames.size() != end_effectors.size())
   {
@@ -73,7 +81,7 @@ bool SimInit(ros::NodeHandle nh)
     }
     else
     {
-      ROS_ERROR_STREAM("Number of fixed frames and end effectors must be equal or fixed frames must be 1");
+      RCLCPP_ERROR_STREAM(node->get_logger(), "Number of fixed frames and end effectors must be equal or fixed frames must be 1");
       return false;
     }
   }
@@ -82,24 +90,24 @@ bool SimInit(ros::NodeHandle nh)
   {
     if(urdf_model.getLink(*it) == nullptr)
     {
-      ROS_ERROR_STREAM("Fixed frame link '" << fixed_frame << "' not found in URDF");
+      RCLCPP_ERROR_STREAM(node->get_logger(), "Fixed frame link '" << fixed_frame << "' not found in URDF");
       return false;
     }
-    ROS_INFO_STREAM("Found fixed frame: " << *it);
+    RCLCPP_INFO_STREAM(node->get_logger(), "Found fixed frame: " << *it);
   }
 
   for( auto it = end_effectors.begin(); it != end_effectors.end(); ++it)
   {
     if(urdf_model.getLink(*it) == nullptr)
     {
-      ROS_ERROR_STREAM("End effector link '" << *it << "' not found in URDF");
+      RCLCPP_ERROR_STREAM(node->get_logger(), "End effector link '" << *it << "' not found in URDF");
       return false;
     }
-    ROS_INFO_STREAM("Found end effector: " << *it);
+    RCLCPP_INFO_STREAM(node->get_logger(), "Found end effector: " << *it);
   }
 
   KDL::Tree kdl_tree;
-  kdl_parser::treeFromParam("robot_description", kdl_tree);
+  kdl_parser::treeFromUrdfModel(urdf_model, kdl_tree);
 
   std::vector<std::vector<urdf::LinkConstSharedPtr>> chain_links(end_effectors.size());
   std::vector<std::vector<urdf::LinkConstSharedPtr>> subgroup_links(end_effectors.size());
@@ -115,21 +123,21 @@ bool SimInit(ros::NodeHandle nh)
 
   std::vector<urdf::LinkConstSharedPtr> other_links = SimGetOtherLinks(urdf_model, all_chain_links);
 
-  ROS_INFO_STREAM("\033[1;36mBuilding simulation scene, this may take a while...\033[0m");
+  RCLCPP_INFO_STREAM(node->get_logger(), "\033[1;36mBuilding simulation scene, this may take a while...\033[0m");
 
   gTimes->tic();
 
-  gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(&nh, urdf_model));
+  gCollisionMatrix = new SimCollisionMatrix(SimROSMoveitGenerateCollisionMasks(node, urdf_model));
 
   gTimes->toc();
 
-  ROS_INFO("Collision matrix generated in %.1f s", gTimes->total/1000.f);
+  RCLCPP_INFO(node->get_logger(), "Collision matrix generated in %.1f s", gTimes->total/1000.f);
 
   gTimes->total = 0.f;
 
 #if !TF_SUBGROUPS
-  std::map<std::string, double> disabled_joints = SimROSGetUserDisabledJoints(&nh, urdf_model);
-  std::map<std::string, SimUserJointLimits*> limited_joints = SimROSGetUserLimitedJoints(&nh, urdf_model);
+  std::map<std::string, double> disabled_joints = SimROSGetUserDisabledJoints(node, urdf_model);
+  std::map<std::string, SimUserJointLimits*> limited_joints = SimROSGetUserLimitedJoints(node, urdf_model);
 #endif
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
@@ -261,7 +269,7 @@ bool SimInit(ros::NodeHandle nh)
 
   gScene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
 
-  ROS_INFO_STREAM("\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gParams->horizon << " s)\033[0m");
+  RCLCPP_INFO_STREAM(node->get_logger(), "\033[1;32mInitialized simulation! Time step: " << gDt << " s (horizon: " << gParams->horizon << " s)\033[0m");
   
   return true;
 }

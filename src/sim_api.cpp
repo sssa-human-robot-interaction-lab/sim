@@ -56,59 +56,46 @@ namespace sim
     return true;
   }
 
-  bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
+  bool SimROSInit(rclcpp::Node::SharedPtr nh, rclcpp::Node::SharedPtr nh_private)
   {
-    	gParams = new SimInitParams();  
-      
-      if(nh_private.hasParam("loop_hz"))
-      {
-        nh_private.getParam("loop_hz", gParams->loop_hz);
-      }
-      else
-      {
-        ROS_ERROR_STREAM("Failed to retrieve loop_hz");
+    gParams = new SimInitParams();  
+    
+    try {
+        gParams->loop_hz = nh_private->declare_parameter<double>("loop_hz");
+    } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
+        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve loop_hz");
         return false;
-      }
+    }
 
-      if(nh_private.hasParam("horizon"))
-      {
-        nh_private.getParam("horizon", gParams->horizon);
-      }
-      else
-      {
-        ROS_ERROR_STREAM("Failed to retrieve horizon");
+    try {
+        gParams->horizon = nh_private->declare_parameter<double>("horizon");
+    } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
+        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve horizon");
         return false;
-      }
+    }
 
-      if(nh_private.hasParam("substeps"))
-      {
-        nh_private.getParam("substeps", gParams->substeps);
-      }
-      else
-      {
-        ROS_ERROR_STREAM("Failed to retrieve substeps");
+    try {
+        gParams->substeps = nh_private->declare_parameter<int>("substeps");
+    } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
+        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve substeps");
         return false;
-      }
+    }
 
-      if(nh_private.hasParam("contact_threshold"))
-      {
-        float contact_threshold;
-        nh_private.getParam("contact_threshold", contact_threshold);
+    try {
+        float contact_threshold = nh_private->declare_parameter<double>("contact_threshold");
         gParams->contact_rest_offset = contact_threshold/2.f;
-      }
-      else
-      {
-        ROS_ERROR_STREAM("Failed to retrieve contact_threshold");
+    } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
+        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve contact_threshold");
         return false;
-      }
+    }
 
 #if OMNI_PVD    
-    std::string ovd_dir = ros::package::getPath("sim") + "/ovd";
+    std::string ovd_dir = ament_index_cpp::get_package_share_directory("sim") + "/ovd";
     if (!boost::filesystem::exists(ovd_dir))
     {
       if(!boost::filesystem::create_directory(ovd_dir))
       {
-        ROS_ERROR_STREAM("Failed to create Omni PVD directory");
+        RCLCPP_ERROR(nh_private->get_logger(), "Failed to create Omni PVD directory");
         return false;
       }
     }
@@ -120,17 +107,17 @@ namespace sim
     std::string datetime = std::string(buf);
     std::replace(datetime.begin(), datetime.end(), ':', '_');
     gOmniPvdPath = ovd_dir + "/omni_" + datetime + ".ovd";
-    ROS_INFO_STREAM("Omni PVD path: " << gOmniPvdPath);
+    RCLCPP_INFO(nh_private->get_logger(), "Omni PVD path: %s", gOmniPvdPath.c_str());
 #endif
       
       return SimInit(nh);
   }
 
-  void SimROSInitStack(ros::NodeHandle nh)
+  void SimROSInitStack(rclcpp::Node::SharedPtr nh)
   {
     if(rSilent)
     {
-      ROS_INFO_STREAM("Silent mode enabled");
+      RCLCPP_INFO(nh->get_logger(), "Silent mode enabled");
     }
     else
     {
@@ -158,13 +145,13 @@ namespace sim
     {
       if (gJointsData->find(name_) == gJointsData->end())
       {
-        ROS_ERROR_STREAM("Joint '" << name_ << "' not valid to set home position.");
+        RCLCPP_ERROR(rclcpp::get_logger("sim"), "Joint '%s' not valid to set home position.", name_.c_str());
         return false;
       }
     }
     if (name.size() != position.size())
     {
-      ROS_ERROR_STREAM("Number of joint names and home positions do not match.");
+      RCLCPP_ERROR(rclcpp::get_logger("sim"), "Number of joint names and home positions do not match.");
       return false;
     }
     for (int i = 0; i < name.size(); i++)
@@ -179,7 +166,7 @@ namespace sim
   {
     if (position.size() != gJointsData->size())
     {
-      ROS_ERROR_STREAM("Number of joint positions does not match number of joints.");
+      RCLCPP_ERROR(rclcpp::get_logger("sim"), "Number of joint positions does not match number of joints.");
       return false;
     }
     std::vector<std::string> names;
@@ -192,27 +179,27 @@ namespace sim
     return SimSetHomeNamed(names, position_);
   }
 
-  void SimAddObstacle(geometry_msgs::TransformStamped transform)
+  void SimAddObstacle(geometry_msgs::msg::TransformStamped transform)
   {
-    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    auto transform_ptr = std::make_shared<geometry_msgs::msg::TransformStamped>(transform);
     SimROSObstacleCallback(transform_ptr);
   }
 
-  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity)
+  void SimAddDynamicObstacle(geometry_msgs::msg::TransformStamped transform, geometry_msgs::msg::Vector3 velocity)
   {
     createThrow(SimROSMsgToPx(transform), PxSphereGeometry(0.1f), SimROSMsgToPx(velocity));
   }
 
-  void SimSetTargetPose(geometry_msgs::TransformStamped transform)
+  void SimSetTargetPose(geometry_msgs::msg::TransformStamped transform)
   {
-    boost::shared_ptr<geometry_msgs::TransformStamped> transform_ptr(new geometry_msgs::TransformStamped(transform));
+    auto transform_ptr = std::make_shared<geometry_msgs::msg::TransformStamped>(transform);
     SimROSPoseCallback(transform_ptr);
   }
 
-  sensor_msgs::JointState SimJointState()
+  sensor_msgs::msg::JointState SimJointState()
   {
-    sensor_msgs::JointState joint_state;
-    joint_state.header.stamp.nsec = gTimes->total * 1e6;
+    sensor_msgs::msg::JointState joint_state;
+    joint_state.header.stamp = rclcpp::Time(gTimes->total * 1e6);
     joint_state.name.resize(gJointPtrs->size());
     joint_state.position.resize(gJointPtrs->size());
     joint_state.velocity.resize(gJointPtrs->size());
@@ -220,9 +207,9 @@ namespace sim
     for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
       boost::apply_visitor([&](auto&& jdata) {joint_state.name[jdata->id] = jdata->name;}, it->second);
-      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->position;}, it->second);
-      boost::apply_visitor([&](auto&& jdata) {rJointState.velocity[jdata->id] = jdata->velocity;}, it->second);
-      boost::apply_visitor([&](auto&& jdata) {rJointState.effort[jdata->id] = jdata->px_action;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {joint_state.position[jdata->id] = jdata->position;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {joint_state.velocity[jdata->id] = jdata->velocity;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {joint_state.effort[jdata->id] = jdata->px_action;}, it->second);
     }
     return joint_state;
   }
