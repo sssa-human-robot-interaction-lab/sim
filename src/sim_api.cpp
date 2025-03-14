@@ -57,16 +57,9 @@ namespace sim
   }
 
   template<class T>
-  bool SimROSInit(std::shared_ptr<rclcpp::Node> node)
+  bool SimROSInit(std::shared_ptr<rclcpp::Node> node, float loop_hz)
   {
-    gParams = new SimInitParams();  
-    
-    try {
-        gParams->loop_hz = node->declare_parameter<double>("loop_hz");
-    } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
-        RCLCPP_ERROR(node->get_logger(), "Failed to retrieve loop_hz");
-        return false;
-    }
+    gParams = new SimInitParams(loop_hz);  
 
     try {
         gParams->horizon = node->declare_parameter<double>("horizon");

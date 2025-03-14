@@ -21,7 +21,7 @@ namespace sim
   void SimROSInitSilent();
 
   template<class T>
-  bool SimROSInit(std::shared_ptr<T> node);
+  bool SimROSInit(std::shared_ptr<T> node, float loop_hz);
 
   template<class T>
   void SimROSInitStack(std::shared_ptr<T> node);

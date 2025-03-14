@@ -932,12 +932,16 @@ namespace sim
 
      struct SimInitParams
      {
+          SimInitParams(PxReal loop_hz):
+               loop_hz(loop_hz)
+          {};
+
           PxReal contact_offset()
           {
                return PxClamp(0.02f,4.f*contact_rest_offset,PX_MAX_F32);
           }
 
-          int loop_hz = 100;
+          PxReal loop_hz;
 #if OCP
           int substeps = 5;
           PxReal horizon = 0.2f;

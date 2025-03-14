@@ -160,7 +160,7 @@ controller_interface::CallbackReturn SimHwController::on_init()
 {
   try 
   {
-    if (!SimROSInit(get_node()))
+    if (!SimROSInit(get_node(), (float)get_update_rate()))
     {
       RCLCPP_ERROR(get_node()->get_logger(), "Failed to initialize simulation");
       return controller_interface::CallbackReturn::ERROR;
