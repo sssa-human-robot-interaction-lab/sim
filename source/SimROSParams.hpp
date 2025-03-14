@@ -7,8 +7,9 @@
 
 namespace sim
 {
-
-  std::vector<std::pair<std::string, std::string>> SimROSGetUserDisabledPairs(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  
+  template <class T>
+  std::vector<std::pair<std::string, std::string>> SimROSGetUserDisabledPairs(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::vector<std::pair<std::string, std::string>> disabled_pairs;
     
@@ -50,8 +51,9 @@ namespace sim
     
     return disabled_pairs;
   }
-
-  std::vector<std::string> SimROSGetUserForcedLinkChecks(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  
+  template <class T>
+  std::vector<std::string> SimROSGetUserForcedLinkChecks(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::vector<std::string> user_forced_link_checks;
     node->declare_parameter("user_forced_link_checks", user_forced_link_checks);
@@ -67,8 +69,9 @@ namespace sim
 
     return user_forced_link_checks;
   }
-
-  std::map<std::string, double> SimROSGetUserDisabledJoints(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  
+  template <class T>
+  std::map<std::string, double> SimROSGetUserDisabledJoints(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::map<std::string, double> disabled_joints;
 
@@ -100,8 +103,9 @@ namespace sim
 
     return disabled_joints;
   }
-
-  std::map<std::string, SimUserJointLimits*> SimROSGetUserLimitedJoints(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  
+  template <class T>
+  std::map<std::string, SimUserJointLimits*> SimROSGetUserLimitedJoints(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::map<std::string, SimUserJointLimits*> limited_joints;
 
@@ -149,8 +153,9 @@ namespace sim
     
     return limited_joints;
   }
-
-  std::map<std::string, std::pair<PxReal, PxReal>> SimROSGetJointStateLimits(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  
+  template <class T>
+  std::map<std::string, std::pair<PxReal, PxReal>> SimROSGetJointStateLimits(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::map<std::string, std::pair<PxReal, PxReal>> joint_limits;
 

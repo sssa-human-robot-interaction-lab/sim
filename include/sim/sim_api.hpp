@@ -2,6 +2,7 @@
 #define SIM_API_H
 
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp_lifecycle/lifecycle_node.hpp>
 
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <geometry_msgs/msg/vector3.hpp>
@@ -20,11 +21,9 @@ namespace sim
 
   void SimROSInitSilent();
 
-  template<class T>
-  bool SimROSInit(std::shared_ptr<T> node, float loop_hz);
+  bool SimROSInit(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, const float& loop_hz, const std::string& urdf_string);
 
-  template<class T>
-  void SimROSInitStack(std::shared_ptr<T> node);
+  void SimROSInitStack(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node);
 
   void SimSetSpeedScale(float task_scale, float joint_scale);
 

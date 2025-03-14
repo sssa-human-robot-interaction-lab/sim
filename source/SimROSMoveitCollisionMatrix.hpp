@@ -11,14 +11,16 @@
 
 namespace sim
 {
-  
-  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(const rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model, bool verbose = false)
+  template <class T>
+  SimCollisionMatrix SimROSMoveitGenerateCollisionMasks(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model, bool verbose = false)
   {
     SimCollisionMatrix cm;
+    
+    auto urdf_model_ptr = std::make_shared<urdf::ModelInterface>(urdf_model);
+    auto srdf_model_ptr = std::make_shared<srdf::Model>();
 
-    robot_model_loader::RobotModelLoaderPtr robot_model_loader = std::make_shared<robot_model_loader::RobotModelLoader>(node, "robot_description");
-    const moveit::core::RobotModelPtr& kinematic_model = robot_model_loader->getModel();
-  
+    auto kinematic_model = std::make_shared<moveit::core::RobotModel>(urdf_model_ptr, srdf_model_ptr);
+
     planning_scene::PlanningSceneConstPtr planning_scene(new planning_scene::PlanningScene(kinematic_model));
 
     unsigned int progress = 0;

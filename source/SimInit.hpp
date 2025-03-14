@@ -8,7 +8,8 @@
 #include "rclcpp/rclcpp.hpp"
 #include <urdf/model.h>
 
-bool SimInit(std::shared_ptr<rclcpp::Node> node)
+template<class T>
+bool SimInit(std::shared_ptr<T> node, const std::string& urdf_string)
 {
 
   gDt = 1.f/gParams->loop_hz;
@@ -19,12 +20,6 @@ bool SimInit(std::shared_ptr<rclcpp::Node> node)
     return false;
   }
 
-  std::string urdf_string;
-  if(!node->get_parameter("robot_description", urdf_string))
-  {
-    RCLCPP_ERROR_STREAM(node->get_logger(), "Failed to retrieve robot_description");
-    return false;
-  }
   urdf::Model urdf_model;
   if(!urdf_model.initString(urdf_string))
   {
