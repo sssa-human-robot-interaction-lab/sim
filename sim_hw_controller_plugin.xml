@@ -1,8 +1,8 @@
-<library path="lib/libsim_hw_controller">
+<library path="sim_hw_controller">
 
-  <class name="velocity_controllers/AikidoController"
-         type="velocity_controllers::SimHwController"
-         base_class_type="controller_interface::ControllerBase">
+  <class name="sim_hw_controller/SimHwController"
+         type="sim_hw_controller::SimHwController"
+         base_class_type="controller_interface::ControllerInterface">
     <description>
       The SimHwController executes collision-free trajectories on a simulated robot.
       This variant sends commands to a velocity interface.
