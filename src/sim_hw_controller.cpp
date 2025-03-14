@@ -187,6 +187,9 @@ controller_interface::CallbackReturn SimHwController::on_init()
 controller_interface::CallbackReturn SimHwController::on_configure(
   const rclcpp_lifecycle::State &)
 {
+  get_node()->declare_parameter<std::string>("stop_duration", "0.5");
+  get_node()->get_parameter("stop_duration", m_stop_duration);
+  SimROSInitStack(get_node());
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
