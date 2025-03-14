@@ -106,6 +106,8 @@ bool SimInit(std::shared_ptr<rclcpp::Node> node)
     RCLCPP_INFO_STREAM(node->get_logger(), "Found end effector: " << *it);
   }
 
+  gJointLimits = new std::map<std::string, std::pair<PxReal, PxReal>>(SimROSGetJointStateLimits(node, urdf_model));
+  
   KDL::Tree kdl_tree;
   kdl_parser::treeFromUrdfModel(urdf_model, kdl_tree);
 

@@ -150,6 +150,47 @@ namespace sim
     return limited_joints;
   }
 
-} 
+  std::map<std::string, std::pair<PxReal, PxReal>> SimROSGetJointStateLimits(rclcpp::Node::SharedPtr node, const urdf::ModelInterface& urdf_model)
+  {
+    std::map<std::string, std::pair<PxReal, PxReal>> joint_limits;
+
+    node->declare_parameter("joint_limits.name", std::vector<std::string>{});
+    node->declare_parameter("joint_limits.min_position", std::vector<double>{});
+    node->declare_parameter("joint_limits.max_position", std::vector<double>{});
+
+    std::vector<std::string> names;
+    std::vector<double> min_positions;
+    std::vector<double> max_positions;
+
+    if (node->get_parameter("joint_limits.name").get_type() != rclcpp::ParameterType::PARAMETER_NOT_SET) {
+      names = node->get_parameter("joint_limits.name").as_string_array();
+      min_positions = node->get_parameter("joint_limits.min_position").as_double_array();
+      max_positions = node->get_parameter("joint_limits.max_position").as_double_array();
+
+      for (const auto& name : names) {
+        if (urdf_model.getJoint(name) == nullptr) {
+          RCLCPP_ERROR(node->get_logger(), 
+            "Joint '%s' not found in joint limits, cannot proceed with batch setting (joint state like)", 
+            name.c_str());
+          return joint_limits;
+        }
+      }
+
+      if (names.size() != min_positions.size() || names.size() != max_positions.size()) {
+        RCLCPP_ERROR(node->get_logger(), 
+          "Number of joint names and joint limits do not match, which is mandatory for batch setting (joint state like)");
+        return joint_limits;
+      }
+
+      RCLCPP_INFO(node->get_logger(), "Found joint limits.");
+      for (size_t i = 0; i < names.size(); i++) {
+        joint_limits[names[i]] = std::make_pair((PxReal)min_positions[i], (PxReal)max_positions[i]);
+      }
+    }
+
+    return joint_limits;
+  }
+
+} // namespace sim 
 
 #endif

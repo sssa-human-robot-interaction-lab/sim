@@ -1,205 +1,66 @@
-#ifndef SIM_HW_CONTROLLER_HPP
-#define SIM_HW_CONTROLLER_HPP
+#ifndef SIM_HW_CONTROLLER_HPP_
+#define SIM_HW_CONTROLLER_HPP_
 
-#include <sim/sim_hw_controller.h>
-#include <boost/range/adaptor/filtered.hpp>
+#include <memory>
+#include <string>
+#include <vector>
 
-using namespace sim;
+#include "controller_interface/controller_interface.hpp"
+#include "hardware_interface/types/hardware_interface_type_values.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include "rclcpp_lifecycle/state.hpp"
+
+#include <sim/sim_api.hpp>
 
 namespace sim_hw_controller
 {
 
-  template <class HardwareInterface>
-  SimHwController<HardwareInterface>::SimHwController()
-  {
-  }
+class SimHwController : public controller_interface::ControllerInterface
+{
+public:
+  SimHwController();
 
-  template <>
-  SimHwController<hardware_interface::VelocityJointInterface>::SimHwController()
-  {
-  }
+  controller_interface::InterfaceConfiguration command_interface_configuration() const override;
+  controller_interface::InterfaceConfiguration state_interface_configuration() const override;
   
-  template <>
-  void SimHwController<hardware_interface::VelocityJointInterface>::reset()
-  {
-    m_stop_time = ros::Time(0);
-    m_stop_request = false;
-    m_stop_response = false;
-    m_stop_velocities.clear();
+  controller_interface::return_type update(
+    const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
-    for(auto it : m_joint_handles)
-    {
-      it.setCommand(0.0);
-    }
-    for(auto articulation_ptr : m_articulation_ptrs)
-    {
-      sync(articulation_ptr);
-    }
-    for(auto joint : m_joint_handles | boost::adaptors::filtered([&](auto&& joint) {return SimSimpleRevoluteJointType(joint.getName());}))
-    {
-      SimSetJointPosition(joint.getName(), joint.getPosition());
-    }
-    
-    SimReset();
-    
-  }
+  controller_interface::CallbackReturn on_init() override;
+  controller_interface::CallbackReturn on_configure(
+    const rclcpp_lifecycle::State & previous_state) override;
+  controller_interface::CallbackReturn on_activate(
+    const rclcpp_lifecycle::State & previous_state) override;
+  controller_interface::CallbackReturn on_deactivate(
+    const rclcpp_lifecycle::State & previous_state) override;
 
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::step(ros::Time time, ros::Duration period)
-  {
-    if (m_stop_request)
-    {
-      if (m_stop_time == ros::Time(0))
-      {
-        ROS_WARN("Failed to step simulation. Stopping the controller.");
-        m_stop_time = time;
-        for (auto it : m_joint_handles)
-        {
-          if(SimChainRevoluteJointType(it.getName())) m_stop_velocities.push_back(it.getVelocity());
-          else m_stop_velocities.push_back(0.0);
-        }
-      }
-      for (auto it : m_joint_handles)
-      {
-        SimSetJointVelocity(it.getName(), m_stop_velocities[SimJointId(it.getName())]*0.5*(1.0 + std::cos(M_PI*(time - m_stop_time).toSec()/m_stop_duration)));
-      }
-      m_stop_response = (time - m_stop_time).toSec() > m_stop_duration;
-      return;
-    }
+protected:
+  void reset();
+  void sync(void* articulation_ptr);
+  void step(rclcpp::Time time, rclcpp::Duration period);
 
-    for(auto articulation_ptr : m_articulation_ptrs)
-    {
-      sync(articulation_ptr);
-    }
-    for (auto joint : m_joint_handles | boost::adaptors::filtered([&](auto&& joint) {return SimSimpleRevoluteJointType(joint.getName());}))
-    {
-      SimSetJointPosition(joint.getName(), joint.getPosition());
-      SimApplyJointPosition(joint.getName());
-#if SYNC_HW_VELOCITIES
-      SimSetJointVelocity(joint.getName(), joint.getVelocity());
-      SimApplyJointVelocity(joint.getName());
-#endif
-    }
-    m_stop_request = !SimStepTimed();
-  }
+  // Command interfaces
+  std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
+    velocity_command_interfaces_;
 
-  template<class HardwareInterface>
-  void SimHwController<HardwareInterface>::sync(void *articulation_ptr)
-  {
-    uint8_t id;
-    for(auto it : m_joint_handles)
-    {
-      id = SimJointCacheId(articulation_ptr, it.getName());
-      if(id >= 0 && id < SimArticulationDofs(articulation_ptr))
-      {
-        SimCacheJointPosition(articulation_ptr, id, it.getPosition());
-        SimSetJointPosition(it.getName(),it.getPosition());
-#if SYNC_HW_VELOCITIES
-        SimCacheJointVelocity(articulation_ptr, id, it.getVelocity());
-        SimSetJointVelocity(it.getName(),it.getVelocity());
-#else
-        SimCacheJointVelocity(articulation_ptr, id, it.getVelocity());
-#endif  
-      }
-    }
-    SimApplyArticulationCache(articulation_ptr);
-  }
+  // State interfaces  
+  std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>
+    position_state_interfaces_;
+  std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>> 
+    velocity_state_interfaces_;
 
-  template <class HardwareInterface>
-  bool SimHwController<HardwareInterface>::init(HardwareInterface* hw, ros::NodeHandle& nh)
-  {
-    if (m_articulation_ptrs.size())
-    {
-      return true;
-    }
+  std::vector<std::string> joint_names_;
+  size_t num_joints_;
 
-    if(!SimROSInit(nh, nh))
-    {
-      ROS_ERROR_STREAM("Failed to initialize simulation");
-      return false;
-    }
+  std::vector<void*> m_articulation_ptrs;
 
-    SimArticulationPtrs(&m_articulation_ptrs);
+  rclcpp::Time m_stop_time{0, 0, RCL_STEADY_TIME};
+  double m_stop_duration = 0.5;
+  bool m_stop_request = false;
+  bool m_stop_response = false;
+  std::vector<double> m_stop_velocities;
+};
 
-    m_joint_handles.resize(SimJointCount());
-    for (int i = 0; i < m_joint_handles.size(); i++)
-    {
-      m_joint_handles[i] = hw->getHandle(SimJointName(i));
-    }
+}  // namespace sim_hw_controller
 
-    reset();
-
-    if(nh.hasParam("stop_duration"))
-    {
-      nh.getParam("stop_duration", m_stop_duration);
-    }
-
-    if(nh.hasParam("joint_limits/name") && nh.hasParam("joint_limits/min_position") && nh.hasParam("joint_limits/max_position"))
-    {
-      std::vector<std::string> name;
-      std::vector<double> min_position;
-      std::vector<double> max_position;
-      nh.getParam("joint_limits/name", name);
-      for (auto name_ : name)
-      {
-        if (!SimHasJoint(name_))
-        {
-          ROS_ERROR_STREAM("Joint '" << name_ << "' not found in joint limits.");
-          return false;
-        }
-      }
-      nh.getParam("joint_limits/min_position", min_position);
-      nh.getParam("joint_limits/max_position", max_position);
-      ROS_INFO_STREAM("Found joint limits.");
-      if (name.size() != min_position.size() || name.size() != max_position.size())
-      {
-        ROS_ERROR_STREAM("Number of joint names and joint limits do not match.");
-        return false;
-      }
-      uint8_t id;
-      for (int i = 0; i < name.size(); i++)
-      {
-        id = SimJointId(name[i]);
-        if(m_joint_handles[id].getPosition() < min_position[i] || m_joint_handles[id].getPosition() > max_position[i])
-        {
-          ROS_ERROR_STREAM("Joint '" << name[i] << "' is not within joint limits (actual: " << m_joint_handles[id].getPosition() << ")");
-          return false;
-        }
-        SimSetJointLimits(name[i], min_position[i], max_position[i]);
-      }
-    }
-
-    SimROSInitStack(nh);
-
-    return true;
-  }
-
-  template <class HardwareInterface>
-  void SimHwController<HardwareInterface>::starting(const ros::Time& time)
-  {
-    reset();
-  }
-
-  template <>
-  void SimHwController<hardware_interface::VelocityJointInterface>::stopping(const ros::Time& time)
-  {
-    for(auto it : m_joint_handles)
-    {
-      it.setCommand(0.0);
-    }
-  }
-
-  template <>
-  void SimHwController<hardware_interface::VelocityJointInterface>::update(const ros::Time& time, const ros::Duration& period)
-  {
-    step(time, period);
-    for (auto it : m_joint_handles)
-    {
-      it.setCommand(SimJointVelocity(it.getName()));
-    }
-    if(m_stop_response) stopRequest(time);
-  }
-
-} // namespace sim_hw_controller
-
-#endif // SIM_HW_CONTROLLER_HPP
+#endif  // SIM_HW_CONTROLLER_HPP_

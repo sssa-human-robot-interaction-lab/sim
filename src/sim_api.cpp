@@ -1,4 +1,4 @@
-#include <sim/sim_api.h>
+#include <sim/sim_api.hpp>
 
 #include "../source/SimInit.hpp"
 
@@ -56,36 +56,37 @@ namespace sim
     return true;
   }
 
-  bool SimROSInit(rclcpp::Node::SharedPtr nh, rclcpp::Node::SharedPtr nh_private)
+  template<class T>
+  bool SimROSInit(std::shared_ptr<rclcpp::Node> node)
   {
     gParams = new SimInitParams();  
     
     try {
-        gParams->loop_hz = nh_private->declare_parameter<double>("loop_hz");
+        gParams->loop_hz = node->declare_parameter<double>("loop_hz");
     } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
-        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve loop_hz");
+        RCLCPP_ERROR(node->get_logger(), "Failed to retrieve loop_hz");
         return false;
     }
 
     try {
-        gParams->horizon = nh_private->declare_parameter<double>("horizon");
+        gParams->horizon = node->declare_parameter<double>("horizon");
     } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
-        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve horizon");
+        RCLCPP_ERROR(node->get_logger(), "Failed to retrieve horizon");
         return false;
     }
 
     try {
-        gParams->substeps = nh_private->declare_parameter<int>("substeps");
+        gParams->substeps = node->declare_parameter<int>("substeps");
     } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
-        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve substeps");
+        RCLCPP_ERROR(node->get_logger(), "Failed to retrieve substeps");
         return false;
     }
 
     try {
-        float contact_threshold = nh_private->declare_parameter<double>("contact_threshold");
+        float contact_threshold = node->declare_parameter<double>("contact_threshold");
         gParams->contact_rest_offset = contact_threshold/2.f;
     } catch (const rclcpp::exceptions::ParameterNotDeclaredException&) {
-        RCLCPP_ERROR(nh_private->get_logger(), "Failed to retrieve contact_threshold");
+        RCLCPP_ERROR(node->get_logger(), "Failed to retrieve contact_threshold");
         return false;
     }
 
@@ -95,7 +96,7 @@ namespace sim
     {
       if(!boost::filesystem::create_directory(ovd_dir))
       {
-        RCLCPP_ERROR(nh_private->get_logger(), "Failed to create Omni PVD directory");
+        RCLCPP_ERROR(node->get_logger(), "Failed to create Omni PVD directory");
         return false;
       }
     }
@@ -107,21 +108,22 @@ namespace sim
     std::string datetime = std::string(buf);
     std::replace(datetime.begin(), datetime.end(), ':', '_');
     gOmniPvdPath = ovd_dir + "/omni_" + datetime + ".ovd";
-    RCLCPP_INFO(nh_private->get_logger(), "Omni PVD path: %s", gOmniPvdPath.c_str());
+    RCLCPP_INFO(node_->get_logger(), "Omni PVD path: %s", gOmniPvdPath.c_str());
 #endif
       
-      return SimInit(nh);
+    return SimInit(node);
   }
 
-  void SimROSInitStack(rclcpp::Node::SharedPtr nh)
+  template<class T>
+  void SimROSInitStack(std::shared_ptr<T> node)
   {
     if(rSilent)
     {
-      RCLCPP_INFO(nh->get_logger(), "Silent mode enabled");
+      RCLCPP_INFO(node->get_logger(), "Silent mode enabled");
     }
     else
     {
-      rSim = new SimROS(nh, gParams->loop_hz);
+      rSim = new SimROS(node, gParams->loop_hz);
       rSim->pub->publish_params();
     }
   }
@@ -289,9 +291,17 @@ namespace sim
     return gJointPtrs->size();
   }
 
-  void SimSetJointLimits(std::string name, float min_position, float max_position)
+  bool SimSetJointLimits(std::map<std::string, float> current)
   {
-    boost::apply_visitor([&](auto&& jdata) {jdata->joint->setLimit(PxArticulationAxis::eTWIST, min_position, max_position);}, gJointPtrs->at(name));
+    for (auto it : current)
+    {
+      if (gJointsData->find(it.first) == gJointsData->end())
+      {
+        RCLCPP_ERROR(rclcpp::get_logger("sim"), "Joint '%s' not valid to set joint limits.", it.first.c_str());
+        return false;
+      }
+      boost::apply_visitor([&](auto&& jdata) {jdata->joint->setLimit(PxArticulationAxis::eTWIST, gJointLimits->at(it.first).first, gJointLimits->at(it.first).second);}, gJointPtrs->at(it.first));
+    }
   }
 
   bool SimStepTimed()

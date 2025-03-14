@@ -1,12 +1,271 @@
-#include <pluginlib/class_list_macros.h>
+#include "sim/sim_hw_controller.hpp"
 
-#include <sim/sim_hw_controller.h>
-#include <sim/sim_hw_controller.hpp>
+#include <memory>
+#include <string>
+#include <vector>
 
-namespace velocity_controllers
+using namespace sim;
+
+namespace sim_hw_controller
 {
-  typedef sim_hw_controller::SimHwController<
-    hardware_interface::VelocityJointInterface> SimHwController;
+
+SimHwController::SimHwController() : controller_interface::ControllerInterface()
+{
 }
 
-PLUGINLIB_EXPORT_CLASS(velocity_controllers::SimHwController, controller_interface::ControllerBase)
+controller_interface::InterfaceConfiguration 
+SimHwController::command_interface_configuration() const
+{
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+  
+  for (const auto & joint_name : joint_names_) {
+    config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_VELOCITY);
+  }
+  
+  return config;
+}
+
+controller_interface::InterfaceConfiguration 
+SimHwController::state_interface_configuration() const
+{
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+  
+  for (const auto & joint_name : joint_names_) {
+    config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_POSITION);
+    config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_VELOCITY);
+  }
+  
+  return config;
+}
+
+void SimHwController::reset()
+{
+  m_stop_time = rclcpp::Time(0, 0, RCL_STEADY_TIME);
+  m_stop_request = false;
+  m_stop_response = false;
+  m_stop_velocities.clear();
+
+  for (const auto & interface : velocity_command_interfaces_)
+  {
+    interface.get().set_value(0.0);
+  }
+  
+  for (auto articulation_ptr : m_articulation_ptrs)
+  {
+    sync(articulation_ptr);
+  }
+
+  for (size_t i = 0; i < num_joints_; ++i)
+  {
+    if (SimSimpleRevoluteJointType(joint_names_[i])) {
+      SimSetJointPosition(
+        joint_names_[i], 
+        position_state_interfaces_[i].get().get_value());
+    }
+  }
+  
+  SimReset();
+}
+
+void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
+{
+  if (m_stop_request)
+  {
+    if (m_stop_time.nanoseconds() == 0)
+    {
+      RCLCPP_WARN(get_node()->get_logger(), "Failed to step simulation. Stopping the controller.");
+      m_stop_time = time;
+      m_stop_velocities.resize(num_joints_);
+      for (size_t i = 0; i < num_joints_; ++i)
+      {
+        if (SimChainRevoluteJointType(joint_names_[i])) {
+          m_stop_velocities[i] = velocity_state_interfaces_[i].get().get_value();
+        } else {
+          m_stop_velocities[i] = 0.0;
+        }
+      }
+    }
+
+    for (size_t i = 0; i < num_joints_; ++i)
+    {
+      SimSetJointVelocity(
+        joint_names_[i], 
+        m_stop_velocities[SimJointId(joint_names_[i])] * 0.5 * 
+        (1.0 + std::cos(M_PI * (time - m_stop_time).seconds() / m_stop_duration)));
+    }
+    
+    m_stop_response = (time - m_stop_time).seconds() > m_stop_duration;
+    return;
+  }
+
+  for (auto articulation_ptr : m_articulation_ptrs)
+  {
+    sync(articulation_ptr);
+  }
+
+  for (size_t i = 0; i < num_joints_; ++i)
+  {
+    if (SimSimpleRevoluteJointType(joint_names_[i])) {
+      SimSetJointPosition(
+        joint_names_[i],
+        position_state_interfaces_[i].get().get_value());
+      SimApplyJointPosition(joint_names_[i]);
+#if SYNC_HW_VELOCITIES
+      SimSetJointVelocity(
+        joint_names_[i],
+        velocity_state_interfaces_[i].get().get_value());
+      SimApplyJointVelocity(joint_names_[i]);
+#endif
+    }
+  }
+  
+  m_stop_request = !SimStepTimed();
+}
+
+void SimHwController::sync(void *articulation_ptr)
+{
+  uint8_t id;
+  for (size_t i = 0; i < num_joints_; ++i)
+  {
+    id = SimJointCacheId(articulation_ptr, joint_names_[i]);
+    if (id >= 0 && id < SimArticulationDofs(articulation_ptr))
+    {
+      SimCacheJointPosition(
+        articulation_ptr, id,
+        position_state_interfaces_[i].get().get_value());
+      SimSetJointPosition(
+        joint_names_[i],
+        position_state_interfaces_[i].get().get_value());
+
+#if SYNC_HW_VELOCITIES
+      SimCacheJointVelocity(
+        articulation_ptr, id,
+        velocity_state_interfaces_[i].get().get_value());
+      SimSetJointVelocity(
+        joint_names_[i],
+        velocity_state_interfaces_[i].get().get_value());
+#else
+      SimCacheJointVelocity(
+        articulation_ptr, id,
+        velocity_state_interfaces_[i].get().get_value());
+#endif
+    }
+  }
+  SimApplyArticulationCache(articulation_ptr);
+}
+
+controller_interface::CallbackReturn SimHwController::on_init()
+{
+  try 
+  {
+    if (!SimROSInit(get_node()))
+    {
+      RCLCPP_ERROR(get_node()->get_logger(), "Failed to initialize simulation");
+      return controller_interface::CallbackReturn::ERROR;
+    }
+
+    SimArticulationPtrs(&m_articulation_ptrs);
+    num_joints_ = SimJointCount();
+    joint_names_.resize(num_joints_);
+
+    for (size_t i = 0; i < num_joints_; i++)
+    {
+      joint_names_[i] = SimJointName(i);
+    }
+  }
+  catch (const std::exception & e)
+  {
+    fprintf(stderr, "Exception thrown during init stage with message: %s \n", e.what());
+    return controller_interface::CallbackReturn::ERROR;
+  }
+
+  return controller_interface::CallbackReturn::SUCCESS;
+}
+
+controller_interface::CallbackReturn SimHwController::on_configure(
+  const rclcpp_lifecycle::State &)
+{
+  return controller_interface::CallbackReturn::SUCCESS;
+}
+
+controller_interface::CallbackReturn SimHwController::on_activate(
+  const rclcpp_lifecycle::State &)
+{
+  // Initialize interfaces
+  // Get command interfaces
+  velocity_command_interfaces_.reserve(num_joints_);
+  for (const auto & joint : joint_names_) {
+    auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
+      [&joint](const auto & interface) {
+        return interface.get_name() == joint + "/" + hardware_interface::HW_IF_VELOCITY;
+      });
+    if (it != command_interfaces_.end()) {
+      velocity_command_interfaces_.push_back(*it);
+    }
+  }
+
+  // Get state interfaces
+  position_state_interfaces_.reserve(num_joints_);
+  velocity_state_interfaces_.reserve(num_joints_);
+  for (const auto & joint : joint_names_) {
+    position_state_interfaces_.push_back(
+      *std::find_if(state_interfaces_.begin(), state_interfaces_.end(), 
+        [&joint](const auto & interface) {
+          return interface.get_name() == joint + "/" + hardware_interface::HW_IF_POSITION;
+        }));
+    velocity_state_interfaces_.push_back(
+      *std::find_if(state_interfaces_.begin(), state_interfaces_.end(), 
+        [&joint](const auto & interface) {
+          return interface.get_name() == joint + "/" + hardware_interface::HW_IF_VELOCITY;
+        }));
+  }
+
+  // Set joint limits
+  std::map<std::string, float> current;
+  for (size_t i = 0; i < num_joints_; ++i) {
+    current[joint_names_[i]] = position_state_interfaces_[i].get().get_value();
+  }
+  if(!SimSetJointLimits(current)) {
+    return controller_interface::CallbackReturn::ERROR;
+  }
+
+  reset();
+
+  return controller_interface::CallbackReturn::SUCCESS;
+}
+
+controller_interface::CallbackReturn SimHwController::on_deactivate(
+  const rclcpp_lifecycle::State &)
+{
+  velocity_command_interfaces_.clear();
+  position_state_interfaces_.clear();
+  velocity_state_interfaces_.clear();
+  
+  return controller_interface::CallbackReturn::SUCCESS;
+}
+
+controller_interface::return_type SimHwController::update(
+  const rclcpp::Time & time, const rclcpp::Duration & period)
+{
+  step(time, period);
+
+  for (size_t i = 0; i < num_joints_; ++i) {
+    velocity_command_interfaces_[i].get().set_value(
+      SimJointVelocity(joint_names_[i]));
+  }
+
+  if(m_stop_response) {
+    return controller_interface::return_type::ERROR;
+  }
+
+  return controller_interface::return_type::OK;
+}
+
+}  // namespace sim_hw_controller
+
+#include "pluginlib/class_list_macros.hpp"
+
+PLUGINLIB_EXPORT_CLASS(
+  sim_hw_controller::SimHwController, controller_interface::ControllerInterface)

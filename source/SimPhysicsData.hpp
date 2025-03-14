@@ -49,6 +49,7 @@ namespace sim
 
   static std::vector<PxShape*> gShapes;
 
+  static std::map<std::string, std::pair<PxReal, PxReal>>* gJointLimits = NULL;
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
   static std::map<std::string, SimRevoluteJoint>* gRevoluteJoints = NULL;

@@ -20,9 +20,11 @@ namespace sim
 
   void SimROSInitSilent();
 
-  bool SimROSInit(std::shared_ptr<rclcpp::Node> node);
+  template<class T>
+  bool SimROSInit(std::shared_ptr<T> node);
 
-  void SimROSInitStack(std::shared_ptr<rclcpp::Node> node);
+  template<class T>
+  void SimROSInitStack(std::shared_ptr<T> node);
 
   void SimSetSpeedScale(float task_scale, float joint_scale);
 
@@ -70,7 +72,7 @@ namespace sim
 
   void SimSetJointPosition(std::string name, float position);
 
-  void SimSetJointLimits(std::string name, float min_position, float max_position);
+  bool SimSetJointLimits(std::map<std::string, float> current);
 
   bool SimSimpleRevoluteJointType(std::string name);
 
