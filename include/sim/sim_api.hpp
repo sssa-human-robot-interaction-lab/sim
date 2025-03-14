@@ -60,6 +60,8 @@ namespace sim
 
   // HW Controller - non-ptr functions  
   bool SimStepTimed();
+
+  float SimLastComputationTime();
   
   uint8_t SimJointCount();
 

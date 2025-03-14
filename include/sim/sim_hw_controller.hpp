@@ -10,6 +10,8 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
+#include <std_msgs/msg/float32.hpp>
+
 #include <sim/sim_api.hpp>
 
 namespace sim_hw_controller
@@ -51,6 +53,9 @@ protected:
 
   rclcpp::Subscription<geometry_msgs::msg::TransformStamped>::SharedPtr m_target_pose_sub;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr m_target_joint_state_sub;
+
+  rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr m_computation_time_pub;
+  std_msgs::msg::Float32::SharedPtr m_computation_time_msg;
 
   std::vector<std::string> joint_names_;
   size_t num_joints_;

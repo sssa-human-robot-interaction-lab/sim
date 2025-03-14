@@ -310,6 +310,11 @@ namespace sim
     return gTimes->time<bool>(stepPhysics, &gTimes->total);
   }
 
+  float SimLastComputationTime()
+  {
+    return gTimes->total;
+  }
+
   bool SimSimpleRevoluteJointType(std::string name)
   {
     return gJointPtrs->at(name).type() == typeid(SimRevoluteJoint*);

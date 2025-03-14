@@ -128,6 +128,10 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
   }
   
   m_stop_request = !SimStepTimed();
+
+  m_computation_time_msg->data = SimLastComputationTime();
+  m_computation_time_pub->publish(*m_computation_time_msg);
+
 }
 
 void SimHwController::sync(void *articulation_ptr)
@@ -215,6 +219,11 @@ controller_interface::CallbackReturn SimHwController::on_configure(
     [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
       SimSetTargetJointState(msg);
     });
+
+  // Create publisher for computation time
+  m_computation_time_pub = get_node()->create_publisher<std_msgs::msg::Float32>(
+    "computation_time", 10);
+  m_computation_time_msg = std::make_shared<std_msgs::msg::Float32>();
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
