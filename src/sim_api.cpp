@@ -295,6 +295,7 @@ namespace sim
       }
       boost::apply_visitor([&](auto&& jdata) {jdata->joint->setLimit(PxArticulationAxis::eTWIST, gJointLimits->at(it.first).first, gJointLimits->at(it.first).second);}, gJointPtrs->at(it.first));
     }
+    return true;
   }
 
   bool SimStepTimed()

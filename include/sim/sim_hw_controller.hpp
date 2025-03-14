@@ -35,7 +35,7 @@ public:
     const rclcpp_lifecycle::State & previous_state) override;
 
 protected:
-  void reset();
+  bool reset();
   void sync(void* articulation_ptr);
   void step(rclcpp::Time time, rclcpp::Duration period);
 

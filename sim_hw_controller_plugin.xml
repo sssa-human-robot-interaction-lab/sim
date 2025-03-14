@@ -1,6 +1,6 @@
 <library path="lib/libsim_hw_controller">
 
-  <class name="velocity_controllers/SimHwController"
+  <class name="velocity_controllers/AikidoController"
          type="velocity_controllers::SimHwController"
          base_class_type="controller_interface::ControllerBase">
     <description>

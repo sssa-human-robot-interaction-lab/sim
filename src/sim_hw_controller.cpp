@@ -40,7 +40,7 @@ SimHwController::state_interface_configuration() const
   return config;
 }
 
-void SimHwController::reset()
+bool SimHwController::reset()
 {
   m_stop_time = rclcpp::Time(0, 0, RCL_STEADY_TIME);
   m_stop_request = false;
@@ -49,7 +49,11 @@ void SimHwController::reset()
 
   for (const auto & interface : velocity_command_interfaces_)
   {
-    interface.get().set_value(0.0);
+    if(!interface.get().set_value(0.0))
+    {
+      RCLCPP_FATAL(get_node()->get_logger(), "Failed to reset velocity command interface");
+      return false;
+    }
   }
   
   for (auto articulation_ptr : m_articulation_ptrs)
@@ -67,6 +71,8 @@ void SimHwController::reset()
   }
   
   SimReset();
+
+  return true;
 }
 
 void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
@@ -255,11 +261,14 @@ controller_interface::return_type SimHwController::update(
   step(time, period);
 
   for (size_t i = 0; i < num_joints_; ++i) {
-    velocity_command_interfaces_[i].get().set_value(
-      SimJointVelocity(joint_names_[i]));
+    if(!velocity_command_interfaces_[i].get().set_value(SimJointVelocity(joint_names_[i]))) {
+      RCLCPP_FATAL(get_node()->get_logger(), "Failed to update velocity command interface");
+      return controller_interface::return_type::ERROR;
+    }   
   }
 
   if(m_stop_response) {
+    RCLCPP_INFO(get_node()->get_logger(), "Stopping the controller.");
     return controller_interface::return_type::ERROR;
   }
 
