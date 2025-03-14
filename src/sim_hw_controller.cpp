@@ -164,22 +164,28 @@ void SimHwController::sync(void *articulation_ptr)
 
 controller_interface::CallbackReturn SimHwController::on_init()
 {
+  get_node()->declare_parameter<std::string>("fixed_frame","");
+  get_node()->declare_parameter<std::string>("end_effector","");
+  get_node()->declare_parameter<std::string>("root_frame","");
+
   try 
   {
-    if (!SimROSInit(get_node(), (float)get_update_rate()))
+    if (!SimROSInit(get_node(), (float)get_update_rate(), get_robot_description()))
     {
       RCLCPP_ERROR(get_node()->get_logger(), "Failed to initialize simulation");
       return controller_interface::CallbackReturn::ERROR;
     }
 
     SimArticulationPtrs(&m_articulation_ptrs);
-    num_joints_ = SimJointCount();
-    joint_names_.resize(num_joints_);
 
-    for (size_t i = 0; i < num_joints_; i++)
+    for (size_t i = 0; i < SimJointCount(); i++)
     {
-      joint_names_[i] = SimJointName(i);
+      joint_names_.push_back(SimJointName(i));
+      if(!SimJointIsActive(joint_names_.back())) joint_names_.pop_back();
     }
+
+    joint_names_.shrink_to_fit();
+    num_joints_ = joint_names_.size();
   }
   catch (const std::exception & e)
   {
@@ -193,9 +199,23 @@ controller_interface::CallbackReturn SimHwController::on_init()
 controller_interface::CallbackReturn SimHwController::on_configure(
   const rclcpp_lifecycle::State &)
 {
-  get_node()->declare_parameter<std::string>("stop_duration", "0.5");
+  get_node()->declare_parameter<double>("stop_duration", 0.5);
   get_node()->get_parameter("stop_duration", m_stop_duration);
-  SimROSInitStack(get_node());
+  
+  // Create subscription for target pose
+  m_target_pose_sub = get_node()->create_subscription<geometry_msgs::msg::TransformStamped>(
+    "target_pose", 10,
+    [this](const geometry_msgs::msg::TransformStamped::SharedPtr msg) {
+      SimSetTargetPose(msg);
+    });
+
+  // Create subscription for target joint state (gripper)
+  m_target_joint_state_sub = get_node()->create_subscription<sensor_msgs::msg::JointState>(
+    "target_joint_state", 10,
+    [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
+      SimSetTargetJointState(msg);
+    });
+
   return controller_interface::CallbackReturn::SUCCESS;
 }
 

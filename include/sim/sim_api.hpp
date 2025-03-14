@@ -23,8 +23,6 @@ namespace sim
 
   bool SimROSInit(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, const float& loop_hz, const std::string& urdf_string);
 
-  void SimROSInitStack(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node);
-
   void SimSetSpeedScale(float task_scale, float joint_scale);
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
@@ -36,6 +34,12 @@ namespace sim
   void SimAddDynamicObstacle(geometry_msgs::msg::TransformStamped transform, geometry_msgs::msg::Vector3 velocity);
 
   void SimSetTargetPose(geometry_msgs::msg::TransformStamped transform);
+
+  void SimSetTargetPose(geometry_msgs::msg::TransformStamped::SharedPtr transform_ptr);
+
+  void SimSetTargetJointState(sensor_msgs::msg::JointState joint_state);
+
+  void SimSetTargetJointState(sensor_msgs::msg::JointState::SharedPtr joint_state_ptr);
 
   sensor_msgs::msg::JointState SimJointState();
 
@@ -58,6 +62,8 @@ namespace sim
   bool SimStepTimed();
   
   uint8_t SimJointCount();
+
+  bool SimJointIsActive(std::string name);
   
   uint8_t SimJointId(std::string name);
   

@@ -49,6 +49,9 @@ protected:
   std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>> 
     velocity_state_interfaces_;
 
+  rclcpp::Subscription<geometry_msgs::msg::TransformStamped>::SharedPtr m_target_pose_sub;
+  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr m_target_joint_state_sub;
+
   std::vector<std::string> joint_names_;
   size_t num_joints_;
 

@@ -13,22 +13,19 @@ namespace sim
   {
     std::vector<std::pair<std::string, std::string>> disabled_pairs;
     
-    node->declare_parameter("user_disabled_pairs", rclcpp::ParameterValue());
+    std::vector<std::string> user_disabled_pairs_flat;
+    user_disabled_pairs_flat = node->declare_parameter("user_disabled_pairs", user_disabled_pairs_flat);
+
     std::vector<std::vector<std::string>> user_disabled_pairs;
-    
-    if (node->get_parameter("user_disabled_pairs").get_type() == rclcpp::ParameterType::PARAMETER_NOT_SET) {
-        RCLCPP_WARN(node->get_logger(), "Parameter user_disabled_pairs not set.");
-    } else {
-        auto yaml_data = node->get_parameter("user_disabled_pairs").as_string_array();
-        for (const auto &entry : yaml_data) {
-            std::vector<std::string> pair;
-            std::stringstream ss(entry);
-            std::string item;
-            while (std::getline(ss, item, ',')) {
-                pair.push_back(item);
-            }
-            user_disabled_pairs.push_back(pair);
+
+    for (const auto &entry : user_disabled_pairs_flat) {
+        std::vector<std::string> pair;
+        std::stringstream ss(entry);
+        std::string item;
+        while (std::getline(ss, item, ':')) {
+            pair.push_back(item);
         }
+        user_disabled_pairs.push_back(pair);
     }
     
     for(const auto& pair : user_disabled_pairs) {
@@ -56,7 +53,7 @@ namespace sim
   std::vector<std::string> SimROSGetUserForcedLinkChecks(std::shared_ptr<T> node, const urdf::ModelInterface& urdf_model)
   {
     std::vector<std::string> user_forced_link_checks;
-    node->declare_parameter("user_forced_link_checks", user_forced_link_checks);
+    user_forced_link_checks = node->declare_parameter("user_forced_link_checks", user_forced_link_checks);
     
     for (auto link : user_forced_link_checks)
     {
@@ -76,14 +73,14 @@ namespace sim
     std::map<std::string, double> disabled_joints;
 
     std::vector<std::string> user_disabled_joints_flat;
-    node->get_parameter("user_disabled_joints", user_disabled_joints_flat);
+    user_disabled_joints_flat = node->declare_parameter("user_disabled_joints", user_disabled_joints_flat);
 
     for (const auto &entry : user_disabled_joints_flat) {
         std::stringstream ss(entry);
         std::vector<std::string> joint_info;
         std::string item;
 
-        while (std::getline(ss, item, ',')) {
+        while (std::getline(ss, item, ':')) {
             joint_info.push_back(item);
         }
 
@@ -97,7 +94,7 @@ namespace sim
             }
 
             disabled_joints[joint_name] = angle;
-            RCLCPP_WARN(node->get_logger(), "Disabling joint %s at %f rad", joint_name.c_str(), angle);
+            RCLCPP_WARN(node->get_logger(), "Disabling joint %s at %.3f rad", joint_name.c_str(), angle);
         }
     }
 
@@ -109,17 +106,15 @@ namespace sim
   {
     std::map<std::string, SimUserJointLimits*> limited_joints;
 
-    node->declare_parameter("user_limited_joints", std::vector<std::string>{});
-
     std::vector<std::string> user_limited_joints_flat;
-    node->get_parameter("user_limited_joints", user_limited_joints_flat);
+    user_limited_joints_flat = node->declare_parameter("user_limited_joints", user_limited_joints_flat);
 
     for (const auto &entry : user_limited_joints_flat) {
         std::stringstream ss(entry);
         std::vector<std::string> joint_info;
         std::string item;
 
-        while (std::getline(ss, item, ',')) {
+        while (std::getline(ss, item, ':')) {
             joint_info.push_back(item);
         }
 
@@ -159,34 +154,30 @@ namespace sim
   {
     std::map<std::string, std::pair<PxReal, PxReal>> joint_limits;
 
-    node->declare_parameter("joint_limits.name", std::vector<std::string>{});
-    node->declare_parameter("joint_limits.min_position", std::vector<double>{});
-    node->declare_parameter("joint_limits.max_position", std::vector<double>{});
-
     std::vector<std::string> names;
     std::vector<double> min_positions;
     std::vector<double> max_positions;
+    names = node->declare_parameter("joint_limits.name", names);
+    min_positions = node->declare_parameter("joint_limits.min_position", min_positions);
+    max_positions = node->declare_parameter("joint_limits.max_position", max_positions);
 
-    if (node->get_parameter("joint_limits.name").get_type() != rclcpp::ParameterType::PARAMETER_NOT_SET) {
-      names = node->get_parameter("joint_limits.name").as_string_array();
-      min_positions = node->get_parameter("joint_limits.min_position").as_double_array();
-      max_positions = node->get_parameter("joint_limits.max_position").as_double_array();
-
-      for (const auto& name : names) {
-        if (urdf_model.getJoint(name) == nullptr) {
-          RCLCPP_ERROR(node->get_logger(), 
-            "Joint '%s' not found in joint limits, cannot proceed with batch setting (joint state like)", 
-            name.c_str());
-          return joint_limits;
-        }
-      }
-
-      if (names.size() != min_positions.size() || names.size() != max_positions.size()) {
+    for (const auto& name : names) {
+      if (urdf_model.getJoint(name) == nullptr) {
         RCLCPP_ERROR(node->get_logger(), 
-          "Number of joint names and joint limits do not match, which is mandatory for batch setting (joint state like)");
+          "Joint '%s' not found in joint limits, cannot proceed with batch setting (joint state like)", 
+          name.c_str());
         return joint_limits;
       }
+    }
 
+    if (names.size() != min_positions.size() || names.size() != max_positions.size()) {
+      RCLCPP_ERROR(node->get_logger(), 
+        "Number of joint names and joint limits do not match, which is mandatory for batch setting (joint state like)");
+      return joint_limits;
+    }
+      
+    if (names.size())
+    {
       RCLCPP_INFO(node->get_logger(), "Found joint limits.");
       for (size_t i = 0; i < names.size(); i++) {
         joint_limits[names[i]] = std::make_pair((PxReal)min_positions[i], (PxReal)max_positions[i]);

@@ -56,8 +56,7 @@ namespace sim
     return true;
   }
 
-  template<class T>
-  bool SimROSInit(std::shared_ptr<rclcpp::Node> node, float loop_hz)
+  bool SimROSInit(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, const float& loop_hz, const std::string& urdf_string)
   {
     gParams = new SimInitParams(loop_hz);  
 
@@ -104,21 +103,7 @@ namespace sim
     RCLCPP_INFO(node_->get_logger(), "Omni PVD path: %s", gOmniPvdPath.c_str());
 #endif
       
-    return SimInit(node);
-  }
-
-  template<class T>
-  void SimROSInitStack(std::shared_ptr<T> node)
-  {
-    if(rSilent)
-    {
-      RCLCPP_INFO(node->get_logger(), "Silent mode enabled");
-    }
-    else
-    {
-      rSim = new SimROS(node, gParams->loop_hz);
-      rSim->pub->publish_params();
-    }
+    return SimInit(node, urdf_string);
   }
 
   void SimROSInitSilent()
@@ -188,7 +173,23 @@ namespace sim
   void SimSetTargetPose(geometry_msgs::msg::TransformStamped transform)
   {
     auto transform_ptr = std::make_shared<geometry_msgs::msg::TransformStamped>(transform);
+    SimSetTargetPose(transform_ptr);
+  }
+
+  void SimSetTargetPose(geometry_msgs::msg::TransformStamped::SharedPtr transform_ptr)
+  {
     SimROSPoseCallback(transform_ptr);
+  }
+
+  void SimSetTargetJointState(sensor_msgs::msg::JointState joint_state)
+  {
+    auto joint_state_ptr = std::make_shared<sensor_msgs::msg::JointState>(joint_state);
+    SimSetTargetJointState(joint_state_ptr);
+  }
+
+  void SimSetTargetJointState(sensor_msgs::msg::JointState::SharedPtr joint_state_ptr)
+  {
+    SimROSJointStateCallback(joint_state_ptr);
   }
 
   sensor_msgs::msg::JointState SimJointState()
@@ -249,6 +250,11 @@ namespace sim
     static_cast<SimArticulationData*>(articulation_ptr)->cache->jointVelocity[id] = velocity;
   }
 
+  bool SimJointIsActive(std::string name)
+  {
+    return boost::apply_visitor([&](auto&& jdata) {return jdata->joint != nullptr;}, gJointPtrs->at(name));
+  }
+
   std::string SimJointName(uint8_t id)
   {
     return std::find_if(gJointPtrs->begin(), gJointPtrs->end(), [id](std::pair<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>> joint) { return boost::apply_visitor([&](auto&& jdata) {return jdata->id == id;}, joint.second); })->first;
@@ -288,11 +294,12 @@ namespace sim
   {
     for (auto it : current)
     {
-      if (gJointsData->find(it.first) == gJointsData->end())
+      if (gJointPtrs->find(it.first) == gJointPtrs->end())
       {
         RCLCPP_ERROR(rclcpp::get_logger("sim"), "Joint '%s' not valid to set joint limits.", it.first.c_str());
         return false;
       }
+      if (gJointLimits->find(it.first) == gJointLimits->end()) continue;
       boost::apply_visitor([&](auto&& jdata) {jdata->joint->setLimit(PxArticulationAxis::eTWIST, gJointLimits->at(it.first).first, gJointLimits->at(it.first).second);}, gJointPtrs->at(it.first));
     }
     return true;
