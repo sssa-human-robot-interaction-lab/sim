@@ -39,13 +39,6 @@ include_directories(
   /usr/include/pvdruntime
 )
 
-if (CUDA STREQUAL "CUDA-NOTFOUND")
-  message(WARNING "CUDA not found, skipping CUDA libraries")
-else()
-  message("CUDA found, adding CUDA libraries")
-  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};libPhysXGpu_64.so;libcuda.so")
-endif()
-
 add_library(${PROJECT_NAME}_api
   src/sim_api.cpp
 )
@@ -80,6 +73,7 @@ target_link_libraries(${PROJECT_NAME}_api
   /usr/lib/physx/libPhysXCommon_static_64.a
   /usr/lib/physx/libPhysXFoundation_static_64.a
   /usr/lib/physx/libPVDRuntime_64.so
+  libPhysXGpu_64.so
 )
 
 add_library(${PROJECT_NAME}_hw_controller SHARED
