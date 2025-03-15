@@ -49,7 +49,7 @@ bool SimHwController::reset()
 
   for (const auto & interface : velocity_command_interfaces_)
   {
-    if(!interface.get().set_value(0.0))
+    if(!interface.get().set_value(0.f))
     {
       RCLCPP_FATAL(get_node()->get_logger(), "Failed to reset velocity command interface");
       return false;

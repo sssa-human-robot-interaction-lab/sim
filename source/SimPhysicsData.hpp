@@ -366,6 +366,7 @@ namespace sim
         }
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
+      gripper->set_global_pose();
       target_pose->p = effector->getGlobalPose().p;
       target_pose->q = effector->getGlobalPose().q;
       target_twist->linear = PxVec3(0);
