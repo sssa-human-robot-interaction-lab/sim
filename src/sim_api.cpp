@@ -102,8 +102,16 @@ namespace sim
     gOmniPvdPath = ovd_dir + "/omni_" + datetime + ".ovd";
     RCLCPP_INFO(node_->get_logger(), "Omni PVD path: %s", gOmniPvdPath.c_str());
 #endif
-      
-    return SimInit(node, urdf_string);
+
+    if(!SimInit(node, urdf_string)) return false;
+
+    gGripperAttachmentScale->reconfigure(node->declare_parameter<double>("control.scale_attachment",1.0));
+    gGripperDriveParams->reconfigure(std::make_pair<PxReal,PxReal>(
+      node->declare_parameter<double>("control.gripper_damping",1.0),
+      node->declare_parameter<double>("control.gripper_compliance",1.0)
+    ));
+    
+    return true;
   }
 
   void SimROSInitSilent()
