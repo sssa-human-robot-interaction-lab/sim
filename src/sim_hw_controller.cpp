@@ -215,7 +215,7 @@ controller_interface::CallbackReturn SimHwController::on_configure(
 
   // Create subscription for target joint state (gripper)
   m_target_joint_state_sub = get_node()->create_subscription<sensor_msgs::msg::JointState>(
-    "target_joint_state", 10,
+    "target_joint_states", 10,
     [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
       SimSetTargetJointState(msg);
     });
