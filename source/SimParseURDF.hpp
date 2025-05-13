@@ -146,6 +146,7 @@ namespace sim
 
     for (unsigned int i = 0; i < chain.getNrOfSegments(); i++)
     {
+#warning check find_if chain links
       if(std::find_if(chain_links->begin(), chain_links->end(), [&chain, &i](urdf::LinkConstSharedPtr l){return l->name == chain.getSegment(i).getName();}) == chain_links->end())
         chain_links->push_back(urdf.getLink(chain.getSegment(i).getName()));
     }
