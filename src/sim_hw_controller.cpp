@@ -49,7 +49,7 @@ bool SimHwController::reset()
 
   for (const auto & interface : velocity_command_interfaces_)
   {
-    if(!interface.get().set_value(0.f))
+    if(!interface.get().set_value(0.0))
     {
       RCLCPP_FATAL(get_node()->get_logger(), "Failed to reset velocity command interface");
       return false;
@@ -290,7 +290,7 @@ controller_interface::return_type SimHwController::update(
   step(time, period);
 
   for (size_t i = 0; i < num_joints_; ++i) {
-    if(!velocity_command_interfaces_[i].get().set_value(SimJointVelocity(joint_names_[i]))) {
+    if(!velocity_command_interfaces_[i].get().set_value((double)SimJointVelocity(joint_names_[i]))) {
       RCLCPP_FATAL(get_node()->get_logger(), "Failed to update velocity command interface");
       return controller_interface::return_type::ERROR;
     }   
