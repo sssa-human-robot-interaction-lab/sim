@@ -73,9 +73,15 @@ protected:
 
 class SimParamDynamicUpdate {
 public:
-  SimParamDynamicUpdate(std::shared_ptr<rclcpp::Node> node)
+  SimParamDynamicUpdate(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node)
     : node_(node)
   {
+      node_->declare_parameter("control.joint_scale", 1.0);
+      node_->declare_parameter("control.scale_attachment", 1.0);
+      node_->declare_parameter("control.gripper_damping", 1.0);
+      node_->declare_parameter("control.gripper_compliance", 1.0);
+      node_->declare_parameter("control.task_scale", 1.0);
+
     using std::placeholders::_1;
 
     callback_handle_ = node_->add_on_set_parameters_callback(
@@ -84,7 +90,7 @@ public:
   }
 
 private:
-  std::shared_ptr<rclcpp::Node> node_;
+  std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr callback_handle_;
 
   rcl_interfaces::msg::SetParametersResult onParamChange(const std::vector<rclcpp::Parameter> &params) {
@@ -98,29 +104,29 @@ private:
       }
     }
 
-    if (param_map.count("task_scale")) {
-      SimSetTaskSpeedScale(param_map["task_scale"]);
-      RCLCPP_INFO(node_->get_logger(), "Updated task_scale to %.3f", param_map["task_scale"]);
+    if (param_map.count("control.task_scale")) {
+      sim::SimSetTaskSpeedScale(param_map["control.task_scale"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.task_scale to %.3f", param_map["control.task_scale"]);
     }
 
-    if (param_map.count("scale_attachment")) {
-      SimSetGripperAttachmentScale(param_map["scale_attachment"]);
-      RCLCPP_INFO(node_->get_logger(), "Updated scale_attachment to %.3f", param_map["scale_attachment"]);
+    if (param_map.count("control.scale_attachment")) {
+      sim::SimSetGripperAttachmentScale(param_map["control.scale_attachment"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.scale_attachment to %.3f", param_map["control.scale_attachment"]);
     }
 
-    if (param_map.count("gripper_damping")) {
-      SimSetGripperDamping(param_map["gripper_damping"]);
-      RCLCPP_INFO(node_->get_logger(), "Updated gripper_damping to %.3f", param_map["gripper_damping"]);
+    if (param_map.count("control.gripper_damping")) {
+      sim::SimSetGripperDamping(param_map["control.gripper_damping"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.gripper_damping to %.3f", param_map["control.gripper_damping"]);
     }
 
-    if (param_map.count("gripper_compliance")) {
-      SimSetGripperCompliance(param_map["gripper_compliance"]);
-      RCLCPP_INFO(node_->get_logger(), "Updated gripper_compliance to %.3f", param_map["gripper_compliance"]);
+    if (param_map.count("control.gripper_compliance")) {
+      sim::SimSetGripperCompliance(param_map["control.gripper_compliance"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.gripper_compliance to %.3f", param_map["control.gripper_compliance"]);
     }
 
-    if (param_map.count("joint_scale")) {
-      SimSetJointSpeedScale(param_map["joint_scale"]);
-      RCLCPP_INFO(node_->get_logger(), "Updated joint_scale to %.3f", param_map["joint_scale"]);
+    if (param_map.count("control.joint_scale")) {
+      sim::SimSetJointSpeedScale(param_map["control.joint_scale"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.joint_scale to %.3f", param_map["control.joint_scale"]);
     }
 
     return result;

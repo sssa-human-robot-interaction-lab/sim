@@ -172,6 +172,8 @@ controller_interface::CallbackReturn SimHwController::on_init()
   get_node()->declare_parameter<std::string>("end_effector","");
   get_node()->declare_parameter<std::string>("root_frame","");
 
+  auto param_update = std::make_shared<SimParamDynamicUpdate>(get_node());
+
   try 
   {
     if (!SimROSInit(get_node(), (float)get_update_rate(), get_robot_description()))
