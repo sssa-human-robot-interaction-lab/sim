@@ -104,13 +104,30 @@ namespace sim
 #endif
 
     if(!SimInit(node, urdf_string)) return false;
+    double  scale_attachment;
+    double  scale_gripper_damping;
+    double  scale_gripper_compliance;
 
-    gGripperAttachmentScale->reconfigure(node->declare_parameter<double>("control.scale_attachment",1.0));
-    gGripperDriveParams->reconfigure(std::make_pair<PxReal,PxReal>(
-      node->declare_parameter<double>("control.gripper_damping",1.0),
-      node->declare_parameter<double>("control.gripper_compliance",1.0)
-    ));
-    
+    if(node->get_parameter("control.scale_attachment", scale_attachment)){
+      gGripperAttachmentScale->reconfigure(scale_attachment);
+
+    } else {
+      RCLCPP_ERROR ( node->get_logger(), "control.scale_attachment not found");
+      return false;
+    }
+
+    if(node->get_parameter("control.gripper_damping", scale_gripper_damping)){
+      if(node->get_parameter("control.gripper_compliance", scale_gripper_compliance)){
+        gGripperDriveParams->reconfigure(std::make_pair<PxReal,PxReal>(scale_gripper_damping,scale_gripper_compliance));
+      } else {
+        RCLCPP_ERROR ( node->get_logger(), "control.gripper_compliance not found");
+        return false;
+      }
+    } else {
+      RCLCPP_ERROR ( node->get_logger(), "control.gripper_damping not found");
+      return false;
+    }
+
     return true;
   }
 
