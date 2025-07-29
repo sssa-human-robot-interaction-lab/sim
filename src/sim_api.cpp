@@ -119,13 +119,34 @@ namespace sim
     rSilent = true;
   }
 
-  void SimSetSpeedScale(float task_scale, float joint_scale)
+  void SimSetJointSpeedScale(float joint_scale)
   {
     gJointSpeedScale->reconfigure(joint_scale);
+  }
+
+  void SimSetTaskSpeedScale(float task_scale)
+  {
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= task_scale;
   }
+
+  void SimSetGripperAttachmentScale(float scale_attachment)
+  {
+    gGripperAttachmentScale->reconfigure(scale_attachment);
+  }
+
+  void SimSetGripperDamping(float gripper_damping)
+{
+    auto param = gGripperDriveParams->get();  
+    gGripperDriveParams->reconfigure(std::make_pair(gripper_damping, param.second));
+}
+
+  void SimSetGripperCompliance(float gripper_compliance)
+{
+    auto param = gGripperDriveParams->get();
+    gGripperDriveParams->reconfigure(std::make_pair(param.first, gripper_compliance));
+}
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
   {

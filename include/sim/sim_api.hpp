@@ -23,7 +23,15 @@ namespace sim
 
   bool SimROSInit(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, const float& loop_hz, const std::string& urdf_string);
 
-  void SimSetSpeedScale(float task_scale, float joint_scale);
+  void SimSetJointSpeedScale(float joint_scale);
+
+  void SimSetTaskSpeedScale(float task_scale);
+
+  void SimSetGripperAttachmentScale(float scale_attachment);
+
+  void SimSetGripperDamping(float gripper_damping);
+
+  void SimSetGripperCompliance(float gripper_compliance);
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
 
