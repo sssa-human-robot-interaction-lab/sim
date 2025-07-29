@@ -4,9 +4,11 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 #include "controller_interface/controller_interface.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
+#include <rcl_interfaces/msg/set_parameters_result.hpp>
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
@@ -16,6 +18,69 @@
 
 namespace sim_hw_controller
 {
+
+class SimParamDynamicUpdate {
+public:
+  SimParamDynamicUpdate(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node)
+    : node_(node)
+  {
+      node_->declare_parameter("control.joint_scale", 1.0);
+      node_->declare_parameter("control.scale_attachment", 1.0);
+      node_->declare_parameter("control.gripper_damping", 1.0);
+      node_->declare_parameter("control.gripper_compliance", 1.0);
+      node_->declare_parameter("control.task_scale", 1.0);
+
+    using std::placeholders::_1;
+
+    callback_handle_ = node_->add_on_set_parameters_callback(
+      std::bind(&SimParamDynamicUpdate::onParamChange, this, _1)
+    );
+  }
+
+private:
+  std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node_;
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr callback_handle_;
+
+  rcl_interfaces::msg::SetParametersResult onParamChange(const std::vector<rclcpp::Parameter> &params) {
+    rcl_interfaces::msg::SetParametersResult result;
+    result.successful = true;
+
+    std::unordered_map<std::string, double> param_map;
+    for (const auto &param : params) {
+      if (param.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE) {
+        param_map[param.get_name()] = param.as_double();
+      }
+    }
+  
+    if (param_map.count("control.task_scale")) {
+      sim::SimSetTaskSpeedScale(param_map["control.task_scale"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.task_scale to %.3f", param_map["control.task_scale"]);
+    }
+
+    if (param_map.count("control.scale_attachment")) {
+      sim::SimSetGripperAttachmentScale(param_map["control.scale_attachment"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.scale_attachment to %.3f", param_map["control.scale_attachment"]);
+    }
+
+    if (param_map.count("control.gripper_damping")) {
+      sim::SimSetGripperDamping(param_map["control.gripper_damping"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.gripper_damping to %.3f", param_map["control.gripper_damping"]);
+    }
+
+    if (param_map.count("control.gripper_compliance")) {
+      sim::SimSetGripperCompliance(param_map["control.gripper_compliance"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.gripper_compliance to %.3f", param_map["control.gripper_compliance"]);
+    }
+
+    if (param_map.count("control.joint_scale")) {
+      sim::SimSetJointSpeedScale(param_map["control.joint_scale"]);
+      RCLCPP_INFO(node_->get_logger(), "Updated control.joint_scale to %.3f", param_map["control.joint_scale"]);
+    }
+
+    return result;
+  }
+};
+
 
 class SimHwController : public controller_interface::ControllerInterface
 {
@@ -40,6 +105,8 @@ protected:
   bool reset();
   void sync(void* articulation_ptr);
   void step(rclcpp::Time time, rclcpp::Duration period);
+  std::shared_ptr<SimParamDynamicUpdate> param_update;
+
 
   // Command interfaces
   std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
@@ -68,6 +135,7 @@ protected:
   bool m_stop_response = false;
   std::vector<double> m_stop_velocities;
 };
+
 
 }  // namespace sim_hw_controller
 
