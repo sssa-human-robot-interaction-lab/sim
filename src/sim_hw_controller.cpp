@@ -20,7 +20,15 @@ SimHwController::command_interface_configuration() const
   config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
   
   for (const auto & joint_name : joint_names_) {
-    config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_VELOCITY);
+    if (SimSimpleRevoluteJointType(joint_name)) {
+      config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_POSITION);
+    }
+    else if (SimChainRevoluteJointType(joint_name)) {
+      config.names.push_back(joint_name + "/" + hardware_interface::HW_IF_VELOCITY);
+    }
+    else {
+      RCLCPP_ERROR(get_node()->get_logger(), "Unmodelled joint: %s", joint_name.c_str());
+    }
   }
   
   return config;
