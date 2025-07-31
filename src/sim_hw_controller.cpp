@@ -313,19 +313,21 @@ controller_interface::return_type SimHwController::update(
 {
   step(time, period);
 
-  bool result = true;
-  for (size_t i = 0; i < num_joints_; ++i) {
-    if (SimSimpleRevoluteJointType(joint_names_[i])) {
-      auto position_value = position_state_interfaces_[i].get().get_optional();
-      result = position_command_interfaces_[i].get().set_value(position_value.value() +
-        (double)SimJointVelocity(joint_names_[i]) * m_scaled_period);
+  for (const auto & interface : velocity_command_interfaces_)
+  {
+    if (!interface.get().set_value((double)SimJointVelocity(interface.get().get_prefix_name())))
+    {
+      RCLCPP_ERROR(get_node()->get_logger(), "Failed to set velocity command interface: %s", interface.get().get_name().c_str());
+      return controller_interface::return_type::ERROR;
     }
-    else {
-      result = velocity_command_interfaces_[i].get().set_value(
-        (double)SimJointVelocity(joint_names_[i]));
-    }
-    if (!result) {
-      RCLCPP_ERROR(get_node()->get_logger(), "Failed to update state interface for joint %s", joint_names_[i].c_str());
+  }
+
+  for (const auto & interface : position_command_interfaces_)
+  {
+    auto position_value = interface.get().get_optional();
+    if (!interface.get().set_value(position_value.value() + (double)SimJointVelocity(interface.get().get_prefix_name()) * period.seconds()))
+    {
+      RCLCPP_ERROR(get_node()->get_logger(), "Failed to set position command interface: %s", interface.get().get_name().c_str());
       return controller_interface::return_type::ERROR;
     }
   }
