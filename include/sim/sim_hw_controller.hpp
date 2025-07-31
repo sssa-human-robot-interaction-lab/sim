@@ -111,6 +111,8 @@ protected:
   // Command interfaces
   std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
     velocity_command_interfaces_;
+  std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
+    position_command_interfaces_;
 
   // State interfaces  
   std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>
@@ -133,6 +135,7 @@ protected:
   double m_stop_duration = 0.5;
   bool m_stop_request = false;
   bool m_stop_response = false;
+  double m_scaled_period = 0.0;
   std::vector<double> m_stop_velocities;
 };
 

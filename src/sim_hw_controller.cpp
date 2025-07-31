@@ -64,9 +64,8 @@ bool SimHwController::reset()
   for (size_t i = 0; i < num_joints_; ++i)
   {
     if (SimSimpleRevoluteJointType(joint_names_[i])) {
-      SimSetJointPosition(
-        joint_names_[i], 
-        position_state_interfaces_[i].get().get_value());
+      auto position_value = position_state_interfaces_[i].get().get_optional();
+      SimSetJointPosition(joint_names_[i], position_value.value());
     }
   }
   
@@ -87,7 +86,8 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
       for (size_t i = 0; i < num_joints_; ++i)
       {
         if (SimChainRevoluteJointType(joint_names_[i])) {
-          m_stop_velocities[i] = velocity_state_interfaces_[i].get().get_value();
+          auto velocity_value = velocity_state_interfaces_[i].get().get_optional();
+          m_stop_velocities[i] = velocity_value.value();
         } else {
           m_stop_velocities[i] = 0.0;
         }
@@ -114,14 +114,12 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
   for (size_t i = 0; i < num_joints_; ++i)
   {
     if (SimSimpleRevoluteJointType(joint_names_[i])) {
-      SimSetJointPosition(
-        joint_names_[i],
-        position_state_interfaces_[i].get().get_value());
+      auto position_value = position_state_interfaces_[i].get().get_optional();
+      SimSetJointPosition(joint_names_[i], position_value.value());
       SimApplyJointPosition(joint_names_[i]);
 #if SYNC_HW_VELOCITIES
-      SimSetJointVelocity(
-        joint_names_[i],
-        velocity_state_interfaces_[i].get().get_value());
+      auto velocity_value = velocity_state_interfaces_[i].get().get_optional();
+      SimSetJointVelocity(joint_names_[i], velocity_value.value());
       SimApplyJointVelocity(joint_names_[i]);
 #endif
     }
@@ -142,24 +140,16 @@ void SimHwController::sync(void *articulation_ptr)
     id = SimJointCacheId(articulation_ptr, joint_names_[i]);
     if (id >= 0 && id < SimArticulationDofs(articulation_ptr))
     {
-      SimCacheJointPosition(
-        articulation_ptr, id,
-        position_state_interfaces_[i].get().get_value());
-      SimSetJointPosition(
-        joint_names_[i],
-        position_state_interfaces_[i].get().get_value());
+      auto position_value = position_state_interfaces_[i].get().get_optional();
+      SimCacheJointPosition(articulation_ptr, id, position_value.value());
+      SimSetJointPosition(joint_names_[i], position_value.value());
 
+      auto velocity_value = velocity_state_interfaces_[i].get().get_optional();
 #if SYNC_HW_VELOCITIES
-      SimCacheJointVelocity(
-        articulation_ptr, id,
-        velocity_state_interfaces_[i].get().get_value());
-      SimSetJointVelocity(
-        joint_names_[i],
-        velocity_state_interfaces_[i].get().get_value());
+      SimCacheJointVelocity(articulation_ptr, id, velocity_value.value());
+      SimSetJointVelocity(joint_names_[i], velocity_value.value());
 #else
-      SimCacheJointVelocity(
-        articulation_ptr, id,
-        velocity_state_interfaces_[i].get().get_value());
+      SimCacheJointVelocity(articulation_ptr, id, velocity_value.value());
 #endif
     }
   }
@@ -207,7 +197,17 @@ controller_interface::CallbackReturn SimHwController::on_configure(
 {
   get_node()->declare_parameter<double>("stop_duration", 0.5);
   get_node()->get_parameter("stop_duration", m_stop_duration);
-  
+
+  int async_rate = 0;
+  get_node()->declare_parameter<int>("async_rate", 0);
+  get_node()->get_parameter("async_rate", async_rate);
+
+  if (async_rate > 0) {
+    m_scaled_period = 1.0 / async_rate;
+  } else {
+    m_scaled_period = get_update_rate();
+  }
+
   // Create subscription for target pose
   m_target_pose_sub = get_node()->create_subscription<geometry_msgs::msg::TransformStamped>(
     "target_pose", 10,
@@ -234,7 +234,7 @@ controller_interface::CallbackReturn SimHwController::on_activate(
   const rclcpp_lifecycle::State &)
 {
   // Initialize interfaces
-  // Get command interfaces
+  // Get velocity command interfaces
   velocity_command_interfaces_.reserve(num_joints_);
   for (const auto & joint : joint_names_) {
     auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
@@ -243,6 +243,20 @@ controller_interface::CallbackReturn SimHwController::on_activate(
       });
     if (it != command_interfaces_.end()) {
       velocity_command_interfaces_.push_back(*it);
+    }
+  }
+  // Get position command interfaces
+  position_command_interfaces_.reserve(num_joints_ - velocity_command_interfaces_.size());
+  for (const auto & joint : joint_names_) {
+    auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
+      [&joint, &velocity_command_interfaces = velocity_command_interfaces_](const auto & interface) {
+        return interface.get_name() == joint + "/" + hardware_interface::HW_IF_POSITION 
+               && std::find(velocity_command_interfaces.begin(), 
+                            velocity_command_interfaces.end(), 
+                            interface) == velocity_command_interfaces.end();
+      });
+    if (it != command_interfaces_.end()) {
+      position_command_interfaces_.push_back(*it);
     }
   }
 
@@ -265,7 +279,8 @@ controller_interface::CallbackReturn SimHwController::on_activate(
   // Set joint limits
   std::map<std::string, float> current;
   for (size_t i = 0; i < num_joints_; ++i) {
-    current[joint_names_[i]] = position_state_interfaces_[i].get().get_value();
+    auto position_value = position_state_interfaces_[i].get().get_optional();
+    current[joint_names_[i]] = position_value.value();
   }
   if(!SimSetJointLimits(current)) {
     return controller_interface::CallbackReturn::ERROR;
@@ -280,6 +295,7 @@ controller_interface::CallbackReturn SimHwController::on_deactivate(
   const rclcpp_lifecycle::State &)
 {
   velocity_command_interfaces_.clear();
+  position_command_interfaces_.clear();
   position_state_interfaces_.clear();
   velocity_state_interfaces_.clear();
   
@@ -291,11 +307,21 @@ controller_interface::return_type SimHwController::update(
 {
   step(time, period);
 
+  bool result = true;
   for (size_t i = 0; i < num_joints_; ++i) {
-    if(!velocity_command_interfaces_[i].get().set_value((double)SimJointVelocity(joint_names_[i]))) {
-      RCLCPP_FATAL(get_node()->get_logger(), "Failed to update velocity command interface");
+    if (SimSimpleRevoluteJointType(joint_names_[i])) {
+      auto position_value = position_state_interfaces_[i].get().get_optional();
+      result = position_command_interfaces_[i].get().set_value(position_value.value() +
+        SimJointVelocity(joint_names_[i]) * m_scaled_period);
+    }
+    else {
+      result = velocity_command_interfaces_[i].get().set_value(
+        SimJointVelocity(joint_names_[i]));
+    }
+    if (!result) {
+      RCLCPP_ERROR(get_node()->get_logger(), "Failed to update state interface for joint %s", joint_names_[i].c_str());
       return controller_interface::return_type::ERROR;
-    }   
+    }
   }
 
   if(m_stop_response) {
