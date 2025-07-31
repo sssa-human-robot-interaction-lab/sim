@@ -96,10 +96,17 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
 
     for (size_t i = 0; i < num_joints_; ++i)
     {
-      SimSetJointVelocity(
-        joint_names_[i], 
-        m_stop_velocities[SimJointId(joint_names_[i])] * 0.5 * 
-        (1.0 + std::cos(M_PI * (time - m_stop_time).seconds() / m_stop_duration)));
+      if (SimChainRevoluteJointType(joint_names_[i]))
+      {
+        // Gradually reduce the velocity to zero
+        SimSetJointVelocity(
+          joint_names_[i], 
+          m_stop_velocities[SimJointId(joint_names_[i])] * 0.5 * (1.0 + std::cos(M_PI * (time - m_stop_time).seconds() / m_stop_duration)));
+      }
+      else
+      {
+        SimSetJointVelocity(joint_names_[i], 0.0);  // Stop integrating positions for position interfaces
+      }
     }
     
     m_stop_response = (time - m_stop_time).seconds() > m_stop_duration;
