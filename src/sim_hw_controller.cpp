@@ -205,7 +205,7 @@ controller_interface::CallbackReturn SimHwController::on_configure(
   if (async_rate > 0) {
     m_scaled_period = 1.0 / async_rate;
   } else {
-    m_scaled_period = get_update_rate();
+    m_scaled_period = 1.0 / get_update_rate();
   }
 
   // Create subscription for target pose
@@ -251,9 +251,10 @@ controller_interface::CallbackReturn SimHwController::on_activate(
     auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
       [&joint, &velocity_command_interfaces = velocity_command_interfaces_](const auto & interface) {
         return interface.get_name() == joint + "/" + hardware_interface::HW_IF_POSITION 
-               && std::find(velocity_command_interfaces.begin(), 
-                            velocity_command_interfaces.end(), 
-                            interface) == velocity_command_interfaces.end();
+               && std::find_if(velocity_command_interfaces.begin(), velocity_command_interfaces.end(),
+                 [&interface](const auto & cmd_interface) {
+                   return cmd_interface.get().get_name() == interface.get_name();
+                 }) == velocity_command_interfaces.end();
       });
     if (it != command_interfaces_.end()) {
       position_command_interfaces_.push_back(*it);
@@ -312,11 +313,11 @@ controller_interface::return_type SimHwController::update(
     if (SimSimpleRevoluteJointType(joint_names_[i])) {
       auto position_value = position_state_interfaces_[i].get().get_optional();
       result = position_command_interfaces_[i].get().set_value(position_value.value() +
-        SimJointVelocity(joint_names_[i]) * m_scaled_period);
+        (double)SimJointVelocity(joint_names_[i]) * m_scaled_period);
     }
     else {
       result = velocity_command_interfaces_[i].get().set_value(
-        SimJointVelocity(joint_names_[i]));
+        (double)SimJointVelocity(joint_names_[i]));
     }
     if (!result) {
       RCLCPP_ERROR(get_node()->get_logger(), "Failed to update state interface for joint %s", joint_names_[i].c_str());
