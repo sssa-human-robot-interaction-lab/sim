@@ -213,16 +213,6 @@ controller_interface::CallbackReturn SimHwController::on_configure(
   get_node()->declare_parameter<double>("stop_duration", 0.5);
   get_node()->get_parameter("stop_duration", m_stop_duration);
 
-  int async_rate = 0;
-  get_node()->declare_parameter<int>("async_rate", 0);
-  get_node()->get_parameter("async_rate", async_rate);
-
-  if (async_rate > 0) {
-    m_scaled_period = 1.0 / async_rate;
-  } else {
-    m_scaled_period = 1.0 / get_update_rate();
-  }
-
   // Create subscription for target pose
   m_target_pose_sub = get_node()->create_subscription<geometry_msgs::msg::TransformStamped>(
     "target_pose", 10,

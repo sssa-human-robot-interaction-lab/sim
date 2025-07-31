@@ -135,7 +135,6 @@ protected:
   double m_stop_duration = 0.5;
   bool m_stop_request = false;
   bool m_stop_response = false;
-  double m_scaled_period = 0.0;
   std::vector<double> m_stop_velocities;
 };
 
