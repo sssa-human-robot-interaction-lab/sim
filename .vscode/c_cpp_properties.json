@@ -3,20 +3,16 @@
         {
             "name": "Linux",
             "includePath": [
-                "${workspaceFolder}/../../install/sim/include",
                 "${workspaceFolder}/include",
                 "${workspaceFolder}/source",
-                "/opt/ros/jazzy/include/*/",
-                "/opt/ros/jazzy/include",
+                "/opt/ros/jazzy/include/**",
                 "/usr/include",
                 "/usr/include/physx",
                 "/usr/include/eigen3"
             ],
-            "defines": [],
-            "compilerPath": "/usr/bin/clang",
-            "cStandard": "c17",
-            "cppStandard": "c++14",
-            "intelliSenseMode": "linux-clang-x64"
+            "cppStandard": "c++17",
+            "cStandard": "c11",
+            "compilerPath": "/usr/bin/g++"
         }
     ],
     "version": 4

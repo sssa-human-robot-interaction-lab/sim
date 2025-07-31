@@ -1,9 +1,9 @@
 #ifndef SIM_ROS_MOVEIT_COLLISION_MATRIX_HPP
 #define SIM_ROS_MOVEIT_COLLISION_MATRIX_HPP
 
-#include <moveit/planning_scene/planning_scene.h>
-#include <moveit/robot_model_loader/robot_model_loader.h>
-#include <moveit_setup_srdf_plugins/compute_default_collisions.h>
+#include <moveit/planning_scene/planning_scene.hpp>
+#include <moveit/robot_model_loader/robot_model_loader.hpp>
+#include <moveit_setup_srdf_plugins/compute_default_collisions.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include "SimData.hpp"

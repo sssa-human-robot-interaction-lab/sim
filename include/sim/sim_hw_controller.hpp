@@ -111,6 +111,8 @@ protected:
   // Command interfaces
   std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
     velocity_command_interfaces_;
+  std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface>> 
+    position_command_interfaces_;
 
   // State interfaces  
   std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>
