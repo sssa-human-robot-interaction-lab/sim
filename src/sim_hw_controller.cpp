@@ -131,11 +131,9 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
     if (SimSimpleRevoluteJointType(joint_names_[i])) {
       auto position_value = position_state_interfaces_[i].get().get_optional();
       SimSetJointPosition(joint_names_[i], position_value.value());
-      SimApplyJointPosition(joint_names_[i]);
 #if SYNC_HW_VELOCITIES
       auto velocity_value = velocity_state_interfaces_[i].get().get_optional();
       SimSetJointVelocity(joint_names_[i], velocity_value.value());
-      SimApplyJointVelocity(joint_names_[i]);
 #endif
     }
   }

@@ -93,10 +93,6 @@ namespace sim
 
   bool SimChainRevoluteJointType(std::string name);
 
-  void SimApplyJointPosition(std::string name);
-
-  void SimApplyJointVelocity(std::string name);
-
 } // namespace sim
 
 #endif // SIM_API_H

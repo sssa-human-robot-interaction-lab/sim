@@ -238,6 +238,16 @@ namespace sim
                return joint != nullptr;
           }
 
+          void set_position(PxReal position)
+          {
+               this->position = position;
+          }
+
+          void set_velocity(PxReal velocity)
+          {
+               this->velocity = velocity;
+          }
+
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
                return (-2.f*(3.f*x0 - 3.f*xf + 2.f*T*v0 + T*vf))/(T*T);
@@ -352,23 +362,52 @@ namespace sim
           }
           void set_drive_params(PxReal stiffness, PxReal armature)
           {
+               
+               double darmature = static_cast<double>(armature);
+               
                if(joint != nullptr)
                {
                     double dstiffness = static_cast<double>(stiffness);
                     drive.stiffness = exp(-dstiffness);
                     drive.damping = exp(dstiffness);
-                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
 
-                    double darmature = static_cast<double>(armature);
+                    joint->setDriveParams(PxArticulationAxis::eSWING2, drive);
                     joint->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
                }
+
                for(auto it : mimic)
                {
-                    double darmature = static_cast<double>(armature);
                     it->setArmature(PxArticulationAxis::eSWING2, exp(-darmature));
                }
 
           }
+
+          void set_position(PxReal position)
+          {
+               this->position = position;
+               if (joint != nullptr)
+               {
+                    joint->setJointPosition(PxArticulationAxis::eSWING2, position);
+               }
+               for (auto it : mimic)
+               {
+                    it->setJointPosition(PxArticulationAxis::eSWING2, position);
+               }
+          }
+
+          void set_velocity(PxReal velocity)
+          {
+               this->velocity = velocity;
+               if (joint != nullptr)
+               {
+                    joint->setJointVelocity(PxArticulationAxis::eSWING2, velocity);
+               }
+               for (auto it : mimic)
+               {
+                    it->setJointVelocity(PxArticulationAxis::eSWING2, velocity);
+               }
+          }
+
           PxArticulationDrive drive;
           std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };

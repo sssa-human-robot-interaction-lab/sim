@@ -313,12 +313,12 @@ namespace sim
 
   void SimSetJointVelocity(std::string name, float velocity)
   {
-    boost::apply_visitor([&](auto&& jdata) {jdata->velocity = velocity;}, gJointPtrs->at(name));
+    boost::apply_visitor([&](auto&& jdata) {jdata->set_velocity(velocity);}, gJointPtrs->at(name));
   }
 
   void SimSetJointPosition(std::string name, float position)
   {
-    boost::apply_visitor([&](auto&& jdata) {jdata->position = position;}, gJointPtrs->at(name));
+    boost::apply_visitor([&](auto&& jdata) {jdata->set_position(position);}, gJointPtrs->at(name));
   }
 
   bool SimHasJoint(std::string name)
@@ -369,16 +369,6 @@ namespace sim
   bool SimChainRevoluteJointType(std::string name)
   {
     return gJointPtrs->at(name).type() == typeid(SimJointData*);
-  }
-
-  void SimApplyJointPosition(std::string name)
-  {
-    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointPosition(PxArticulationAxis::eSWING2, jdata->position);}, gJointPtrs->at(name));
-  }
-
-  void SimApplyJointVelocity(std::string name)
-  {
-    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointVelocity(PxArticulationAxis::eSWING2, jdata->velocity);}, gJointPtrs->at(name));
   }
 
 } // namespace sim
