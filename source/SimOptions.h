@@ -104,6 +104,11 @@
   #define SAFETY_POS_MARGIN 1.f
 #endif
 
+#ifndef SAFETY_VEL_TOLERANCE
+  // @brief Tolerance on the joint velocity limits (0.05 means only 95% of the joint velocity range is used for the simulation, but the reduced range cannot be exceeded by more than 5%)
+  #define SAFETY_VEL_TOLERANCE 0.05f
+#endif
+
 #ifndef DYNAMIC_CONTACT_THRESHOLD
   // @brief Dynamically change the contact threshold via ROS topic
   #define DYNAMIC_CONTACT_THRESHOLD 1
