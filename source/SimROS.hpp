@@ -472,6 +472,7 @@ namespace sim
 #if TF_SUBGROUPS
   void SimROSTfTimerCallback(tf2_ros::Buffer* buffer)
   {
+    RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "SimROSTfTimerCallback: updating subgroup transforms");
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
     {
       if(buffer->canTransform(it->second.parent, it->first, rclcpp::Time(0)))

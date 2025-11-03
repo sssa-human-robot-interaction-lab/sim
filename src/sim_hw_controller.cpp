@@ -217,13 +217,20 @@ controller_interface::CallbackReturn SimHwController::on_configure(
     [this](const geometry_msgs::msg::TransformStamped::SharedPtr msg) {
       SimSetTargetPose(msg);
     });
-
+  
+  // Initialize TF management
+#if TF_SUBGROUPS
+  RCLCPP_INFO(get_node()->get_logger(), "Initializing TF management for subgroups");
+  sim_ros_tf_timer = std::make_unique<SimROSTfTimer>(get_node(), 30.f);
+#else
   // Create subscription for target joint state (gripper)
+  RCLCPP_INFO(get_node()->get_logger(), "Initializing target joint state subscription (no TF subgroup updates)");
   m_target_joint_state_sub = get_node()->create_subscription<sensor_msgs::msg::JointState>(
     "target_joint_states", 10,
     [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
       SimSetTargetJointState(msg);
     });
+#endif
 
   // Create publisher for computation time
   m_computation_time_pub = get_node()->create_publisher<std_msgs::msg::Float32>(
@@ -302,6 +309,14 @@ controller_interface::CallbackReturn SimHwController::on_deactivate(
   position_command_interfaces_.clear();
   position_state_interfaces_.clear();
   velocity_state_interfaces_.clear();
+
+  // Tear down TF management
+#if TF_SUBGROUPS
+    if (sim_ros_tf_timer) {
+      sim_ros_tf_timer->tf->cancel();
+      sim_ros_tf_timer.reset();
+    }
+#endif
   
   return controller_interface::CallbackReturn::SUCCESS;
 }

@@ -8,6 +8,9 @@
 #include <geometry_msgs/msg/vector3.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
+
 namespace sim
 {
 
@@ -92,6 +95,8 @@ namespace sim
   bool SimSimpleRevoluteJointType(std::string name);
 
   bool SimChainRevoluteJointType(std::string name);
+
+  void SimROSTfTimerCallback(tf2_ros::Buffer* buffer);
 
 } // namespace sim
 
