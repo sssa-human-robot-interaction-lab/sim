@@ -86,6 +86,12 @@ ament_target_dependencies(${PROJECT_NAME}_hw_controller
   hardware_interface
   controller_interface
 )
+
+# Ensure sources/headers in the project root are visible to the target
+target_include_directories(${PROJECT_NAME}_hw_controller PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
 target_link_libraries(${PROJECT_NAME}_hw_controller ${PROJECT_NAME}_api)
 
 pluginlib_export_plugin_description_file(controller_interface sim_hw_controller_plugin.xml)

@@ -1,4 +1,5 @@
 #include "sim/sim_hw_controller.hpp"
+#include "source/SimOptions.h"
 
 #include <memory>
 #include <string>
@@ -217,14 +218,13 @@ controller_interface::CallbackReturn SimHwController::on_configure(
     [this](const geometry_msgs::msg::TransformStamped::SharedPtr msg) {
       SimSetTargetPose(msg);
     });
-  
+
   // Initialize TF management
 #if TF_SUBGROUPS
-  RCLCPP_INFO(get_node()->get_logger(), "Initializing TF management for subgroups");
-  sim_ros_tf_timer = std::make_unique<SimROSTfTimer>(get_node(), 30.f);
+   RCLCPP_INFO(get_node()->get_logger(), "Initializing TF management for subgroups");
+   sim_ros_tf_timer = std::make_unique<SimROSTfTimer>(get_node(), 100.0f);
 #else
   // Create subscription for target joint state (gripper)
-  RCLCPP_INFO(get_node()->get_logger(), "Initializing target joint state subscription (no TF subgroup updates)");
   m_target_joint_state_sub = get_node()->create_subscription<sensor_msgs::msg::JointState>(
     "target_joint_states", 10,
     [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
@@ -309,14 +309,6 @@ controller_interface::CallbackReturn SimHwController::on_deactivate(
   position_command_interfaces_.clear();
   position_state_interfaces_.clear();
   velocity_state_interfaces_.clear();
-
-  // Tear down TF management
-#if TF_SUBGROUPS
-    if (sim_ros_tf_timer) {
-      sim_ros_tf_timer->tf->cancel();
-      sim_ros_tf_timer.reset();
-    }
-#endif
   
   return controller_interface::CallbackReturn::SUCCESS;
 }
