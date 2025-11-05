@@ -1,5 +1,4 @@
 #include "sim/sim_hw_controller.hpp"
-#include "source/SimOptions.h"
 
 #include <memory>
 #include <string>
