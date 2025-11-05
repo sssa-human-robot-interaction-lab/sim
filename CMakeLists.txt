@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(sim)
 
+option(ENABLE_TF_SUBGROUPS "Enable TF subgroup support" OFF)
+
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
 
@@ -87,12 +89,15 @@ ament_target_dependencies(${PROJECT_NAME}_hw_controller
   controller_interface
 )
 
-# Ensure sources/headers in the project root are visible to the target
-target_include_directories(${PROJECT_NAME}_hw_controller PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
 target_link_libraries(${PROJECT_NAME}_hw_controller ${PROJECT_NAME}_api)
+
+if(ENABLE_TF_SUBGROUPS)
+  message(STATUS "TF_SUBGROUPS enabled")
+  target_compile_definitions(${PROJECT_NAME}_hw_controller PRIVATE TF_SUBGROUPS=1)
+else()
+  message(STATUS "TF_SUBGROUPS disabled")
+  target_compile_definitions(${PROJECT_NAME}_hw_controller PRIVATE TF_SUBGROUPS=0)
+endif()
 
 pluginlib_export_plugin_description_file(controller_interface sim_hw_controller_plugin.xml)
 

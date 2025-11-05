@@ -150,7 +150,7 @@ struct SimROSTfTimer
   {
     SimROSTfTimer(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, float rate_hz = 100.f)
     {
-      RCLCPP_INFO(node->get_logger(), "TF Timer initialized");
+      // RCLCPP_INFO(node->get_logger(), "TF Timer initialized");
       buffer = std::make_unique<tf2_ros::Buffer>(node->get_clock());
       listener = std::make_unique<tf2_ros::TransformListener>(*buffer);
       tf = node->create_timer(std::chrono::duration<double>(1.0 / rate_hz), std::bind(&sim_hw_controller::SimROSTfTimer::tf_, this));
