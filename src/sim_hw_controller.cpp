@@ -254,6 +254,8 @@ controller_interface::CallbackReturn SimHwController::on_activate(
       velocity_command_interfaces_.push_back(*it);
     }
   }
+
+#if !TF_SUBGROUPS
   // Get position command interfaces
   position_command_interfaces_.reserve(num_joints_ - velocity_command_interfaces_.size());
   for (const auto & joint : joint_names_) {
@@ -269,6 +271,7 @@ controller_interface::CallbackReturn SimHwController::on_activate(
       position_command_interfaces_.push_back(*it);
     }
   }
+#endif
 
   // Get state interfaces
   position_state_interfaces_.reserve(num_joints_);
