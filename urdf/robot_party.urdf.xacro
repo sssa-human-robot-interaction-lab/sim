@@ -16,7 +16,7 @@
   <xacro:ur10e_robot prefix="ur10e_" />
 
   <joint name="ur10e_robot_attachment" type="fixed">
-    <origin xyz="-0.5 0 0" rpy="0 0 0"/>
+    <origin xyz="0.5 -1.0 0" rpy="0 0 ${pi}"/>
     <parent link="world"/>
     <child link="ur10e_base_link"/>
   </joint>
@@ -26,7 +26,7 @@
   <xacro:ur5_robot prefix="ur5_" />
 
   <joint name="ur5_robot_attachment" type="fixed">
-    <origin xyz="0.5 0 0" rpy="0 0 0"/>
+    <origin xyz="0.5 1.0 0" rpy="0 0 0"/>
     <parent link="world"/>
     <child link="ur5_base_link"/>
   </joint>
@@ -36,7 +36,7 @@
   <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
   <joint name="panda_robot_attachment" type="fixed">
-    <origin xyz="0 0.5 0" rpy="0 0 0"/>
+    <origin xyz="1.0 0.5 0" rpy="0 0 ${pi}"/>
     <parent link="world"/>
     <child link="panda_link0"/>
   </joint>
@@ -44,7 +44,7 @@
   <xacro:include filename="$(find iiwa_description)/urdf/iiwa7.xacro"/>
 
   <xacro:iiwa7 hardware_interface="PositionJointInterface" robot_name="iiwa" parent="world">
-    <origin xyz="0 -0.5 0" rpy="0 0 0" />
+    <origin xyz="1.0 -0.5 0" rpy="0 0 ${pi}" />
   </xacro:iiwa7>  
 
 </robot>

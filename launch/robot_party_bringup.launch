@@ -92,7 +92,7 @@
 
   </group>
 
-  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/yumi_sim.rviz" required="true">
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find sim)/.etc/robot_party.rviz" required="true">
     <remap from="camera_placement" to="throws" />
   </node>
 
