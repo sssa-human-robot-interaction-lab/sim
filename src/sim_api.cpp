@@ -136,6 +136,11 @@ namespace sim
     gCoefficients->gain *= task_scale;
   }
 
+  void SimSetNullSpaceGain(float gain)
+  {
+    gCoefficients->null_gain = gain;
+  }
+
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
   {
     for (auto name_ : name)

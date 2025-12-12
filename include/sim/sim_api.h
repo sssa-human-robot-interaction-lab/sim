@@ -27,6 +27,8 @@ namespace sim
 
   void SimSetSpeedScale(float task_scale, float joint_scale);
 
+  void SimSetNullSpaceGain(float gain);
+
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
 
   bool SimSetHome(std::vector<float> position);
@@ -153,6 +155,11 @@ extern "C"
   void set_speed_scale(float task_scale, float joint_scale)
   {
     sim::SimSetSpeedScale(task_scale, joint_scale);
+  }
+
+  void set_null_space_gain(float gain)
+  {
+    sim::SimSetNullSpaceGain(gain);
   }
 
 }
