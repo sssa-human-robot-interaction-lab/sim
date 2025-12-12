@@ -3,48 +3,60 @@
 
   <link name="world"/>
 
-  <xacro:include filename="$(find yumi_description)/urdf/yumi.urdf"/>
+  <xacro:arg name="robots" default="['yumi', 'ur10e', 'ur5', 'panda', 'iiwa']"/>
 
-  <joint name="yumi_robot_attachment" type="fixed">
-    <origin xyz="0 0 0" rpy="0 0 0"/>
-    <parent link="world"/>
-    <child link="yumi_base_link"/>
-  </joint>
+  <xacro:if value="${'yumi' in $(arg robots)}">
+    <xacro:include filename="$(find yumi_description)/urdf/yumi.urdf"/>
 
-  <xacro:include filename="$(find ur_description)/urdf/inc/ur10e_macro.xacro"/>
+    <joint name="yumi_robot_attachment" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="world"/>
+      <child link="yumi_base_link"/>
+    </joint>
+  </xacro:if>
 
-  <xacro:ur10e_robot prefix="ur10e_" />
+  <xacro:if value="${'ur10e' in $(arg robots)}">
+    <xacro:include filename="$(find ur_description)/urdf/inc/ur10e_macro.xacro"/>
 
-  <joint name="ur10e_robot_attachment" type="fixed">
-    <origin xyz="0.5 -1.0 0" rpy="0 0 ${pi}"/>
-    <parent link="world"/>
-    <child link="ur10e_base_link"/>
-  </joint>
+    <xacro:ur10e_robot prefix="ur10e_" />
 
-  <xacro:include filename="$(find ur_description)/urdf/inc/ur5_macro.xacro"/>
+    <joint name="ur10e_robot_attachment" type="fixed">
+      <origin xyz="0.5 -1.0 0" rpy="0 0 ${pi}"/>
+      <parent link="world"/>
+      <child link="ur10e_base_link"/>
+    </joint>
+  </xacro:if>
+  
+  <xacro:if value="${'ur5' in $(arg robots)}">
+    <xacro:include filename="$(find ur_description)/urdf/inc/ur5_macro.xacro"/>
 
-  <xacro:ur5_robot prefix="ur5_" />
+    <xacro:ur5_robot prefix="ur5_" />
 
-  <joint name="ur5_robot_attachment" type="fixed">
-    <origin xyz="0.5 1.0 0" rpy="0 0 0"/>
-    <parent link="world"/>
-    <child link="ur5_base_link"/>
-  </joint>
+    <joint name="ur5_robot_attachment" type="fixed">
+      <origin xyz="0.5 1.0 0" rpy="0 0 0"/>
+      <parent link="world"/>
+      <child link="ur5_base_link"/>
+    </joint>
+  </xacro:if>
 
-  <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
+  <xacro:if value="${'panda' in $(arg robots)}">
+    <xacro:include filename="$(find franka_description)/robots/common/franka_arm.xacro" />
 
-  <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
+    <xacro:franka_arm arm_id="panda" safety_distance="0.03" gazebo="true" joint_limits="${xacro.load_yaml('$(find franka_description)/robots/panda/joint_limits.yaml')}"/>
 
-  <joint name="panda_robot_attachment" type="fixed">
-    <origin xyz="1.0 0.5 0" rpy="0 0 ${pi}"/>
-    <parent link="world"/>
-    <child link="panda_link0"/>
-  </joint>
+    <joint name="panda_robot_attachment" type="fixed">
+      <origin xyz="1.0 0.5 0" rpy="0 0 ${pi}"/>
+      <parent link="world"/>
+      <child link="panda_link0"/>
+    </joint>
+  </xacro:if>
 
-  <xacro:include filename="$(find iiwa_description)/urdf/iiwa7.xacro"/>
+  <xacro:if value="${'iiwa' in $(arg robots)}">
+    <xacro:include filename="$(find iiwa_description)/urdf/iiwa7.xacro"/>
 
-  <xacro:iiwa7 hardware_interface="PositionJointInterface" robot_name="iiwa" parent="world">
-    <origin xyz="1.0 -0.5 0" rpy="0 0 ${pi}" />
-  </xacro:iiwa7>  
+    <xacro:iiwa7 hardware_interface="PositionJointInterface" robot_name="iiwa" parent="world">
+      <origin xyz="1.0 -0.5 0" rpy="0 0 ${pi}" />
+    </xacro:iiwa7>  
+  </xacro:if>
 
 </robot>
