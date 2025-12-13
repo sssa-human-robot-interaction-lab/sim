@@ -97,18 +97,28 @@ namespace sim
   {
     for(int i = 0; i < msg->name.size(); i++)
     {
-      auto it = gRevoluteJoints->find(msg->name[i]);
-      if(it != gRevoluteJoints->end())
+      auto it = gJointPtrs->find(msg->name[i]);
+      if(it != gJointPtrs->end())
       {
-        gRevoluteJoints->at(it->first).target_position = msg->position[i];
-      }
-      else if (gJointsData->find(msg->name[i]) != gJointsData->end())
-      {
-        ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+        if (it->second.type() == typeid(SimRevoluteJoint*))
+        {
+          if (boost::apply_visitor([&](auto&& jdata) {return jdata->get();}, it->second))
+          {
+            boost::apply_visitor([&](auto&& jdata) {jdata->target_position = msg->position[i];}, it->second);
+          }
+          else
+          {
+            ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' was user disabled", msg->name[i].c_str());
+          }
+        }
+        else if (it->second.type() == typeid(SimJointData*))
+        {
+          ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+        }
       }
       else
       {
-        ROS_ERROR_ONCE("SimROSJointStateCallback: invalid joint '%s'", msg->name[i].c_str());
+        ROS_ERROR_ONCE("SimROSJointStateCallback: invalid joint '%s' (mimic or not found)", msg->name[i].c_str());
       }
     }
   }
@@ -160,10 +170,10 @@ namespace sim
   {
     for(int i = 0; i < msg->name.size(); i++)
     {
-      auto it = gJointsData->find(msg->name[i]);
-      if(it != gJointsData->end())
+      auto it = gJointPtrs->find(msg->name[i]);
+      if(it != gJointPtrs->end())
       {
-        gJointsData->at(it->first).position_ptr = new PxReal(msg->position[i]);
+        boost::apply_visitor([&](auto&& jdata) {if(jdata->get()) jdata->position_ptr = new PxReal(msg->position[i]);}, it->second);
       }
     }
   }
@@ -277,9 +287,10 @@ namespace sim
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
     gJointSpeedScale->reconfigure(config.joint_scale);
+#if !TF_SUBGROUPS
     gGripperAttachmentScale->reconfigure(config.scale_attachment);
     gGripperDriveParams->reconfigure(std::make_pair(config.gripper_damping,config.gripper_compliance));
-
+#endif
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= config.task_scale;
     gCoefficients->null_gain = config.null_gain;
@@ -308,41 +319,25 @@ namespace sim
 
     rJointState.header.stamp = ros::Time::now();
     
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      rJointState.position[it->second.id] = it->second.position;
-      rJointState.velocity[it->second.id] = it->second.velocity;
-      rJointState.effort[it->second.id] = it->second.px_action;
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->position;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.velocity[jdata->id] = jdata->velocity;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.effort[jdata->id] = jdata->px_action;}, it->second);
     }
-#if !TF_SUBGROUPS
-    for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
-    {
-      rJointState.position[it->second.id] = it->second.position;
-      rJointState.velocity[it->second.id] = it->second.velocity;
-      rJointState.effort[it->second.id] = 0.0;
-    }
-#endif
     pub->joint_states.publish(rJointState);
 
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
-    {
-      rJointState.position[it->second.id] = it->second.px_position;
-      rJointState.velocity[it->second.id] = it->second.px_velocity;
-      rJointState.effort[it->second.id] = it->second.px_action;
-    }
-    pub->px_joint_states.publish(rJointState);
-
-    rJointState.velocity.clear();
     rJointState.effort.clear();
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    rJointState.velocity.clear();
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      rJointState.position[it->second.id] = it->second.raw_position;
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->raw_position;}, it->second);
     }
     pub->raw_joint_states.publish(rJointState);
 
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      rJointState.position[it->second.id] = it->second.near_position;
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->near_position;}, it->second);
     }
     pub->near_joint_states.publish(rJointState);
 

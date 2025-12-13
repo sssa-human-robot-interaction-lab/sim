@@ -21,4 +21,7 @@ doc
 
 # omniverse pvd
 ovd/
+
+# boilerplate files
+*boilerplate*
 ```

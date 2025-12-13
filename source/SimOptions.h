@@ -28,7 +28,7 @@
 
 #ifndef PVD_HOST
   // @brief Host for the PVD
-  #define PVD_HOST "172.18.80.1"
+  #define PVD_HOST "127.0.0.1"
 #endif
 
 #ifndef OMNI_PVD

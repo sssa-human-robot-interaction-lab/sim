@@ -2,6 +2,7 @@
 #define SIM_HW_CONTROLLER_HPP
 
 #include <sim/sim_hw_controller.h>
+#include <boost/range/adaptor/filtered.hpp>
 
 using namespace sim;
 
@@ -34,6 +35,10 @@ namespace sim_hw_controller
     {
       sync(articulation_ptr);
     }
+    for(auto joint : m_joint_handles | boost::adaptors::filtered([&](auto&& joint) {return SimSimpleRevoluteJointType(joint.getName());}))
+    {
+      SimSetJointPosition(joint.getName(), joint.getPosition());
+    }
     
     SimReset();
     
@@ -50,7 +55,8 @@ namespace sim_hw_controller
         m_stop_time = time;
         for (auto it : m_joint_handles)
         {
-          m_stop_velocities.push_back(it.getVelocity());
+          if(SimChainRevoluteJointType(it.getName())) m_stop_velocities.push_back(it.getVelocity());
+          else m_stop_velocities.push_back(0.0);
         }
       }
       for (auto it : m_joint_handles)
@@ -65,6 +71,15 @@ namespace sim_hw_controller
     {
       sync(articulation_ptr);
     }
+    for (auto joint : m_joint_handles | boost::adaptors::filtered([&](auto&& joint) {return SimSimpleRevoluteJointType(joint.getName());}))
+    {
+      SimSetJointPosition(joint.getName(), joint.getPosition());
+      SimApplyJointPosition(joint.getName());
+#if SYNC_HW_VELOCITIES
+      SimSetJointVelocity(joint.getName(), joint.getVelocity());
+      SimApplyJointVelocity(joint.getName());
+#endif
+    }
     m_stop_request = !SimStepTimed();
   }
 
@@ -74,7 +89,7 @@ namespace sim_hw_controller
     uint8_t id;
     for(auto it : m_joint_handles)
     {
-      id = SimJointGlobalId(articulation_ptr, it.getName());
+      id = SimJointCacheId(articulation_ptr, it.getName());
       if(id >= 0 && id < SimArticulationDofs(articulation_ptr))
       {
         SimCacheJointPosition(articulation_ptr, id, it.getPosition());

@@ -217,6 +217,10 @@ namespace sim
           {
                speed_limit = joint->getMaxJointVelocity();
                scaled_speed_limit = speed_limit;
+
+               PxArticulationLimit limit = joint->getLimitParams(PxArticulationAxis::eSWING2);
+               lower_position_limit = limit.low;
+               upper_position_limit = limit.high;
           };
 
          SimJointData(uint16_t id, std::string name, PxReal angle):
@@ -224,6 +228,11 @@ namespace sim
                name(name),
                position(angle)
           {}; 
+
+          bool get()
+          {
+               return joint != nullptr;
+          }
 
           PxReal compute_action(PxReal T, PxReal x0, PxReal v0, PxReal xf, PxReal vf) 
           {
@@ -257,16 +266,21 @@ namespace sim
 #endif               
                acceleration -= jac_inv_jac_dot_q_dot;
                
-               // velocity += dt*acceleration;
-               // position += dt*velocity;
 
-               velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
-               position += 0.5f*dt*(last_velocity + velocity);
+               velocity += dt*acceleration;
+               position += dt*velocity;
+               
+               // velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
+               // velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
+
+               // position += 0.5f*dt*(last_velocity + velocity);
+               // position = PxClamp(position, -lower_position_limit, upper_position_limit);
 
                last_velocity = velocity;
                last_acceleration = acceleration;
 
-               return true;
+               return abs(velocity) < scaled_speed_limit;
+               // return true;
           };
 
           void update_state_bounds(PxReal speed_scale)
@@ -299,11 +313,15 @@ namespace sim
 
           PxReal raw_position = 0.f;
           PxReal near_position = 0.f;
+          PxReal target_position = 0.f;
 
           PxReal jac_inv_jac_dot_q_dot = 0.f;
           
           PxReal speed_limit = 0.f;
           PxReal scaled_speed_limit = 0.f;
+
+          PxReal lower_position_limit = 0.f;
+          PxReal upper_position_limit = 0.f;
 
           PxReal* position_ptr = nullptr;
 
@@ -347,7 +365,6 @@ namespace sim
                }
 
           }
-          PxReal target_position = 0.f;
           PxArticulationDrive drive;
           std::vector<PxArticulationJointReducedCoordinate*> mimic;
      };

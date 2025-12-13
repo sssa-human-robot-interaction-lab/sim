@@ -26,9 +26,10 @@ namespace sim
 #endif
 
     gJointSpeedScale->update();
+#if !TF_SUBGROUPS
     gGripperAttachmentScale->update();
     gGripperDriveParams->update();
-
+#endif
     for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
     {
       if(it->second.joint != nullptr) it->second.joint->setDriveTarget(PxArticulationAxis::eSWING2, it->second.target_position);
@@ -65,18 +66,9 @@ namespace sim
 
   bool SimStepOcp()
   {
-    for (std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for (auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      it->second.solve_ocp(gParams->horizon, gDt, false);
-      if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
-    }
-    for (std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
-    {
-      if (it->second.joint != nullptr)
-      {
-        it->second.solve_ocp(gParams->horizon, gDt, false);
-        if (abs(it->second.velocity) > it->second.scaled_speed_limit) return false;
-      }
+      if(!boost::apply_visitor([&](auto&& jdata) {if(jdata->get()) {return jdata->solve_ocp(gParams->horizon, gDt, false);} return true;}, it->second)) return false;
     }
     return true;
   }

@@ -11,7 +11,11 @@ bool SimInit(ros::NodeHandle nh)
 
   gDt = 1.f/gParams->loop_hz;
 
-  initPhysics();
+  if(!initPhysics())
+  {
+    ROS_ERROR_STREAM("Failed to initialize physics: " << gInitStream);
+    return false;
+  }
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
@@ -210,6 +214,7 @@ bool SimInit(ros::NodeHandle nh)
     }
   }));
 
+#if !TF_SUBGROUPS
   gGripperAttachmentScale->attach(std::function<void(PxReal)>([](PxReal scale)
   {
     for (auto it : gArticulationPtrBuffer)
@@ -225,22 +230,30 @@ bool SimInit(ros::NodeHandle nh)
       it->second.set_drive_params(params.first, params.second);
     }
   }));
+#endif
+  gJointPtrs = new std::map<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>>();
+
+  for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  {
+    gJointPtrs->emplace(it->first, &it->second);
+  }
+  for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+  {
+    it->second.id_offset(gJointsData->size());
+    gJointPtrs->emplace(it->first, &it->second);
+  }
+
 
   rIsValid.data = true;
 
-  rJointState.name.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.position.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.velocity.resize(gJointsData->size() + gRevoluteJoints->size());
-  rJointState.effort.resize(gJointsData->size() + gRevoluteJoints->size());
+  rJointState.name.resize(gJointPtrs->size());
+  rJointState.position.resize(gJointPtrs->size());
+  rJointState.velocity.resize(gJointPtrs->size());
+  rJointState.effort.resize(gJointPtrs->size());
 
-  for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
   {
-    rJointState.name[it->second.id] = it->first;
-  }
-  for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
-  {
-    it->second.id_offset(gJointsData->size());
-    rJointState.name[it->second.id] = it->first;
+    boost::apply_visitor([&](auto&& joint) {rJointState.name[joint->id] = it->first;}, it->second);
   }
 
   rPose.points.resize(1);

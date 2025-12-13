@@ -7,6 +7,7 @@
 #include <vector>
 #include <future>
 
+#include <boost/variant.hpp>
 #include <boost/range/adaptor/filtered.hpp>
 
 #include "SimMath.hpp"
@@ -51,6 +52,7 @@ namespace sim
   static std::map<std::string, SimJointData>* gJointsData = NULL;
   static std::map<std::string, SimLinkData>* gSubgroupLinks = NULL;
   static std::map<std::string, SimRevoluteJoint>* gRevoluteJoints = NULL;
+  static std::map<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>>* gJointPtrs = NULL;
 
   static std::deque<PxRigidDynamic*>* gThrows = NULL;
   static std::deque<PxRigidStatic*>* gThrowsShadows = NULL;
@@ -74,6 +76,7 @@ namespace sim
   static std::queue<std::pair<std::string, PxTransform>>* gMeshActorsModify = NULL;
 
   static std::string gRoot;
+  static std::string gInitStream;
 
   static std::vector<PxContactPairPoint>* gContactPoints = NULL;
   static std::deque<PxVec3>* gContacts = NULL;
