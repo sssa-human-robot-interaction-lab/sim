@@ -52,6 +52,15 @@ namespace sim
     return true;
   }
 
+  bool SimROSCppInit()
+  {
+    int argc = 0;
+    ros::init(argc, nullptr, "sim_cpp");  
+    ros::NodeHandle nh;
+    ros::NodeHandle nh_private("~");
+    return SimROSInit(nh, nh_private);
+  }
+
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private)
   {
     	gParams = new SimInitParams();  
@@ -127,6 +136,11 @@ namespace sim
     gCoefficients->gain *= task_scale;
   }
 
+  void SimSetNullSpaceGain(float gain)
+  {
+    gCoefficients->null_gain = gain;
+  }
+
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position)
   {
     for (auto name_ : name)
@@ -168,9 +182,9 @@ namespace sim
     SimROSObstacleCallback(transform_ptr);
   }
 
-  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity)
+  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity, float radius)
   {
-    createThrow(SimROSMsgToPx(transform), PxSphereGeometry(0.1f), SimROSMsgToPx(velocity));
+    createThrow(SimROSMsgToPx(transform), PxSphereGeometry(radius), SimROSMsgToPx(velocity));
   }
 
   void SimSetTargetPose(geometry_msgs::TransformStamped transform)
@@ -182,7 +196,7 @@ namespace sim
   sensor_msgs::JointState SimJointState()
   {
     sensor_msgs::JointState joint_state;
-    joint_state.header.stamp.nsec = gTimes->total * 1e6;
+    joint_state.header.stamp.fromSec(gTimes->total * 1e-3);
     joint_state.name.resize(gJointsData->size());
     joint_state.position.resize(gJointsData->size());
     joint_state.velocity.resize(gJointsData->size());
