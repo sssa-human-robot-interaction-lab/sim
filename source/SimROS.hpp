@@ -144,6 +144,57 @@ namespace sim
     }
   }
 
+  void SimROSTwoPointThrowCallback(const std_msgs::Float64MultiArray::ConstPtr& msg)
+  {
+    if(msg->data.size() != 7)
+    {
+      ROS_WARN_THROTTLE(5.0, "SimROSTwoPointThrowCallback: invalid message size %lu (expected 7: p1x, p1y, p1z, p2x, p2y, p2z, m/s)", msg->data.size());
+      return;
+    }
+    PxVec3 p1(msg->data[0], msg->data[1], msg->data[2]);
+    PxVec3 p2(msg->data[3], msg->data[4], msg->data[5]);
+    // desired direction from p1 to p2
+    PxVec3 dir = p2 - p1;
+    float dist = dir.magnitude();
+    if(dist < 1e-6f)
+    {
+      ROS_WARN_THROTTLE(5.0, "SimROSTwoPointThrowCallback: p1 and p2 are the same (no throw)");
+      return;
+    }
+    dir = dir / dist; // normalize
+
+    // set requested speed (last element)
+    gThrowsCoefficients->speed = msg->data[6];
+
+    // compute rotation that maps local -Z (0,0,-1) to dir
+    PxVec3 from(0.f, 0.f, -1.f);
+    float d = from.dot(dir);
+    if(d > 1.f) d = 1.f; if(d < -1.f) d = -1.f;
+    PxQuat q;
+    if (d > 0.999999f)
+    {
+      // vectors almost equal -> identity rotation
+      q = PxQuat(0.f, PxVec3(0.f,0.f,1.f));
+    }
+    else if (d < -0.999999f)
+    {
+      // vectors opposite: rotate 180 degrees around any perpendicular axis
+      PxVec3 axis(1.f, 0.f, 0.f);
+      if (fabs(from.dot(axis)) > 0.9f) axis = PxVec3(0.f, 1.f, 0.f);
+      q = PxQuat(PxPi, axis.getNormalized());
+    }
+    else
+    {
+      PxVec3 axis = from.cross(dir);
+      axis = axis.getNormalized();
+      float angle = acosf(d);
+      q = PxQuat(angle, axis);
+    }
+
+    PxTransform t(p1, q);
+    gThrowsAdd->push(t);
+  }
+
   void SimROSRvizThrowCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
   {
     float lo = -gThrowsCoefficients->separation;
@@ -513,6 +564,7 @@ namespace sim
     SimROSSubscribers(ros::NodeHandle& nh)
     {
       pose = nh.subscribe<geometry_msgs::TransformStamped>("target_pose", 10, sim::SimROSPoseCallback);
+      two_point_throw = nh.subscribe<std_msgs::Float64MultiArray>("two_point_throw", 10, sim::SimROSTwoPointThrowCallback);
       twist = nh.subscribe<geometry_msgs::TwistStamped>("target_twist", 10, sim::SimROSTwistCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
@@ -523,6 +575,7 @@ namespace sim
 #endif
     }
     ros::Subscriber pose;
+    ros::Subscriber two_point_throw;
     ros::Subscriber twist;
     ros::Subscriber throws;
     ros::Subscriber obstacles;

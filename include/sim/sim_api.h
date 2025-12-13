@@ -19,11 +19,15 @@ namespace sim
 
   void SimROSInitSilent();
 
+  bool SimROSCppInit();
+
   bool SimROSInit(ros::NodeHandle nh, ros::NodeHandle nh_private);
 
   void SimROSInitStack(ros::NodeHandle nh);
 
   void SimSetSpeedScale(float task_scale, float joint_scale);
+
+  void SimSetNullSpaceGain(float gain);
 
   bool SimSetHomeNamed(std::vector<std::string> name, std::vector<double> position);
 
@@ -31,7 +35,7 @@ namespace sim
 
   void SimAddObstacle(geometry_msgs::TransformStamped transform);
 
-  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity);
+  void SimAddDynamicObstacle(geometry_msgs::TransformStamped transform, geometry_msgs::Vector3 velocity, float radius);
 
   void SimSetTargetPose(geometry_msgs::TransformStamped transform);
 
@@ -72,5 +76,92 @@ namespace sim
   void SimSetJointLimits(std::string name, float min_position, float max_position);
 
 } // namespace sim
+
+// Small C-API for Python benchmarking with ctypes
+extern "C"
+{
+  struct joint_state_c
+  {
+    char name[100][64];
+    float position[100];
+    float velocity[100];
+    float effort[100];
+    int count;
+    float solve_time;
+  };
+
+  bool advance_timed()
+  {
+    return sim::SimAdvanceTimed();
+  }
+
+  void reset()
+  {
+    sim::SimReset();
+  }
+
+  joint_state_c get_joint_state()
+  {
+    sensor_msgs::JointState js = sim::SimJointState();
+    joint_state_c js_c;
+    js_c.count = js.position.size();
+    for(int i=0; i<js_c.count; i++)
+    {
+      snprintf(js_c.name[i], 64, "%s", js.name[i].c_str());
+      js_c.position[i] = js.position[i];
+      js_c.velocity[i] = js.velocity[i];
+      js_c.effort[i] = js.effort[i];
+    }
+    js_c.solve_time = js.header.stamp.toSec();
+    return js_c;
+  }
+
+  void set_joint_state(joint_state_c* js_c)
+  {
+    std::vector<std::string> name;
+    std::vector<double> position;
+    for(int i=0; i<js_c->count; i++)
+    {
+      name.push_back(std::string(js_c->name[i]));
+      position.push_back(static_cast<double>(js_c->position[i]));
+    }
+    sim::SimSetHomeNamed(name, position);
+  }
+
+  void add_dynamic_obstacle(float px, float py, float pz, float vx, float vy, float vz, float radius)
+  {
+    geometry_msgs::TransformStamped transform;
+    transform.transform.translation.x = px;
+    transform.transform.translation.y = py;
+    transform.transform.translation.z = pz;
+    transform.transform.rotation.w = 1.0;
+    geometry_msgs::Vector3 velocity;
+    velocity.x = vx;
+    velocity.y = vy;
+    velocity.z = vz;
+    sim::SimAddDynamicObstacle(transform, velocity, radius);
+  }
+
+  float loop_hz()
+  {
+    return sim::SimLoopHz();
+  }
+
+  bool ros_cpp_init()
+  {
+    return sim::SimROSCppInit();
+  }
+
+  void set_speed_scale(float task_scale, float joint_scale)
+  {
+    sim::SimSetSpeedScale(task_scale, joint_scale);
+  }
+
+  void set_null_space_gain(float gain)
+  {
+    sim::SimSetNullSpaceGain(gain);
+  }
+
+}
 
 #endif // SIM_API_H
