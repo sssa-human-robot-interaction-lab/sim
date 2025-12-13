@@ -218,12 +218,18 @@ controller_interface::CallbackReturn SimHwController::on_configure(
       SimSetTargetPose(msg);
     });
 
+  // Initialize TF management
+#if TF_SUBGROUPS
+   RCLCPP_INFO(get_node()->get_logger(), "Initializing TF management for subgroups");
+   sim_ros_tf_timer = std::make_unique<SimROSTfTimer>(get_node(), 100.0f);
+#else
   // Create subscription for target joint state (gripper)
   m_target_joint_state_sub = get_node()->create_subscription<sensor_msgs::msg::JointState>(
     "target_joint_states", 10,
     [this](const sensor_msgs::msg::JointState::SharedPtr msg) {
       SimSetTargetJointState(msg);
     });
+#endif
 
   // Create publisher for computation time
   m_computation_time_pub = get_node()->create_publisher<std_msgs::msg::Float32>(
@@ -248,6 +254,8 @@ controller_interface::CallbackReturn SimHwController::on_activate(
       velocity_command_interfaces_.push_back(*it);
     }
   }
+
+#if !TF_SUBGROUPS
   // Get position command interfaces
   position_command_interfaces_.reserve(num_joints_ - velocity_command_interfaces_.size());
   for (const auto & joint : joint_names_) {
@@ -263,6 +271,7 @@ controller_interface::CallbackReturn SimHwController::on_activate(
       position_command_interfaces_.push_back(*it);
     }
   }
+#endif
 
   // Get state interfaces
   position_state_interfaces_.reserve(num_joints_);

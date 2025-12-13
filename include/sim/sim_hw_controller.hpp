@@ -11,6 +11,8 @@
 #include <rcl_interfaces/msg/set_parameters_result.hpp>
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
+#include <tf2_ros/transform_listener.h>
+#include <tf2_ros/buffer.h>
 
 #include <std_msgs/msg/float32.hpp>
 
@@ -82,6 +84,9 @@ private:
 };
 
 
+// Forward declaration so SimHwController can hold a unique_ptr to it
+struct SimROSTfTimer;
+
 class SimHwController : public controller_interface::ControllerInterface
 {
 public:
@@ -136,8 +141,34 @@ protected:
   bool m_stop_request = false;
   bool m_stop_response = false;
   std::vector<double> m_stop_velocities;
+
+  // TF timer member 
+  std::unique_ptr<SimROSTfTimer> sim_ros_tf_timer;
 };
 
+struct SimROSTfTimer
+  {
+    SimROSTfTimer(std::shared_ptr<rclcpp_lifecycle::LifecycleNode> node, float rate_hz = 100.f)
+    {
+      // RCLCPP_INFO(node->get_logger(), "TF Timer initialized");
+      buffer = std::make_unique<tf2_ros::Buffer>(node->get_clock());
+      listener = std::make_unique<tf2_ros::TransformListener>(*buffer);
+      tf = node->create_timer(std::chrono::duration<double>(1.0 / rate_hz), std::bind(&sim_hw_controller::SimROSTfTimer::tf_, this));
+    }
+
+    ~SimROSTfTimer() = default;
+
+    void tf_()
+    {
+      sim::SimROSTfTimerCallback(buffer.get());
+    }
+
+    rclcpp::TimerBase::SharedPtr tf;
+
+    std::unique_ptr<tf2_ros::Buffer> buffer;
+    std::unique_ptr<tf2_ros::TransformListener> listener;
+
+  };
 
 }  // namespace sim_hw_controller
 

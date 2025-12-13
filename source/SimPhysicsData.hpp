@@ -366,7 +366,9 @@ namespace sim
         }
       }
       articulation->applyCache(*cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
-      gripper->set_global_pose();
+#if !TF_SUBGROUPS
+        gripper->set_global_pose();
+#endif
       for(std::map<std::string, SimRevoluteJoint>::iterator it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it) 
       {
         it->second.target_position = it->second.position;

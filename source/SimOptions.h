@@ -73,7 +73,7 @@
 
 #ifndef TF_SUBGROUPS
   // @brief Update gripper configuration by looking at the ROS TF tree
-  #define TF_SUBGROUPS 0
+  #define TF_SUBGROUPS 1
 #endif
 
 #ifndef GRIPPER_VISUAL

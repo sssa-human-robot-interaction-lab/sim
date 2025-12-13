@@ -135,6 +135,8 @@ bool SimInit(std::shared_ptr<T> node, const std::string& urdf_string)
 #if !TF_SUBGROUPS
   std::map<std::string, double> disabled_joints = SimROSGetUserDisabledJoints(node, urdf_model);
   std::map<std::string, SimUserJointLimits*> limited_joints = SimROSGetUserLimitedJoints(node, urdf_model);
+#else
+  RCLCPP_INFO_STREAM(node->get_logger(), "TF_SUBGROUPS enabled, skipping disabled and limited joints processing");
 #endif
 
   std::map<std::string, PxRigidActor*> rigid_actors_map;
