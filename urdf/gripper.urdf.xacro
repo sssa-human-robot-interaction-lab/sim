@@ -32,7 +32,7 @@
         <visual>
           <origin xyz="-0.023781363 -0.039999999 0.03784062" rpy="2.879793167 -1.3e-08 1.570796371"/>
           <geometry>
-            <mesh filename="package://mia_hand_description/meshes/stl/1.001.stl" scale="0.000999987 0.000999987 0.000999987"/>
+            <mesh filename="package://mia_hand_description/meshes/stl/UR_flange.stl" scale="0.000999987 0.000999987 0.000999987"/>
           </geometry>
           <!-- <origin xyz="0 0 -0.01" rpy="0 0 0"/>
           <geometry>

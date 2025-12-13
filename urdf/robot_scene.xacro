@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="robot_scene">
 
-  <xacro:macro name="robot_scene" params="scene base_link robot_base:=true bimanual:=false">
+  <xacro:macro name="robot_scene" params="scene base_link robot_base:=true bimanual:=false yaw_offset:=0">
 
     <xacro:if value="${scene in ['bookcase', 'cubes', 'demo', 'dobby']}">
 
@@ -11,7 +11,7 @@
           <xacro:robot_base bimanual="${bimanual}"/>
 
           <joint name="robot_attachment" type="fixed">
-            <origin xyz="0 0 0.25" rpy="0 0 0"/>
+            <origin xyz="0 0 0.25" rpy="0 0 ${yaw_offset}"/>
             <parent link="robot_base"/>
             <child link="${base_link}"/>
           </joint>

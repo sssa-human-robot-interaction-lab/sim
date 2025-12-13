@@ -10,7 +10,7 @@
   <arg name="bimanual" default="false"/>
   <arg name="autostart" default="true"/>
   <arg name="interactive" default="true"/>
-  <arg name="user_collisions" default="false"/>
+  <arg name="user_defined" default="false"/>
   <arg name="gripper_state_publisher" default="true"/>
   <arg name="gripper_state_out_topic" default="raw" />
 
@@ -69,7 +69,7 @@
   </node>
 
   <rosparam if="$(arg home)" command="load" file="$(find sim)/config/home_joint_states.yaml" />
-  <rosparam if="$(arg user_collisions)" command="load" file="$(find sim)/config/user_collisions.yaml" />
+  <rosparam if="$(arg user_defined)" command="load" file="$(find sim)/config/user_defined.yaml" />
 
   <include if="$(arg autostart)" file="$(find sim)/launch/sim_bringup.launch">
     <arg name="bimanual" value="$(arg bimanual)"/>

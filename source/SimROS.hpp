@@ -44,6 +44,8 @@ namespace sim
       is_valid = nh.advertise<std_msgs::Bool>("is_valid", 1, true);
       joint_states = nh.advertise<sensor_msgs::JointState>("joint_states", 1);
       px_joint_states = nh.advertise<sensor_msgs::JointState>("px_joint_states", 1);
+      raw_joint_states = nh.advertise<sensor_msgs::JointState>("raw_joint_states", 1);
+      near_joint_states = nh.advertise<sensor_msgs::JointState>("near_joint_states", 1);
       simulation_data = nh.advertise<std_msgs::Float64MultiArray>("simulation_data", 1);
       scene_markers = nh.advertise<visualization_msgs::MarkerArray>("scene_markers", 1, true);
       pose = new ros::Publisher[gArticulationPtrBuffer.size()];
@@ -75,6 +77,8 @@ namespace sim
     ros::Publisher is_valid;
     ros::Publisher joint_states;
     ros::Publisher px_joint_states;
+    ros::Publisher raw_joint_states;
+    ros::Publisher near_joint_states;
     ros::Publisher simulation_data;
     ros::Publisher scene_markers;
     ros::Publisher* pose;
@@ -89,6 +93,36 @@ namespace sim
     ros::Publisher params;
   };
 
+  void SimROSJointStateCallback(const sensor_msgs::JointState::ConstPtr& msg)
+  {
+    for(int i = 0; i < msg->name.size(); i++)
+    {
+      auto it = gJointPtrs->find(msg->name[i]);
+      if(it != gJointPtrs->end())
+      {
+        if (it->second.type() == typeid(SimRevoluteJoint*))
+        {
+          if (boost::apply_visitor([&](auto&& jdata) {return jdata->get();}, it->second))
+          {
+            boost::apply_visitor([&](auto&& jdata) {jdata->target_position = msg->position[i];}, it->second);
+          }
+          else
+          {
+            ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' was user disabled", msg->name[i].c_str());
+          }
+        }
+        else if (it->second.type() == typeid(SimJointData*))
+        {
+          ROS_ERROR_ONCE("SimROSJointStateCallback: joint '%s' cannot be controlled with target joint angle", msg->name[i].c_str());
+        }
+      }
+      else
+      {
+        ROS_ERROR_ONCE("SimROSJointStateCallback: invalid joint '%s' (mimic or not found)", msg->name[i].c_str());
+      }
+    }
+  }
+
   void SimROSPoseCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gArticulationPtrBuffer.begin(), gArticulationPtrBuffer.end(), 
@@ -99,10 +133,10 @@ namespace sim
       [&](SimArticulationData* data){return data->fixed_frame == msg->header.frame_id;});
       if(it == gArticulationPtrBuffer.end())
       {
-        ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
+        ROS_ERROR_ONCE("SimROSPoseCallback: invalid fixed frame '%s' for end-effector '%s'", msg->header.frame_id.c_str(), msg->child_frame_id.c_str());
         return;
       }
-      ROS_WARN_THROTTLE(5.0, "SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
+      ROS_ERROR_ONCE("SimROSPoseCallback: invalid end-effector '%s'", msg->child_frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -123,7 +157,7 @@ namespace sim
       [&](SimArticulationData* data){return data->name == msg->header.frame_id;});
     if(it == gArticulationPtrBuffer.end())
     {
-      ROS_WARN_THROTTLE(5.0, "SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
+      ROS_ERROR_ONCE("SimROSTwistCallback: invalid end-effector '%s'", msg->header.frame_id.c_str());
       return;
     }
     PxU8 id = std::distance(gArticulationPtrBuffer.begin(), it);
@@ -136,10 +170,10 @@ namespace sim
   {
     for(int i = 0; i < msg->name.size(); i++)
     {
-      auto it = gJointsData->find(msg->name[i]);
-      if(it != gJointsData->end())
+      auto it = gJointPtrs->find(msg->name[i]);
+      if(it != gJointPtrs->end())
       {
-        gJointsData->at(it->first).position_ptr = new PxReal(msg->position[i]);
+        boost::apply_visitor([&](auto&& jdata) {if(jdata->get()) jdata->position_ptr = new PxReal(msg->position[i]);}, it->second);
       }
     }
   }
@@ -303,7 +337,11 @@ namespace sim
 
   void SimROSConfigCallback(sim::SimControlConfig &config, uint32_t level) 
   { 
-    jScaleConfig = config.joint_scale;
+    gJointSpeedScale->reconfigure(config.joint_scale);
+#if !TF_SUBGROUPS
+    gGripperAttachmentScale->reconfigure(config.scale_attachment);
+    gGripperDriveParams->reconfigure(std::make_pair(config.gripper_damping,config.gripper_compliance));
+#endif
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= config.task_scale;
     gCoefficients->null_gain = config.null_gain;
@@ -332,21 +370,27 @@ namespace sim
 
     rJointState.header.stamp = ros::Time::now();
     
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      rJointState.position[it->second.id] = it->second.position;
-      rJointState.velocity[it->second.id] = it->second.velocity;
-      rJointState.effort[it->second.id] = it->second.px_action;
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->position;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.velocity[jdata->id] = jdata->velocity;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.effort[jdata->id] = jdata->px_action;}, it->second);
     }
     pub->joint_states.publish(rJointState);
 
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    rJointState.effort.clear();
+    rJointState.velocity.clear();
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      rJointState.position[it->second.id] = it->second.px_position;
-      rJointState.velocity[it->second.id] = it->second.px_velocity;
-      rJointState.effort[it->second.id] = it->second.px_action;
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->raw_position;}, it->second);
     }
-    pub->px_joint_states.publish(rJointState);
+    pub->raw_joint_states.publish(rJointState);
+
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
+    {
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->near_position;}, it->second);
+    }
+    pub->near_joint_states.publish(rJointState);
 
     for(auto it : gArticulationPtrBuffer)
     {
@@ -509,6 +553,7 @@ namespace sim
     pub.publish(markers);
   }
 
+#if TF_SUBGROUPS
   void SimROSTfTimerCallback(const ros::TimerEvent& event, tf::TransformListener* listener)
   {
     for(std::map<std::string, SimLinkData>::iterator it = gSubgroupLinks->begin(); it != gSubgroupLinks->end(); ++it)
@@ -527,6 +572,7 @@ namespace sim
       }
     }
   }
+#endif
 
   struct SimROSDynamicReconfigure
   {
@@ -570,6 +616,7 @@ namespace sim
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
+      target_joint_states = nh.subscribe<sensor_msgs::JointState>("target_joint_states", 10, sim::SimROSJointStateCallback);
 #if DYNAMIC_CONTACT_THRESHOLD
       dyn_contact_threshold = nh.subscribe<std_msgs::Float64>("contact_threshold", 10, sim::SimROSDynamicContactThresholdCallback);
 #endif
@@ -581,6 +628,7 @@ namespace sim
     ros::Subscriber obstacles;
     ros::Subscriber state;
     ros::Subscriber mesh_actors;
+    ros::Subscriber target_joint_states;
 #if DYNAMIC_CONTACT_THRESHOLD
     ros::Subscriber dyn_contact_threshold;
 #endif
@@ -593,11 +641,15 @@ namespace sim
       listener = new tf::TransformListener();
       update = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTimerCallback, _1, pub));
       viz = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSVisualizationTimerCallback, _1, pub->scene_markers));
+#if TF_SUBGROUPS
       tf = nh.createTimer(ros::Duration(1.f/rate_hz), boost::bind(sim::SimROSTfTimerCallback, _1, listener));
+#endif
     }
     ros::Timer update;
     ros::Timer viz;
+#if TF_SUBGROUPS
     ros::Timer tf;
+#endif
     tf::TransformListener* listener;
   };
 

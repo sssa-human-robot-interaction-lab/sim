@@ -38,12 +38,19 @@ int main(int argc, char ** argv)
   ROS_INFO("Sleep time: %ld ns (busy wait: %ld ns)", rate.nsec.toNSec(), rate.nsec_busy_wait.toNSec());
 
   std::chrono::high_resolution_clock::time_point start;
+  std::chrono::high_resolution_clock::time_point end;
 
   start = std::chrono::high_resolution_clock::now();
   
   rate.start();
 
+#define SIM_STEPS 0
+#if SIM_STEPS > 0
+  float duration = 0;
+  for (unsigned int i = 0; i < SIM_STEPS; i++)
+#else
   while (ros::ok())
+#endif
   {
     
     if(!SimAdvanceTimed())
@@ -54,15 +61,21 @@ int main(int argc, char ** argv)
       SimReset();
       std::cout << "Done!" << std::endl;
     }
-
+#if SIM_STEPS > 0
+    duration += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f;
+#endif
     rate.sleep();
 
-    ROS_DEBUG_STREAM("Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - start).count()/1000.f << " ms");
+    end = std::chrono::high_resolution_clock::now();
+  
+    ROS_DEBUG_STREAM_THROTTLE(1, "Loop time: " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count()/1000.f << " ms");
 
     start = std::chrono::high_resolution_clock::now();
-  
   }
-
+#if SIM_STEPS > 0
+  ROS_INFO_STREAM("Simulation step time: " << duration/float(SIM_STEPS) << " ms");
+  ROS_INFO_STREAM("Simulation steps completed");
+#endif
   spinner.stop();
   SimCleanupPhysics();
 

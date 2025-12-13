@@ -3,9 +3,10 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE release) 
+set(PX_BUILD_TYPE checked) 
 
-if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked" OR PX_BUILD_TYPE STREQUAL "release")
+if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked" OR PX_BUILD_TYPE STREQUAL "release" OR PX_BUILD_TYPE STREQUAL "profile")
+  message("Building with PX_BUILD_TYPE=${PX_BUILD_TYPE}")
 else()
   message(FATAL_ERROR "PX_BUILD_TYPE must be one of debug, checked, or release")
 endif()
@@ -33,7 +34,6 @@ find_package(catkin REQUIRED
   moveit_setup_assistant
 )
 
-find_package(VTK REQUIRED)
 find_package(ASSIMP REQUIRED)
 find_package(GSL REQUIRED)
 
@@ -60,7 +60,7 @@ include_directories(
   include
   ${catkin_INCLUDE_DIRS}
   $ENV{PX_ROOT_DIR}/include
-  ${VTK_INCLUDE_DIRS}
+  $ENV{PX_ROOT_DIR}/pvdruntime
   )
 
 add_executable(${PROJECT_NAME}_combined_hw_interface src/${PROJECT_NAME}_combined_hw_interface.cpp)
@@ -69,7 +69,6 @@ target_link_libraries(${PROJECT_NAME}_combined_hw_interface ${catkin_LIBRARIES})
 
 set(${PROJECT_NAME}_LIBRARIES 
   ${catkin_LIBRARIES} 
-  ${VTK_LIBRARIES}
   ${ASSIMP_LIBRARIES}
   ${GSL_LIBRARIES}
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXExtensions_static_64.a
@@ -79,18 +78,21 @@ set(${PROJECT_NAME}_LIBRARIES
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCooking_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXCommon_static_64.a
   $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXFoundation_static_64.a
-  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so
+  $ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPVDRuntime_64.so
 )
+
+if (CUDA STREQUAL "CUDA-NOTFOUND")
+  message(WARNING "CUDA not found, skipping CUDA libraries")
+else()
+  message("CUDA found, adding CUDA libraries")
+  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};$ENV{PX_ROOT_DIR}/bin/linux.clang/${PX_BUILD_TYPE}/libPhysXGpu_64.so;libcuda.so")
+endif()
 
 add_library(${PROJECT_NAME}_api
   src/sim_api.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}_api ${${PROJECT_NAME}_LIBRARIES})
-
-if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked")
-  set(${PROJECT_NAME}_LIBRARIES "${${PROJECT_NAME}_LIBRARIES};cuda")
-endif()
 
 add_executable(${PROJECT_NAME}_node src/sim_node.cpp)
 

@@ -1,6 +1,10 @@
 #include <sim/sim_api.h>
 
-#include "../source/SimInit.hpp"  
+#include "../source/SimInit.hpp"
+
+#if OMNI_PVD
+#include <boost/filesystem.hpp>
+#endif
 
 namespace sim
 {
@@ -106,6 +110,27 @@ namespace sim
         ROS_ERROR_STREAM("Failed to retrieve contact_threshold");
         return false;
       }
+
+#if OMNI_PVD    
+    std::string ovd_dir = ros::package::getPath("sim") + "/ovd";
+    if (!boost::filesystem::exists(ovd_dir))
+    {
+      if(!boost::filesystem::create_directory(ovd_dir))
+      {
+        ROS_ERROR_STREAM("Failed to create Omni PVD directory");
+        return false;
+      }
+    }
+    time_t now = time(0);
+    struct tm tstruct;
+    char buf[80];
+    tstruct = *localtime(&now);
+    strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct);
+    std::string datetime = std::string(buf);
+    std::replace(datetime.begin(), datetime.end(), ':', '_');
+    gOmniPvdPath = ovd_dir + "/omni_" + datetime + ".ovd";
+    ROS_INFO_STREAM("Omni PVD path: " << gOmniPvdPath);
+#endif
       
       return SimInit(nh);
   }
@@ -130,7 +155,7 @@ namespace sim
 
   void SimSetSpeedScale(float task_scale, float joint_scale)
   {
-    jScaleConfig = joint_scale;
+    gJointSpeedScale->reconfigure(joint_scale);
     gCoefficients->task = SimTask::eVELOCITY;
     SimComputeGains(SimTask::eVELOCITY, gParams->horizon, &gCoefficients->gain, &gCoefficients->damping);
     gCoefficients->gain *= task_scale;
@@ -147,7 +172,7 @@ namespace sim
     {
       if (gJointsData->find(name_) == gJointsData->end())
       {
-        ROS_ERROR_STREAM("Joint '" << name_ << "' not found in home position.");
+        ROS_ERROR_STREAM("Joint '" << name_ << "' not valid to set home position.");
         return false;
       }
     }
@@ -166,6 +191,11 @@ namespace sim
 
   bool SimSetHome(std::vector<float> position)
   {
+    if (position.size() != gJointsData->size())
+    {
+      ROS_ERROR_STREAM("Number of joint positions does not match number of joints.");
+      return false;
+    }
     std::vector<std::string> names;
     std::vector<double> position_;
     for (auto joint : *gJointsData)
@@ -197,16 +227,16 @@ namespace sim
   {
     sensor_msgs::JointState joint_state;
     joint_state.header.stamp.fromSec(gTimes->total * 1e-3);
-    joint_state.name.resize(gJointsData->size());
-    joint_state.position.resize(gJointsData->size());
-    joint_state.velocity.resize(gJointsData->size());
-    joint_state.effort.resize(gJointsData->size());
-    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    joint_state.name.resize(gJointPtrs->size());
+    joint_state.position.resize(gJointPtrs->size());
+    joint_state.velocity.resize(gJointPtrs->size());
+    joint_state.effort.resize(gJointPtrs->size());
+    for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
     {
-      joint_state.name[it->second.id] = it->first;
-      joint_state.position[it->second.id] = it->second.position;
-      joint_state.velocity[it->second.id] = it->second.velocity;
-      joint_state.effort[it->second.id] = it->second.px_action;
+      boost::apply_visitor([&](auto&& jdata) {joint_state.name[jdata->id] = jdata->name;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.position[jdata->id] = jdata->position;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.velocity[jdata->id] = jdata->velocity;}, it->second);
+      boost::apply_visitor([&](auto&& jdata) {rJointState.effort[jdata->id] = jdata->px_action;}, it->second);
     }
     return joint_state;
   }
@@ -231,7 +261,7 @@ namespace sim
     static_cast<SimArticulationData*>(articulation_ptr)->articulation->applyCache(*static_cast<SimArticulationData*>(articulation_ptr)->cache, PxArticulationCacheFlag::ePOSITION | PxArticulationCacheFlag::eVELOCITY);
   }
 
-  uint8_t SimJointGlobalId(void* articulation_ptr, std::string name)
+  uint8_t SimJointCacheId(void* articulation_ptr, std::string name)
   {
     return SimJointId(name) - static_cast<SimArticulationData*>(articulation_ptr)->joint_data_offset;
   }
@@ -253,47 +283,67 @@ namespace sim
 
   std::string SimJointName(uint8_t id)
   {
-    return std::find_if(gJointsData->begin(), gJointsData->end(), [id](std::pair<std::string, SimJointData> joint) { return joint.second.id == id; })->first;
+    return std::find_if(gJointPtrs->begin(), gJointPtrs->end(), [id](std::pair<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>> joint) { return boost::apply_visitor([&](auto&& jdata) {return jdata->id == id;}, joint.second); })->first;
   }
 
   float SimJointVelocity(std::string name)
   {
-    return gJointsData->at(name).velocity;
+    return boost::apply_visitor([&](auto&& jdata) {return jdata->velocity;}, gJointPtrs->at(name));
   }
 
   void SimSetJointVelocity(std::string name, float velocity)
   {
-    gJointsData->at(name).velocity = velocity;
+    boost::apply_visitor([&](auto&& jdata) {jdata->velocity = velocity;}, gJointPtrs->at(name));
   }
 
   void SimSetJointPosition(std::string name, float position)
   {
-    gJointsData->at(name).position = position;
+    boost::apply_visitor([&](auto&& jdata) {jdata->position = position;}, gJointPtrs->at(name));
   }
 
   bool SimHasJoint(std::string name)
   {
-    return gJointsData->find(name) != gJointsData->end();
+    return gJointPtrs->find(name) != gJointPtrs->end();
   }
 
   uint8_t SimJointId(std::string name)
   {
-    return gJointsData->at(name).id;
+    return boost::apply_visitor([&](auto&& jdata) {return jdata->id;}, gJointPtrs->at(name));
   }
 
   uint8_t SimJointCount()
   {
-    return gJointsData->size();
+    return gJointPtrs->size();
   }
 
   void SimSetJointLimits(std::string name, float min_position, float max_position)
   {
-    gJointsData->at(name).joint->setLimit(PxArticulationAxis::eSWING2, min_position, max_position);
+    boost::apply_visitor([&](auto&& jdata) {jdata->joint->setLimit(PxArticulationAxis::eTWIST, min_position, max_position);}, gJointPtrs->at(name));
   }
 
   bool SimStepTimed()
   {
     return gTimes->time<bool>(stepPhysics, &gTimes->total);
+  }
+
+  bool SimSimpleRevoluteJointType(std::string name)
+  {
+    return gJointPtrs->at(name).type() == typeid(SimRevoluteJoint*);
+  }
+
+  bool SimChainRevoluteJointType(std::string name)
+  {
+    return gJointPtrs->at(name).type() == typeid(SimJointData*);
+  }
+
+  void SimApplyJointPosition(std::string name)
+  {
+    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointPosition(PxArticulationAxis::eSWING2, jdata->position);}, gJointPtrs->at(name));
+  }
+
+  void SimApplyJointVelocity(std::string name)
+  {
+    boost::apply_visitor([&](auto&& jdata) {if(jdata->joint != nullptr) jdata->joint->setJointVelocity(PxArticulationAxis::eSWING2, jdata->velocity);}, gJointPtrs->at(name));
   }
 
 } // namespace sim

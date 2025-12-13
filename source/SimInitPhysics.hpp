@@ -93,6 +93,9 @@ static PxFilterFlags word2KillFilter(	PxFilterObjectAttributes attributes0, PxFi
 		return PxFilterFlag::eKILL;
 	}
 	gCollisionMatrix->end_stream("ENABLED");
+#if COLLISION_INFO && COUT_COLLISION_INFO
+	std::cout << gCollisionMatrix->info.back() << std::endl;
+#endif
 	pairFlags |= PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	pairFlags |= PxPairFlag::eNOTIFY_TOUCH_PERSISTS;
 	pairFlags |= PxPairFlag::eCONTACT_DEFAULT;
@@ -134,9 +137,42 @@ void unlockActor(PxRigidDynamic* actor)
 	actor->setMass(1e-3f);
 }
 
-void initPhysics()
+bool initPhysics()
 {
 	gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
+
+#if USE_PVD
+	gPvd = PxCreatePvd(*gFoundation);
+	PxPvdTransport* transport = PxDefaultPvdSocketTransportCreate(PVD_HOST, 5425, 100);
+	if(!gPvd->connect(*transport,PxPvdInstrumentationFlag::eALL))
+	{
+		gInitStream = "could not connect to PVD!";
+		return false;
+	}
+#endif
+
+#if OMNI_PVD
+	gOmniPvd = PxCreateOmniPvd(*gFoundation);
+	if (!gOmniPvd)
+	{
+		gInitStream = "could not create PxOmniPvd!";
+		return false;
+	}
+	OmniPvdWriter* omniWriter = gOmniPvd->getWriter();
+	if (!omniWriter)
+	{
+		gInitStream = "could not get an instance of PxOmniPvdWriter!";
+		return false;
+	}
+	OmniPvdFileWriteStream* fStream = gOmniPvd->getFileWriteStream();
+	if (!fStream)
+	{
+		gInitStream = "could not get an instance of PxOmniPvdFileWriteStream!";
+		return false;
+	}
+	fStream->setFileName(gOmniPvdPath.c_str());
+	omniWriter->setWriteStream(static_cast<OmniPvdWriteStream*>(fStream));
+#endif
 
 #if USE_CUDA
 	PxCudaContextManagerDesc cudaContextManagerDesc;
@@ -145,12 +181,41 @@ void initPhysics()
 	{
 		gCudaContextManager->release();
 		gCudaContextManager = NULL;
-		printf("Failed to initialize cuda context.\n");
+		gInitStream = "failed to initialize cuda context.";
+		return false;
 	}
 #endif
 
 	PxTolerancesScale scale;
+#if OMNI_PVD && USE_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd, gOmniPvd);
+#elif OMNI_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, NULL, gOmniPvd);
+#elif USE_PVD
+	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
+#else
 	gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true);
+#endif
+
+#if OMNI_PVD
+	if (gPhysics->getOmniPvd())
+	{
+		if (!gPhysics->getOmniPvd()->startSampling())
+		{
+			gInitStream = "could not start OmniPvd sampling!";
+			return false;
+		}
+	}
+	else
+	{
+		gInitStream = "could not start OmniPvd sampling!";
+		return false;
+	}
+#endif
+
+#if USE_PVD
+	PxInitExtensions(*gPhysics, gPvd);
+#endif
 
 	PxCookingParams params(scale);
 
@@ -193,6 +258,20 @@ void initPhysics()
 
 	gScene = gPhysics->createScene(sceneDesc);
 
+#if USE_PVD
+	PxPvdSceneClient* pvdClient = gScene->getScenePvdClient();
+	if(pvdClient)
+	{
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONSTRAINTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_CONTACTS, true);
+		pvdClient->setScenePvdFlag(PxPvdSceneFlag::eTRANSMIT_SCENEQUERIES, true);
+	}
+	else
+	{
+		gInitStream = "could not get an instance of PxPvdSceneClient!";
+		return false;
+	}
+#endif
 	gStaticAggregate = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eSTATIC, false));
 
 	gMaterial = gPhysics->createMaterial(0.f, 0.f, 0.f);
@@ -211,8 +290,9 @@ void initPhysics()
 	gGraspMaterial->setFlag(PxMaterialFlag::eCOMPLIANT_CONTACT, false);
 	gGraspMaterial->setFrictionCombineMode(PxCombineMode::eMAX);
 
-  	gJointsData = new std::map<std::string, SimJointData>();
+  gJointsData = new std::map<std::string, SimJointData>();
 	gSubgroupLinks = new std::map<std::string, SimLinkData>();
+	gRevoluteJoints = new std::map<std::string, SimRevoluteJoint>();
 
 	gThrows = new std::deque<PxRigidDynamic*>();
 	gThrowsShadows = new std::deque<PxRigidStatic*>();
@@ -227,7 +307,7 @@ void initPhysics()
 
 	gFixedFrameTransform = new PxTransform(PxIdentity);
 	
-  	gCoefficients = new SimCoefficients(gParams->horizon);
+	gCoefficients = new SimCoefficients(gParams->horizon);
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
@@ -247,6 +327,11 @@ void initPhysics()
 
 	gTimes = new SimTimes();	
 
+	gJointSpeedScale = new SimReconfigurable<PxReal>(1.f);
+	gGripperAttachmentScale = new SimReconfigurable<PxReal>(0.f);
+	gGripperDriveParams = new SimReconfigurable<std::pair<PxReal, PxReal>>(std::make_pair(10.f, 1.f));
+
+	return true;
 }
 
 bool stepPhysics()
@@ -263,12 +348,18 @@ bool stepPhysics()
 void cleanupPhysics()
 {
 	PX_RELEASE(gStaticAggregate);
-  PX_RELEASE(gCooking);
+	PX_RELEASE(gCooking);
 	PX_RELEASE(gScene);
 	PX_RELEASE(gDispatcher);
 	PX_RELEASE(gPhysics);
 #if USE_CUDA
 	PX_RELEASE(gCudaContextManager);
+#endif
+#if USE_PVD
+	PxCloseExtensions();
+#endif
+#if OMNI_PVD
+	PX_RELEASE(gOmniPvd);
 #endif
 	PX_RELEASE(gFoundation);
 }

@@ -2,15 +2,20 @@
 #define SIM_INIT_H
 
 #include "SimInitPhysics.hpp"
-#include "SimParseURDF.hpp"
+#include "SimGripperURDF.hpp"
 #include "SimROS.hpp"
+#include "SimROSParams.hpp"
 
 bool SimInit(ros::NodeHandle nh)
 {
 
   gDt = 1.f/gParams->loop_hz;
 
-  initPhysics();
+  if(!initPhysics())
+  {
+    ROS_ERROR_STREAM("Failed to initialize physics: " << gInitStream);
+    return false;
+  }
 
   urdf::Model urdf_model;
   if(!urdf_model.initParam("robot_description"))
@@ -122,6 +127,11 @@ bool SimInit(ros::NodeHandle nh)
 
   gTimes->total = 0.f;
 
+#if !TF_SUBGROUPS
+  std::map<std::string, double> disabled_joints = SimROSGetUserDisabledJoints(&nh, urdf_model);
+  std::map<std::string, SimUserJointLimits*> limited_joints = SimROSGetUserLimitedJoints(&nh, urdf_model);
+#endif
+
   std::map<std::string, PxRigidActor*> rigid_actors_map;
   rigid_actors_map[urdf_model.getRoot()->name] = gPhysics->createRigidStatic(PxTransform(PxIdentity));
   for (unsigned int i = 0; i < other_links.size(); i++)
@@ -160,36 +170,90 @@ bool SimInit(ros::NodeHandle nh)
     {
       SimInsertChainLink(new_articulation_ptr, chain[i], link_map);  
     }
-    
+
+    gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
+
+#if TF_SUBGROUPS
     for (unsigned int j = 0; j < subgroup_links[i].size(); j++)
     {
       SimInsertSubgroupLink(subgroup_links[i][j], link_map, chain_links[i]);
     }
-
-    gArticulationAggregates[i] = gPhysics->createAggregate(32, 32, PxGetAggregateFilterHint(PxAggregateType::eGENERIC, true));
+#else
+    SimGripperData* gripper = SimInitGripperAggregate(urdf_model, end_effector, link_map, chain_links[i], disabled_joints, limited_joints);
+#endif
 
     gArticulationAggregates[i]->addArticulation(*new_articulation_ptr);
     
     gScene->addAggregate(*gArticulationAggregates[i]);
 
+#if TF_SUBGROUPS
     gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size());
+#else
+    gArticulationPtrBuffer[i] = new SimArticulationData(i, new_articulation_ptr, link_map[end_effector], fixed_frame, gJointsData->size(), gripper);
+#endif
 #if !USE_GSL
     gArticulationPtrBuffer[i]->init_dot_solver(kdl_tree);
 #endif
   }   
 
+#if !TF_SUBGROUPS
+    for (unsigned int i = 0; i < gArticulationPtrBuffer.size(); i++)
+    {
+      gArticulationPtrBuffer[i]->solve_fk();
+      gArticulationPtrBuffer[i]->gripper->set_global_pose();
+    }
+#endif
+
   gRoot = urdf_model.getRoot()->name;
+
+  gJointSpeedScale->attach(std::function<void(PxReal)>([](PxReal scale)
+  {
+    for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      it->second.update_state_bounds(scale);
+    }
+  }));
+
+#if !TF_SUBGROUPS
+  gGripperAttachmentScale->attach(std::function<void(PxReal)>([](PxReal scale)
+  {
+    for (auto it : gArticulationPtrBuffer)
+    {
+      it->gripper->scale_attachment(scale);
+    }
+  }));
+
+  gGripperDriveParams->attach(std::function<void(std::pair<PxReal, PxReal>)>([](std::pair<PxReal, PxReal> params)
+  {
+    for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+    {
+      it->second.set_drive_params(params.first, params.second);
+    }
+  }));
+#endif
+  gJointPtrs = new std::map<std::string, boost::variant<SimJointData*, SimRevoluteJoint*>>();
+
+  for (auto it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  {
+    gJointPtrs->emplace(it->first, &it->second);
+  }
+  for (auto it = gRevoluteJoints->begin(); it != gRevoluteJoints->end(); ++it)
+  {
+    it->second.id_offset(gJointsData->size());
+    gJointPtrs->emplace(it->first, &it->second);
+  }
+
 
   rIsValid.data = true;
 
-  rJointState.name.resize(gJointsData->size());
-  rJointState.position.resize(gJointsData->size());
-  rJointState.velocity.resize(gJointsData->size());
-  rJointState.effort.resize(gJointsData->size());
+  rJointState.name.resize(gJointPtrs->size());
+  rJointState.position.resize(gJointPtrs->size());
+  rJointState.velocity.resize(gJointPtrs->size());
+  rJointState.effort.resize(gJointPtrs->size());
 
-  for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+  for(auto it = gJointPtrs->begin(); it != gJointPtrs->end(); ++it)
   {
-    rJointState.name[it->second.id] = it->first;
+    boost::apply_visitor([&](auto&& joint) {rJointState.name[joint->id] = it->first;}, it->second);
   }
 
   rPose.points.resize(1);

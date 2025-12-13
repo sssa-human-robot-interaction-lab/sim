@@ -48,7 +48,7 @@ namespace sim
 
   void SimApplyArticulationCache(void* articulation_ptr);
 
-  uint8_t SimJointGlobalId(void* articulation_ptr, std::string name);
+  uint8_t SimJointCacheId(void* articulation_ptr, std::string name);
 
   uint8_t SimArticulationDofs(void* articulation_ptr);
 
@@ -74,6 +74,14 @@ namespace sim
   void SimSetJointPosition(std::string name, float position);
 
   void SimSetJointLimits(std::string name, float min_position, float max_position);
+
+  bool SimSimpleRevoluteJointType(std::string name);
+
+  bool SimChainRevoluteJointType(std::string name);
+
+  void SimApplyJointPosition(std::string name);
+
+  void SimApplyJointVelocity(std::string name);
 
 } // namespace sim
 
