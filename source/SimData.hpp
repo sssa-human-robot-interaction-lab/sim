@@ -243,6 +243,10 @@ namespace sim
                this->position = position;
           }
 
+          void set_target_position(PxReal target_position){
+               throw std::runtime_error("SimJointData::set_target_position: not implemented for base class");
+          };
+
           void set_velocity(PxReal velocity)
           {
                this->velocity = velocity;
