@@ -98,7 +98,7 @@ namespace sim
         {
           if (boost::apply_visitor([&](auto&& jdata) {return jdata->get();}, it->second))
           {
-            boost::apply_visitor([&](auto&& jdata) {jdata->target_position = msg->position[i];}, it->second);
+            boost::apply_visitor([&](auto&& jdata) {jdata->set_target_position(msg->position[i]);}, it->second);
           }
           else
           {

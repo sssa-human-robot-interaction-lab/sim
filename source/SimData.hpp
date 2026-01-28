@@ -395,6 +395,16 @@ namespace sim
                }
           }
 
+          void set_target_position(PxReal target_position)
+          {
+               if (target_position < lower_position_limit)
+                    target_position = lower_position_limit;
+               else if (target_position > upper_position_limit)
+                    target_position = upper_position_limit;
+
+               this->target_position = target_position;
+          }
+
           void set_velocity(PxReal velocity)
           {
                this->velocity = velocity;
