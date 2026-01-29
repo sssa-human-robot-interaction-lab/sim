@@ -142,6 +142,7 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
 
   m_computation_time_msg->data = SimLastComputationTime();
   m_computation_time_pub->publish(*m_computation_time_msg);
+  target_joint_state_publisher->publish(SimJointState());
 
 }
 
@@ -230,7 +231,8 @@ controller_interface::CallbackReturn SimHwController::on_configure(
       SimSetTargetJointState(msg);
     });
 #endif
-
+  target_joint_state_publisher = get_node()->create_publisher<sensor_msgs::msg::JointState>(
+    "processed_joint_states", 10);
   // Create publisher for computation time
   m_computation_time_pub = get_node()->create_publisher<std_msgs::msg::Float32>(
     "computation_time", 10);

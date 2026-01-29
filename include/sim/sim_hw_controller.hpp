@@ -127,6 +127,7 @@ protected:
 
   rclcpp::Subscription<geometry_msgs::msg::TransformStamped>::SharedPtr m_target_pose_sub;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr m_target_joint_state_sub;
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr target_joint_state_publisher;
 
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr m_computation_time_pub;
   std_msgs::msg::Float32::SharedPtr m_computation_time_msg;
