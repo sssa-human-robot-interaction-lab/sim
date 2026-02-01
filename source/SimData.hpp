@@ -289,16 +289,16 @@ namespace sim
                position += dt*velocity;
                
                // velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
-               // velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
-
                // position += 0.5f*dt*(last_velocity + velocity);
-               // position = PxClamp(position, -lower_position_limit, upper_position_limit);
+               
+               velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
+               position = PxClamp(position, -lower_position_limit, upper_position_limit);
 
                last_velocity = velocity;
                last_acceleration = acceleration;
 
-               return abs(velocity) < scaled_speed_limit;
-               // return true;
+               // return abs(velocity) < scaled_speed_limit;
+               return true;
           };
 
           void update_state_bounds(PxReal speed_scale)
