@@ -137,6 +137,15 @@ void SimHwController::step(rclcpp::Time time, rclcpp::Duration period)
 #endif
     }
   }
+
+  for (const auto & interface : position_command_interfaces_)
+  {
+    auto position_value = interface.get().get_optional();
+    auto sim_position = (double)SimJointPosition(interface.get().get_prefix_name());
+    interface.get().set_value(std::clamp(position_value.value(), 
+      sim_position - 0.025,
+      sim_position + 0.025));
+  }
   
   m_stop_request = !SimStepTimed();
 

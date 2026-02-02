@@ -316,6 +316,11 @@ namespace sim
     boost::apply_visitor([&](auto&& jdata) {jdata->set_velocity(velocity);}, gJointPtrs->at(name));
   }
 
+  float SimJointPosition(std::string name)
+  {
+    return boost::apply_visitor([&](auto&& jdata) {return jdata->position;}, gJointPtrs->at(name));
+  }
+
   void SimSetJointPosition(std::string name, float position)
   {
     boost::apply_visitor([&](auto&& jdata) {jdata->set_position(position);}, gJointPtrs->at(name));
