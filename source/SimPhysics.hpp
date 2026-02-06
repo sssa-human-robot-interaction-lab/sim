@@ -7,6 +7,9 @@
 extern void createThrow(const PxTransform& pose, const PxGeometry& geometry, const PxVec3& velocity);
 extern void lockActor(PxRigidDynamic* actor);
 extern void unlockActor(PxRigidDynamic* actor);
+# if STEP_CALLBACK_INTERNAL
+extern void stepCallback(int count);
+# endif
 
 namespace sim
 {
@@ -53,6 +56,9 @@ namespace sim
 
   void SimStep()
   {
+#if STEP_CALLBACK_INTERNAL
+      stepCallback(0);
+#endif
     for(u_int8_t n = 1; n <= gParams->substeps; ++n)
     {
 #if OCP
@@ -61,6 +67,9 @@ namespace sim
       gScene->simulate(gDt/(float)gParams->substeps);
 #endif
       gScene->fetchResults(true);
+#if STEP_CALLBACK_INTERNAL
+      stepCallback(n);
+#endif
     }
   }
 

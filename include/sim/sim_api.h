@@ -98,6 +98,16 @@ extern "C"
     float solve_time;
   };
 
+  struct joint_trajectory_c
+  {
+    joint_state_c points[1000];
+  } joint_trajectory;
+
+  joint_trajectory_c get_joint_trajectory()
+  {
+    return joint_trajectory;
+  }
+
   bool advance_timed()
   {
     return sim::SimAdvanceTimed();

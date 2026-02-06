@@ -170,4 +170,9 @@
   #define CONTACT_RADIUS 0.005f
 #endif
 
+#ifndef STEP_CALLBACK_INTERNAL
+  // @brief Enable a callback function that populates a simulation trajectory with the joint states at each simulation step (designed for the python API)
+  #define STEP_CALLBACK_INTERNAL 1
+#endif
+
 #endif // SIM_OPTIONS_H

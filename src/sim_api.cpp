@@ -1,6 +1,7 @@
 #include <sim/sim_api.h>
 
-#include "../source/SimInit.hpp"
+#include "../source/SimInit.hpp"  
+#include "../source/SimPhysics.hpp"
 
 #if OMNI_PVD
 #include <boost/filesystem.hpp>
@@ -347,3 +348,19 @@ namespace sim
   }
 
 } // namespace sim
+
+#if STEP_CALLBACK_INTERNAL
+  void stepCallback(int count)
+  {
+    joint_state_c js_c;
+    js_c.count = gJointsData->size();
+    for(std::map<std::string, SimJointData>::iterator it = gJointsData->begin(); it != gJointsData->end(); ++it)
+    {
+      snprintf(js_c.name[it->second.id], 64, "%s", it->first.c_str());
+      js_c.position[it->second.id] = it->second.joint->getJointPosition(PxArticulationAxis::eSWING2);
+      js_c.velocity[it->second.id] = it->second.joint->getJointVelocity(PxArticulationAxis::eSWING2);
+      js_c.effort[it->second.id] = 0.0f;
+    }
+    joint_trajectory.points[count] = js_c;
+  }
+#endif
