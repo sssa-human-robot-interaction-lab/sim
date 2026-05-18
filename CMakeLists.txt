@@ -3,7 +3,7 @@ project(sim)
 
 set(CXX /usr/bin/clang++)
 set(C /usr/bin/clang)
-set(PX_BUILD_TYPE checked) 
+set(PX_BUILD_TYPE release) 
 
 if (PX_BUILD_TYPE STREQUAL "debug" OR PX_BUILD_TYPE STREQUAL "checked" OR PX_BUILD_TYPE STREQUAL "release" OR PX_BUILD_TYPE STREQUAL "profile")
   message("Building with PX_BUILD_TYPE=${PX_BUILD_TYPE}")
