@@ -127,6 +127,16 @@ namespace sim
     for(auto it : *gObstacles)
     {
       it.second->setGlobalPose(gObstaclesTransforms->at(it.first));
+#if DYNAMIC_OBSTACLES
+      auto it_vel = gObstaclesVelocities->find(it.first);
+      if(it_vel != gObstaclesVelocities->end()){
+        it.second->setLinearVelocity(gObstaclesVelocities->at(it.first));
+      }
+      else
+      {
+        it.second->setLinearVelocity(PxVec3(0.f));
+      } 
+#endif
     }
 
     if(gThrows->size())
@@ -143,7 +153,7 @@ namespace sim
     {
       float x = (1.f -gThrowsCoefficients->prec)*(-0.1f + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*0.1f))));
       float y = (1.f -gThrowsCoefficients->prec)*(-0.1f + static_cast <float> (rand()) /( static_cast <float> (RAND_MAX/(2.f*0.1f))));
-      createThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(0.05f), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
+      createThrow(gThrowPose->transform(gThrowsAdd->front()), PxSphereGeometry(THROW_RADIUS), gThrowsAdd->front().rotate(gThrowsCoefficients->speed*PxVec3(x,y,-1.f)));
       gThrowsAdd->pop();
     }
 

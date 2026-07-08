@@ -267,14 +267,11 @@ namespace sim
                acceleration -= jac_inv_jac_dot_q_dot;
                
 
-               velocity += dt*acceleration;
-               position += dt*velocity;
-               
-               // velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
-               // velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
-
-               // position += 0.5f*dt*(last_velocity + velocity);
-               // position = PxClamp(position, -lower_position_limit, upper_position_limit);
+               velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
+#if CLAMP_VELOCITY
+               velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
+#endif
+               position += 0.5f*dt*(last_velocity + velocity);
 
                last_velocity = velocity;
                last_acceleration = acceleration;

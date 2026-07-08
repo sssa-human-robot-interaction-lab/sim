@@ -35,7 +35,7 @@ sim_hw_velocity_controller:
    fixed_frame: base_link
    end_effector: tool0
    loop_hz: *loop_hz
-   horizon: 0.2
+   horizon: 0.4
    substeps: 5
    contact_threshold: 0.01
    stop_duration: 0.5

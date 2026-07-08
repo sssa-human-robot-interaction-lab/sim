@@ -311,8 +311,13 @@ bool initPhysics()
 	gGraspCoefficients = new SimGraspCoefficients();
 	gThrowsCoefficients = new SimThrowsCoefficients();
 
-	gObstacles = new std::map<std::string, PxRigidStatic*>();
 	gObstaclesTransforms = new std::map<std::string, PxTransform>();
+#if DYNAMIC_OBSTACLES
+	gObstaclesVelocities = new std::map<std::string, PxVec3>();
+	gObstacles = new std::map<std::string, PxRigidDynamic*>();
+#else
+	gObstacles = new std::map<std::string, PxRigidStatic*>();
+#endif
 	gObstaclesAdd = new std::queue<std::string>();
 
 #if DYNAMIC_ACTORS

@@ -60,8 +60,13 @@ namespace sim
   static std::deque<PxRigidDynamic*>* gThrowsRemove = NULL;
   static std::queue<PxTransform>* gThrowsAdd = NULL;
 
-  static std::map<std::string, PxRigidStatic*>* gObstacles = NULL;
   static std::map<std::string, PxTransform>* gObstaclesTransforms = NULL;
+#if DYNAMIC_OBSTACLES
+  static std::map<std::string, PxVec3>* gObstaclesVelocities = NULL;
+  static std::map<std::string, PxRigidDynamic*>* gObstacles = NULL;
+#else
+  static std::map<std::string, PxRigidStatic*>* gObstacles = NULL;
+#endif
   static std::queue<std::string>* gObstaclesAdd = NULL;
 
 #if DYNAMIC_ACTORS

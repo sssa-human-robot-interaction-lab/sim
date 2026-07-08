@@ -145,4 +145,29 @@
   #define SYNC_HW_VELOCITIES 0
 #endif
 
+#ifndef CLAMP_VELOCITY
+  // @brief Clamp the joint velocity to the joint velocity limits in the optimal control problem
+  #define CLAMP_VELOCITY 1
+#endif
+
+#ifndef DYNAMIC_OBSTACLES
+  // @brief Treat dynamic obstacles as static obstacles (i.e., without velocity but with updated pose) for collision detection
+  #define DYNAMIC_OBSTACLES 1
+#endif
+
+#ifndef OBSTACLE_RADIUS
+  // @brief Radius of the refreshable obstacles (spheres) in the simulation
+  #define OBSTACLE_RADIUS 0.05f
+#endif
+
+#ifndef THROW_RADIUS
+  // @brief Radius of the thrown objects (spheres) in the simulation
+  #define THROW_RADIUS 0.05f
+#endif
+
+#ifndef CONTACT_RADIUS
+  // @brief Radius of markers for contact visualization in RViz
+  #define CONTACT_RADIUS 0.005f
+#endif
+
 #endif // SIM_OPTIONS_H

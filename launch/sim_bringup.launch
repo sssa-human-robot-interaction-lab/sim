@@ -2,7 +2,7 @@
 <launch>
     
     <!-- Simulation parameters -->
-    <arg name="loop_hz" default="100"/>
+    <arg name="loop_hz" default="500"/>
     <arg name="horizon" default="0.4"/>
     <arg name="substeps" default="10"/>
     <arg name="contact_threshold" default="0.01"/>

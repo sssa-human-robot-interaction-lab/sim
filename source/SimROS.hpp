@@ -251,23 +251,52 @@ namespace sim
   void SimROSObstacleCallback(const geometry_msgs::TransformStamped::ConstPtr& msg)
   {
     auto it = std::find_if(gObstacles->begin(), gObstacles->end(), 
-      [&](std::pair<std::string, PxRigidStatic*> data){return data.first == msg->child_frame_id;});
+#if DYNAMIC_OBSTACLES
+    [&](std::pair<std::string, PxRigidDynamic*> data){return data.first == msg->header.frame_id;});
+#else
+    [&](std::pair<std::string, PxRigidStatic*> data){return data.first == msg->header.frame_id;});
+#endif
     if(it == gObstacles->end())
     {
+#if DYNAMIC_OBSTACLES
+      PxRigidDynamic* obstacle = gPhysics->createRigidDynamic(SimROSMsgToPx(msg->transform));
+      obstacle->setMass(0.f);
+      obstacle->setLinearVelocity(PxVec3(0.f));
+#else
       PxRigidStatic* obstacle = gPhysics->createRigidStatic(SimROSMsgToPx(msg->transform));
-      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(0.1f), *gObstacleMaterial);
+#endif
+      PxShape* shape = PxRigidActorExt::createExclusiveShape(*obstacle, PxSphereGeometry(OBSTACLE_RADIUS), *gObstacleMaterial);
     	shape->setSimulationFilterData(PxFilterData(SimActorType::eTHROW, 0, 0, 0));
       shape->setContactOffset(gParams->contact_offset());
       shape->setRestOffset(gParams->contact_rest_offset);
-      gObstacles->emplace(msg->child_frame_id, obstacle);
-      gObstaclesTransforms->emplace(msg->child_frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
-      gObstaclesAdd->push(msg->child_frame_id);
+      gObstacles->emplace(msg->header.frame_id, obstacle);
+      gObstaclesTransforms->emplace(msg->header.frame_id, (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform));
+      gObstaclesAdd->push(msg->header.frame_id);
+#if DYNAMIC_OBSTACLES
+      gObstaclesVelocities->emplace(msg->header.frame_id, PxVec3(0.f));
+#endif
     }
     else
     {
-      gObstaclesTransforms->at(msg->child_frame_id) = (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform);
+      gObstaclesTransforms->at(msg->header.frame_id) = (*gFixedFrameTransform)*SimROSMsgToPx(msg->transform);
     }
   }
+
+#if DYNAMIC_OBSTACLES
+  void SimROSObstacleVelocityCallback(const geometry_msgs::TwistStamped::ConstPtr& msg)
+  {
+    auto it = std::find_if(gObstacles->begin(), gObstacles->end(),
+      [&](std::pair<std::string, PxRigidDynamic*> data){return data.first == msg->header.frame_id;});
+    if(it != gObstacles->end())
+    {
+      auto it_vel = gObstaclesVelocities->find(msg->header.frame_id);
+      if(it_vel != gObstaclesVelocities->end())
+      {
+        gObstaclesVelocities->at(msg->header.frame_id) = (*gFixedFrameTransform).q.rotate(SimROSMsgToPx(msg->twist.linear));
+      }
+    }
+  }
+#endif
 
   void SimROSMeshActorsCallback(const visualization_msgs::Marker::ConstPtr& msg)
   {
@@ -452,9 +481,9 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.p);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.1f;
-      marker.scale.y = 0.1f;
-      marker.scale.z = 0.1f;
+      marker.scale.x = 2.f*THROW_RADIUS;
+      marker.scale.y = 2.f*THROW_RADIUS;
+      marker.scale.z = 2.f*THROW_RADIUS;
       marker.color.a = 0.8f;
       marker.color.r = 1.f;
       marker.color.g = 1.f;
@@ -476,9 +505,9 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.05f;
-      marker.scale.y = 0.05f;
-      marker.scale.z = 0.05f;
+      marker.scale.x = 2.f*CONTACT_RADIUS;
+      marker.scale.y = 2.f*CONTACT_RADIUS;
+      marker.scale.z = 2.f*CONTACT_RADIUS;
       marker.color.a = 0.8f;
       marker.color.r = 1.f;
       marker.lifetime = ros::Duration(1.0f);
@@ -498,9 +527,9 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.05f;
-      marker.scale.y = 0.05f;
-      marker.scale.z = 0.05f;
+      marker.scale.x = 2.f*CONTACT_RADIUS;
+      marker.scale.y = 2.f*CONTACT_RADIUS;
+      marker.scale.z = 2.f*CONTACT_RADIUS;
       marker.color.a = 0.8f;
       marker.color.g = 1.f;
       marker.lifetime = ros::Duration(1.0f);
@@ -521,13 +550,13 @@ namespace sim
       marker.action = visualization_msgs::Marker::MODIFY;
       marker.pose.position = SimPxToROSMsg<geometry_msgs::Point>(it.second.p);
       marker.pose.orientation.w = 1.f;
-      marker.scale.x = 0.2f;
-      marker.scale.y = 0.2f;
-      marker.scale.z = 0.2f;
-      marker.color.a = 0.8f;
-      marker.color.r = 0.f;
+      marker.scale.x = 2.f*OBSTACLE_RADIUS;
+      marker.scale.y = 2.f*OBSTACLE_RADIUS;
+      marker.scale.z = 2.f*OBSTACLE_RADIUS;
+      marker.color.a = 0.5f;
+      marker.color.r = 1.f;
       marker.color.g = 1.f;
-      marker.color.b = 0.f;
+      marker.color.b = 1.f;
       marker.lifetime = ros::Duration(1.0f);
       markers.markers.push_back(marker);
       i++;
@@ -614,6 +643,9 @@ namespace sim
       twist = nh.subscribe<geometry_msgs::TwistStamped>("target_twist", 10, sim::SimROSTwistCallback);
       throws = nh.subscribe<geometry_msgs::PoseStamped>("throws", 10, sim::SimROSRvizThrowCallback);
       obstacles = nh.subscribe<geometry_msgs::TransformStamped>("obstacles", 10, sim::SimROSObstacleCallback);
+#if DYNAMIC_OBSTACLES
+      obstacle_velocities = nh.subscribe<geometry_msgs::TwistStamped>("obstacle_velocities", 10, sim::SimROSObstacleVelocityCallback);
+#endif
       state = nh.subscribe<sensor_msgs::JointState>("set_joint_states", 10, sim::SimROSSetJointStateCallback);
       mesh_actors = nh.subscribe<visualization_msgs::Marker>("mesh_actors", 10, sim::SimROSMeshActorsCallback);
       target_joint_states = nh.subscribe<sensor_msgs::JointState>("target_joint_states", 10, sim::SimROSJointStateCallback);
@@ -626,6 +658,9 @@ namespace sim
     ros::Subscriber twist;
     ros::Subscriber throws;
     ros::Subscriber obstacles;
+#if DYNAMIC_OBSTACLES
+    ros::Subscriber obstacle_velocities;
+#endif
     ros::Subscriber state;
     ros::Subscriber mesh_actors;
     ros::Subscriber target_joint_states;
