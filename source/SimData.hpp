@@ -243,6 +243,10 @@ namespace sim
                this->position = position;
           }
 
+          void set_target_position(PxReal target_position){
+               throw std::runtime_error("SimJointData::set_target_position: not implemented for base class");
+          };
+
           void set_velocity(PxReal velocity)
           {
                this->velocity = velocity;
@@ -285,16 +289,16 @@ namespace sim
                position += dt*velocity;
                
                // velocity = last_velocity + 0.5f*dt*(last_acceleration + acceleration);
-               // velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
-
                // position += 0.5f*dt*(last_velocity + velocity);
-               // position = PxClamp(position, -lower_position_limit, upper_position_limit);
+               
+               velocity = PxClamp(velocity, -scaled_speed_limit, scaled_speed_limit);
+               position = PxClamp(position, -lower_position_limit, upper_position_limit);
 
                last_velocity = velocity;
                last_acceleration = acceleration;
 
-               return abs(velocity) < scaled_speed_limit;
-               // return true;
+               // return abs(velocity) < scaled_speed_limit;
+               return true;
           };
 
           void update_state_bounds(PxReal speed_scale)
@@ -393,6 +397,16 @@ namespace sim
                {
                     it->setJointPosition(PxArticulationAxis::eSWING2, position);
                }
+          }
+
+          void set_target_position(PxReal target_position)
+          {
+               if (target_position < lower_position_limit)
+                    target_position = lower_position_limit;
+               else if (target_position > upper_position_limit)
+                    target_position = upper_position_limit;
+
+               this->target_position = target_position;
           }
 
           void set_velocity(PxReal velocity)

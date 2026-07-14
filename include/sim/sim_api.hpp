@@ -88,6 +88,8 @@ namespace sim
 
   void SimSetJointVelocity(std::string name, float velocity);
 
+  float SimJointPosition(std::string name);
+
   void SimSetJointPosition(std::string name, float position);
 
   bool SimSetJointLimits(std::map<std::string, float> current);
