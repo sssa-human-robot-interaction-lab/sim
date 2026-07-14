@@ -1,55 +1,78 @@
-# AIKIDO solver - Articulations Inverse Kinematics with Impulsive Obstacle Dynamics
+# AIKIDO Controller
 
-AIKIDO solver is meant to provide closed loop inverse kinematics **motion quality** while being also **collision-safe**. 
+The source code in this repository is experimental and actively mantained. Building from source requires building PhysX static libraries.
 
-The main strength of this method is the existence of an **_exact limit distance_** which can be tolerated between robot links and for instance collision obstacles. 
+We provide a pre-built image containing the controller libraries, built against PhysX Release 104.1 and GSL.
 
-### Simulation Loop
+```bash
+xhost + # grant access to the display before running the container
+docker run -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw -e DISPLAY=$DISPLAY --rm --name aikido --entrypoint bash ghcr.io/sssa-teleoperation-2/aikido:jazzy-1.0-v0.2.2
+```
 
-Three steps to combine classical IK, impulsive contact dynamics and optimal control:
+To test with a simulated UR arm
 
-1. **Compute joint velocities**
-    
-    Task space errors are turned into desired joint velocities with custom Jacobian inverse matrix;
+```bash
+apt update && apt install ros-jazzy-ur-robot-driver -y # add UR arm
 
-2. **Compute physically plausible state** 
-    
-    Apply new velocities to a digital twin of the controlled system (built with the PhysX engine). The physics engine simulates evolution of the digital twin on the **_prediction horizon_**, solving for a new **_physically plausible state_** (no compenetrations, joint limits violations, etc.)
+source /opt/ros/jazzy/aikido/setup.bash
 
-3. **Solve for optimal control** 
-  
-    Solve a reciding horizon control problem to reach the predicted state. We select the first optimal control action to actuate the robot.
+ros2 launch ur_robot_driver ur5.launch.py robot_ip:=0.0.0.0 use_mock_hardware:=true activate_joint_controller:=false # This launch will spawn the arm
+```
 
-## Installation
+Attach another terminal (if using the pre-built image)
 
-**Requirements**
+```bash
+docker exec -it aikido bash # enter the container if using the pre-built image
+```
 
-Tested on Ubuntu 20.04 LTS.
+To configure and activate AIKIDO controller
 
-- [PhysX release 104.1](https://github.com/NVIDIA-Omniverse/PhysX.git)
+```bash
+source /opt/ros/jazzy/aikido/setup.bash
 
-**Build**
+cat >/tmp/aikido.yaml << EOF
+aikido_controller:
+    ros__parameters:
+        type: sim_hw_controller/SimHwController
+        command_interfaces:
+            - velocity
+        state_interfaces:
+            - position
+            - velocity
+        fixed_frame: base_link
+        end_effector: tool0
+        horizon: 0.2
+        substeps: 5
+        contact_threshold: 0.01
+        control:
+            task_scale: 0.3
+            joint_scale: 0.5
+        user_disabled_pairs:
+            - forearm_link:wrist_1_link # convex-hull of forearm_link will cause false positive collision with wrist_1_link
+            - forearm_link:base_link_inertia # same for the robot base
+EOF
 
-Create or choose a `catkin` workspace where clone the repository.
+ros2 run controller_manager spawner aikido_controller --param-file /tmp/aikido.yaml
+```
 
-Check `rosdep` dependencies and build the workspace.
+To send a command:
 
-**Other dependencies**
-
-Few scenarios are included, but to have robots in any of them you will need some external description files:
-
-- [mia_hand_ros_packages](https://bitbucket.org/prensiliasrl/mia_hand_ros_pkgs/src/master/)
-
-    For a quick simulation demo of an antropomorphic gripper, you only need `mia_hand_description` package, clone it from source and add it to the workspace.
-
-- [robotiq_2f_85_gripper_visualization](https://github.com/ros-industrial/robotiq/tree/kinetic-devel/robotiq_2f_85_gripper_visualization)
-
-    Also for this jaw gripper, you only need the visualization package
-
-- [universal_robot](https://github.com/ros-industrial/universal_robot)
-
-    For any UR robot, also in bimanual configuration
-
-- [yumi_description](https://github.com/bhomaidan1990/yumi_ros/tree/main/yumi_description)
-
-    To test a bimanual setup comprising of a ABB YuMi robot
+```bash
+ros2 topic pub /target_pose geometry_msgs/msg/TransformStamped "header:
+    stamp:
+        sec: 0
+        nanosec: 0
+    frame_id: 'base_link'
+child_frame_id: 'tool0'
+transform:
+    translation:
+        x: 0.0
+        y: 0.0
+        z: 0.0
+    rotation:
+        x: 0.0
+        y: 0.0
+        z: 0.0
+        w: 1.0
+" --once
+```
