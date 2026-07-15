@@ -1,6 +1,6 @@
 # AIKIDO Controller
 
-The source code in this repository is experimental and actively mantained. This package interfaces with the NVIDIA PhysX SDK. PhysX is an external dependency and is not included in this package. Users must obtain and link a compatible version of PhysX separately.
+The source code in this repository is experimental and actively maintained. This package interfaces with the NVIDIA PhysX SDK. PhysX is an external dependency and is not included in this package. Users must obtain and link a compatible version of PhysX separately.
 
 This project is not affiliated with or endorsed by NVIDIA Corporation.
 
@@ -8,7 +8,7 @@ We provide a pre-built image containing the controller libraries, built against 
 
 ```bash
 xhost + # grant access to the display before running the container
-docker run -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw -e DISPLAY=$DISPLAY --rm --name aikido --entrypoint bash ghcr.io/sssa-teleoperation-2/aikido:jazzy-1.0-v0.2.2
+docker run -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw -e DISPLAY=$DISPLAY --rm --name aikido --entrypoint bash ghcr.io/sssa-human-robot-interaction-lab/aikido
 ```
 
 To test with a simulated UR arm
