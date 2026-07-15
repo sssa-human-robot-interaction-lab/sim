@@ -1,3 +1,7 @@
+// Copyright 2026 Mattia Penzotti
+
+// SPDX-License-Identifier: Apache-2.0
+
 #ifndef SIM_PHYSICS_HPP
 #define SIM_PHYSICS_HPP
 

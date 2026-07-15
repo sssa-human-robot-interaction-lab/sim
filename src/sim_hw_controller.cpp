@@ -1,3 +1,7 @@
+// Copyright 2026 Mattia Penzotti
+
+// SPDX-License-Identifier: Apache-2.0
+
 #include "sim/sim_hw_controller.hpp"
 
 #include <memory>

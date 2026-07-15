@@ -1,6 +1,8 @@
 # AIKIDO Controller
 
-The source code in this repository is experimental and actively mantained. Building from source requires building PhysX static libraries.
+The source code in this repository is experimental and actively mantained. This package interfaces with the NVIDIA PhysX SDK. PhysX is an external dependency and is not included in this package. Users must obtain and link a compatible version of PhysX separately.
+
+This project is not affiliated with or endorsed by NVIDIA Corporation.
 
 We provide a pre-built image containing the controller libraries, built against PhysX Release 104.1 and GSL.
 

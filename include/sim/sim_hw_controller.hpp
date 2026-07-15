@@ -1,3 +1,7 @@
+// Copyright 2026 Mattia Penzotti
+
+// SPDX-License-Identifier: Apache-2.0
+
 #ifndef SIM_HW_CONTROLLER_HPP_
 #define SIM_HW_CONTROLLER_HPP_
 

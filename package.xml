@@ -4,8 +4,8 @@
   <name>sim</name>
   <version>0.0.0</version>
   <description>The sim package</description>
-  <maintainer email="penzo@todo.todo">penzo</maintainer>
-  <license>TODO</license>
+  <maintainer email="mattia.penzotti@santtanapisa.it">Mattia Penzotti</maintainer>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
