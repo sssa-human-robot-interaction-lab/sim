@@ -8,7 +8,7 @@ We provide a pre-built image containing the controller libraries, built against 
 
 ```bash
 xhost + # grant access to the display before running the container
-docker run -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw -e DISPLAY=$DISPLAY --rm --name aikido --entrypoint bash ghcr.io/sssa-human-robot-interaction-lab/aikido
+docker run -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw -e DISPLAY=$DISPLAY --privileged --rm --name aikido --entrypoint bash ghcr.io/sssa-human-robot-interaction-lab/aikido
 ```
 
 To test with a simulated UR arm
@@ -21,13 +21,13 @@ source /opt/ros/jazzy/aikido/setup.bash
 ros2 launch ur_robot_driver ur5.launch.py robot_ip:=0.0.0.0 use_mock_hardware:=true activate_joint_controller:=false # This launch will spawn the arm
 ```
 
-Attach another terminal (if using the pre-built image)
+In another terminal (if using the pre-built image)
 
 ```bash
 docker exec -it aikido bash # enter the container if using the pre-built image
 ```
 
-To configure and activate AIKIDO controller
+configure and activate AIKIDO controller
 
 ```bash
 source /opt/ros/jazzy/aikido/setup.bash
