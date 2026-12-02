@@ -25,3 +25,6 @@ ovd/
 # boilerplate files
 *boilerplate*
 ```
+
+# demo recordings (GIFs in media/ are committed)
+*.mp4

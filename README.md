@@ -1,55 +1,133 @@
-# AIKIDO solver - Articulations Inverse Kinematics with Impulsive Obstacle Dynamics
+# AIKIDO controller
 
-AIKIDO solver is meant to provide closed loop inverse kinematics **motion quality** while being also **collision-safe**. 
+> ⚠️ **Legacy branch — development moved to [`ros2`](https://github.com/sssa-human-robot-interaction-lab/sim/tree/ros2).**
+>
+> This ROS 1 (noetic) branch is where AIKIDO was first developed. It is kept in a
+> **buildable, read-only state** so the historical demos below and the published
+> benchmarks remain reproducible. Do not send feature PRs here.
 
-The main strength of this method is the existence of an **_exact limit distance_** which can be tolerated between robot links and for instance collision obstacles. 
+AIKIDO provides closed-loop inverse kinematics with **motion quality** while remaining **collision-safe**.
 
-### Simulation Loop
+Its main strength is the existence of an **_exact limit distance_** that can be tolerated between robot links and collision obstacles.
 
-Three steps to combine classical IK, impulsive contact dynamics and optimal control:
+---
 
-1. **Compute joint velocities**
-    
-    Task space errors are turned into desired joint velocities with custom Jacobian inverse matrix;
+## 🎬 Demo gallery
 
-2. **Compute physically plausible state** 
-    
-    Apply new velocities to a digital twin of the controlled system (built with the PhysX engine). The physics engine simulates evolution of the digital twin on the **_prediction horizon_**, solving for a new **_physically plausible state_** (no compenetrations, joint limits violations, etc.)
+> All the demos are simulated and run at a **100 Hz** control rate.
 
-3. **Solve for optimal control** 
-  
-    Solve a reciding horizon control problem to reach the predicted state. We select the first optimal control action to actuate the robot.
+### “Trinity! Help!” *(the Matrix)*
 
-## Installation
+Evading a series of obstacles randomly shot from the RViz scene with
+[rviz_fps_plugin](https://github.com/penzottimattia/rviz_fps_plugin).
 
-**Requirements**
+![trinity help](media/trinity_help.gif)
 
-Tested on Ubuntu 20.04 LTS.
+### Gripper collision & shape adaptation
 
-- [PhysX release 104.1](https://github.com/NVIDIA-Omniverse/PhysX.git)
+The method adapts to the gripper shape too — e.g. as the gripper closes, the
+collision model tracks it.
 
-**Build**
+| visual | collision |
+|---|---|
+| ![gripper visual](media/gripper_visual.gif) | ![gripper collision](media/gripper_collision.gif) |
 
-Create or choose a `catkin` workspace where clone the repository.
+### UR — bookcase
 
-Check `rosdep` dependencies and build the workspace.
+Collision-aware interaction with a full **triangular mesh scene** (the bookcase and its
+collision geometry are meshes, not a few primitive shapes).
 
-**Other dependencies**
+![ur bookcase](media/ur_bookcase_1.gif)
 
-Few scenarios are included, but to have robots in any of them you will need some external description files:
+### YuMi — precise touch
 
-- [mia_hand_ros_packages](https://bitbucket.org/prensiliasrl/mia_hand_ros_pkgs/src/master/)
+Precise enforcement of an exact distance margin.
 
-    For a quick simulation demo of an antropomorphic gripper, you only need `mia_hand_description` package, clone it from source and add it to the workspace.
+![yumi touch](media/yumi_touch.gif)
 
-- [robotiq_2f_85_gripper_visualization](https://github.com/ros-industrial/robotiq/tree/kinetic-devel/robotiq_2f_85_gripper_visualization)
+### IIWA — throws
 
-    Also for this jaw gripper, you only need the visualization package
+Multiple dynamic obstacle handling.
 
-- [universal_robot](https://github.com/ros-industrial/universal_robot)
+![iiwa throws](media/iiwa_10_throws_1.gif)
 
-    For any UR robot, also in bimanual configuration
+### IIWA — Dobby
 
-- [yumi_description](https://github.com/bhomaidan1990/yumi_ros/tree/main/yumi_description)
+Another very fine-grained triangular mesh.
 
-    To test a bimanual setup comprising of a ABB YuMi robot
+![iiwa dobj](media/iiwa_dobby_1.gif)
+
+---
+
+## 🏗️ Build (legacy)
+
+Tested on Ubuntu 20.04 LTS / ROS noetic.
+
+### Option 1 — Docker (recommended)
+
+A trimmed-down, minimal [`Dockerfile`](./Dockerfile) is bundled with this branch
+(it builds the exact code in `ros1`, including PhysX 104.1). The robot
+description packages for IIWA, Robotiq 2F-85 and YuMi are bundled in
+[`docker/sim_descriptions.tar`](./docker/sim_descriptions.tar) and installed
+automatically.
+
+```bash
+docker build -f Dockerfile -t sim_ros1 .
+docker run --rm -it --network=host -e DISPLAY=$DISPLAY \
+    -v /tmp/.X11-unix:/tmp/.X11-unix sim_ros1 bash
+
+# inside the container
+source /ws/devel/setup.bash
+roslaunch sim ur_bringup.launch
+```
+
+> `six_dof_nav` (interactive 6-DoF navigation markers) and
+> `mia_hand_description` are **not** in the tar (internal repos); clone them
+> into `/ws/src` and build before those two demos.
+
+### Option 2 — manual (catkin)
+
+1. **PhysX 104.1** — no binary release exists; build from source:
+
+   ```bash
+   git clone https://github.com/NVIDIA-Omniverse/PhysX
+   cd PhysX && git checkout 104.1-physx-5.1.1 && cd physx
+   buildtools/packman/packman update -y
+   cp /path/to/sim/linux_preset.xml buildtools/presets/public/linux.xml
+   ./generate_projects.sh linux
+   cd compiler/linux-release && make -j
+   export PX_ROOT_DIR=$PWD/../../..   # = .../PhysX/physx, the dir containing include/, bin/, pvdruntime/
+   ```
+
+2. **System packages**
+
+   ```bash
+   sudo apt install clang libassimp-dev libgsl-dev libvtk7-dev python3-catkin-tools
+   ```
+
+3. **Workspace**
+
+   ```bash
+   mkdir -p ~/aikido_ws/src && cd ~/aikido_ws/src
+   git clone -b ros1 https://github.com/sssa-human-robot-interaction-lab/sim.git
+   # clone the robot description packages you need (see Option 1 notes)
+   cd ..
+   rosdep update
+   rosdep install -r --from-paths . -i -y
+   source /opt/ros/noetic/setup.bash
+   catkin build sim
+   ```
+
+### Other dependencies (demo robots)
+
+**Shipped** (in [`docker/sim_descriptions.tar`](./docker/sim_descriptions.tar), installed by the Docker build):
+
+- `iiwa_description`
+- `robotiq_2f_85_gripper_visualization`
+- `yumi_description`
+- UR descriptions (installed by rosdep)
+
+**Missing** (internal repos — clone them next to `sim` and build):
+
+- `six_dof_nav` (interactive 6-DoF navigation markers)
+- `mia_hand_description` (anthropomorphic gripper)
