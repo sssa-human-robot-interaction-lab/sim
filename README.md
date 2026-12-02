@@ -21,7 +21,7 @@ Its main strength is the existence of an **_exact limit distance_** that can be 
 Evading a series of obstacles randomly shot from the RViz scene with
 [rviz_fps_plugin](https://github.com/penzottimattia/rviz_fps_plugin).
 
-![trinity help](media/trinity_help.gif)
+<p align="center"><img src="media/trinity_help.gif" alt="Trinity help" width="640"></p>
 
 ### Gripper collision & shape adaptation
 
@@ -37,25 +37,25 @@ collision model tracks it.
 Collision-aware interaction with a full **triangular mesh scene** (the bookcase and its
 collision geometry are meshes, not a few primitive shapes).
 
-![ur bookcase](media/ur_bookcase_1.gif)
+<p align="center"><img src="media/ur_bookcase_1.gif" alt="UR bookcase" width="640"></p>
 
 ### YuMi — precise touch
 
 Precise enforcement of an exact distance margin.
 
-![yumi touch](media/yumi_touch.gif)
+<p align="center"><img src="media/yumi_touch.gif" alt="YuMi touch" width="640"></p>
 
 ### IIWA — throws
 
 Multiple dynamic obstacle handling.
 
-![iiwa throws](media/iiwa_10_throws_1.gif)
+<p align="center"><img src="media/iiwa_10_throws_1.gif" alt="IIWA throws" width="640"></p>
 
 ### IIWA — Dobby
 
 Another very fine-grained triangular mesh.
 
-![iiwa dobj](media/iiwa_dobby_1.gif)
+<p align="center"><img src="media/iiwa_dobby_1.gif" alt="IIWA Dobby" width="640"></p>
 
 ---
 
