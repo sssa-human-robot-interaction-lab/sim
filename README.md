@@ -14,9 +14,9 @@ This project is not affiliated with or endorsed by NVIDIA Corporation.
 
 ## 🎬 Demo gallery
 
-AIKIDO is designed for teleoperation, where a human operator sets the target and the controller must never let the robot collide. It was tested in the wild at Festival Robotica: over **5 hours** of real-world teleoperation with **more than 50 non-expert users**.
+AIKIDO is designed for teleoperation, where a human operator sets the target and the controller must never let the robot collide. It was tested in the wild: over **5 hours** of real-world teleoperation with **more than 50 non-expert users**.
 
-<p align="center"><img src="media/festival_robotica.gif" alt="Festival Robotica" width="640"></p>
+<p align="center"><img src="media/festival_robotica.gif" alt="Teleoperation" width="640"></p>
 
 What unconstrained IK looks like without AIKIDO: the top half of the video replays the raw teleop commands as-is, the bottom half is the safe output of the **same** commands going through the AIKIDO controller — same task, no collisions.
 
