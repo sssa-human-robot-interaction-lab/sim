@@ -59,6 +59,13 @@ Another very fine-grained triangular mesh.
 
 ---
 
+## 🎤 Presented at
+
+- I-RIM 2024 — [proceedings](https://proceedings.i-rim.it/#/content/details/2024/14731073)
+- ICRA 2025 (Late-Breaking Result) — [project page](https://penzottimattia.github.io/aikido-late-breaking/)
+
+---
+
 ## 🏗️ Build (legacy)
 
 Tested on Ubuntu 20.04 LTS / ROS noetic.
