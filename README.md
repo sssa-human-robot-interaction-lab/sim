@@ -4,6 +4,54 @@ The source code in this repository is experimental and actively maintained. This
 
 This project is not affiliated with or endorsed by NVIDIA Corporation.
 
+**Guide**
+
+- [Demo gallery](#-demo-gallery)
+- [Benchmarks](#benchmarks)
+- [Quick try with the Docker image](#quick-try-with-the-docker-image)
+- [Build with Docker (recommended)](#build-with-docker-recommended)
+- [Build from source](#build-from-source)
+
+## 🎬 Demo gallery
+
+AIKIDO is designed for teleoperation, where a human operator sets the target and the controller must never let the robot collide. It was tested in the wild at Festival Robotica: over **5 hours** of real-world teleoperation with **more than 50 non-expert users**.
+
+<p align="center"><img src="media/festival_robotica.gif" alt="Festival Robotica" width="640"></p>
+
+What unconstrained IK looks like without AIKIDO: the top half of the video replays the raw teleop commands as-is, the bottom half is the safe output of the **same** commands going through the AIKIDO controller — same task, no collisions.
+
+<p align="center"><img src="media/teleop.gif" alt="Teleop comparison" width="640"></p>
+
+Designed to avoid dynamic obstacles up to **1.5 m/s** of peak velocity: the arm holds the (stationary) target while dodging the incoming objects in real time.
+
+<p align="center"><img src="media/aikido_fast_label.gif" alt="Dynamic obstacles" width="640"></p>
+
+Reactive also during tracking: the arm follows the target throughout the interaction, deflecting without losing the task.
+
+<p align="center"><img src="media/punchingbot.gif" alt="Punching bot" width="640"></p>
+
+## Benchmarks
+
+For more detailed benchmarks and experimental results, refer to the [manuscript](https://arxiv.org/abs/2607.15733) or to the [multimedia material](https://penzottimattia.github.io/aikido-frame-viewer/).
+
+> **Penzotti, M., & Controzzi, M.** (2026). *A Task-Space Receding Horizon Controller for Fast Collision Avoidance*. arXiv preprint arXiv:2607.15733.
+
+<details>
+<summary>Cite (BibTeX)</summary>
+
+```bibtex
+@article{penzotti2026task,
+  title={A Task-Space Receding Horizon Controller for Fast Collision Avoidance},
+  author={Penzotti, Mattia and Controzzi, Marco},
+  journal={arXiv preprint arXiv:2607.15733},
+  year={2026}
+}
+```
+
+</details>
+
+## Quick try with the Docker image
+
 We provide a pre-built image containing the controller libraries, built against PhysX Release 104.1 and GSL.
 
 ```bash
@@ -78,3 +126,49 @@ transform:
         w: 1.0
 " --once
 ```
+
+## Build with Docker (recommended)
+
+A minimal [`Dockerfile`](./Dockerfile) is bundled with this branch (Jazzy base + from-source PhysX 104.1 + this package).
+
+```bash
+docker build -t aikido_ros2 .
+docker run --rm -it -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix:rw aikido_ros2
+```
+
+## Build from source
+
+Manually, on Ubuntu 24.04 with ROS Jazzy:
+
+1. **PhysX 104.1** — no binary distribution exists; build it and install it where
+   the `CMakeLists.txt` expects it (`/usr/include/physx`, `/usr/lib/physx`):
+
+   ```bash
+   sudo apt install clang-14 libassimp-dev libgsl-dev
+   sudo ln -sf /usr/bin/clang-14 /usr/bin/clang && sudo ln -sf /usr/bin/clang++-14 /usr/bin/clang++
+
+   mkdir physx_build && cd physx_build
+   git clone -b release/104.1 https://github.com/NVIDIA-Omniverse/PhysX.git
+   cd PhysX/physx
+   buildtools/packman/packman update -y
+   ./generate_projects.sh linux
+   cd compiler/linux-checked && make install -j
+
+   cd ../../..   # back to physx_build, where `make install` drops its tree
+   sudo mv bin/linux.clang/checked /usr/lib/physx
+   sudo mv include /usr/include/physx
+   sudo mv pvdruntime /usr/include
+   sudo mv source/fastxml/include/PsFastXml.h /usr/include
+   sudo mv PhysX/physx/bin/linux.clang/checked/libPhysXGpu_64.so /usr/lib
+   ```
+
+2. **Package**
+
+   ```bash
+   mkdir -p ~/aikido_ws/src && cd ~/aikido_ws/src
+   git clone -b ros2 https://github.com/sssa-human-robot-interaction-lab/sim.git
+   cd ..
+   rosdep update
+   rosdep install --from-paths . --ignore-src -r -y
+   colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+   ```
