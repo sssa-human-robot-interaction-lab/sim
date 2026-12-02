@@ -4,7 +4,7 @@
 >
 > This ROS 1 (noetic) branch is where AIKIDO was first developed. It is kept in a
 > **buildable, read-only state** so the historical demos below and the published
-> benchmarks remain reproducible. Do not send feature PRs here.
+> benchmarks remain reproducible.
 
 AIKIDO provides closed-loop inverse kinematics with **motion quality** while remaining **collision-safe**.
 
