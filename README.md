@@ -1,8 +1,6 @@
 # AIKIDO Controller
 
-The source code in this repository is experimental and actively maintained. This package interfaces with the NVIDIA PhysX SDK. PhysX is an external dependency and is not included in this package. Users must obtain and link a compatible version of PhysX separately.
-
-This project is not affiliated with or endorsed by NVIDIA Corporation.
+The source code in this repository is experimental and actively maintained.
 
 **Guide**
 
@@ -29,6 +27,8 @@ Designed to avoid dynamic obstacles up to **1.5 m/s** of peak velocity: the arm 
 Reactive also during tracking: the arm follows the target throughout the interaction, deflecting without losing the task.
 
 <p align="center"><img src="media/punchingbot.gif" alt="Punching bot" width="640"></p>
+
+(more simulated demos in the [ros1 demo gallery](https://github.com/sssa-human-robot-interaction-lab/sim/tree/ros1#demo-gallery))
 
 ## Benchmarks
 
@@ -172,3 +172,7 @@ Manually, on Ubuntu 24.04 with ROS Jazzy:
    rosdep install --from-paths . --ignore-src -r -y
    colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
    ```
+
+<p align="right">
+<em>This package interfaces with the NVIDIA PhysX SDK. PhysX is an external dependency and is not included in this package; users must obtain and link a compatible version separately. This project is not affiliated with or endorsed by NVIDIA Corporation.</em>
+</p>
